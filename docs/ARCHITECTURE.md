@@ -1,38 +1,102 @@
-# ShopMind AI — System Architecture & RAG Design Specification
+# ShopMind AI — System Architecture & Component Responsibilities
 
+This document defines the production system architecture, runtime request flows, component boundaries, and data storage separation for **ShopMind AI**.
 
+---
 
-## 1. End-to-End RAG & Agentic Architecture
+## 1. High-Level Container Architecture
 
 ```mermaid
-flowchart TD
-    User["User Query / Multi-Turn Session"] --> SecurityGate["1. OWASP LLM01 Input Guardrail & Rate Limiter"]
-    SecurityGate -->|Malicious Payload| BlockEvent["Quarantine & Log SecurityEvent"]
-    SecurityGate -->|Safe Query| QueryAnalyzer["2. Query Understanding & Constraint Extractor"]
-    QueryAnalyzer --> Rewriter["3. Domain Query Expansion & Rewriting"]
-    Rewriter --> DenseSearch["4a. Dense Semantic Search (FAISS + MiniLM-L6-v2)"]
-    Rewriter --> SparseSearch["4b. Sparse Keyword Search (Okapi BM25)"]
-    DenseSearch --> RRF["5. Reciprocal Rank Fusion (RRF) + Metadata Filter"]
-    SparseSearch --> RRF
-    RRF --> Reranker["6. Cross-Feature & Constraint Satisfaction Reranker"]
-    Reranker --> ContextBuilder["7. Untrusted Document Boundary Wrapping"]
-    ContextBuilder --> GroqLLM["8. Groq LLM SDK (llama-3.3-70b-versatile) / Grounded Synthesizer"]
-    GroqLLM --> OutputGuard["9. Hallucination & Product ID Grounding Verifier"]
-    OutputGuard --> FinalResponse["10. Structured Answer + Product Cards + Citations + Confidence"]
+flowchart TB
+    User(["Shopper / Admin Browser"]) -->|"HTTPS / REST JSON"| Frontend["Frontend SPA\nReact 18 + TypeScript + Tailwind + Recharts\n(Vite Dev :5173 / Nginx :80)"]
+    Frontend -->|"REST API + JWT Bearer"| API["FastAPI Application Server\n(:8000 / Uvicorn)"]
+
+    subgraph BackendCore["Backend Modular Monolith (backend/app/)"]
+        API --> Middleware["CORS + Sliding-Window Rate Limiter\n(api/deps.py, core/security.py)"]
+        Middleware --> SecGate["OWASP LLM Input Guardrail\n(security/guardrails.py)"]
+        SecGate --> Agent["LangGraph Agentic Orchestrator\n(agents/shopping_agent.py)"]
+        Agent --> RAG["Hybrid RAG Pipeline\nFAISS + BM25 + RRF + Reranker\n(rag/pipeline.py)"]
+        Agent --> Eval["RAG Evaluation Engine\n(evaluation/evaluator.py)"]
+        API --> Ingest["Multi-Source Ingestion Engine\n(rag/ingestion.py)"]
+        API --> DS["Data Science & ML Lab Engine\n(services/data_science.py)"]
+    end
+
+    RAG -->|"384-D Dense Vectors"| VectorFS[("FAISS Index + Metadata\n(data/vector_index/)")]
+    BackendCore -->|"Parameterized SQLAlchemy ORM"| RelDB[("PostgreSQL 16 (Primary)\nSQLite Fallback (Local Dev)")]
+    Middleware -->|"Rate Limit / Cache"| Redis[("Redis 7")]
+    Agent -->|"HTTPS Chat Completions"| Groq["Groq Cloud API\n(llama-3.3-70b-versatile)"]
 ```
 
-## 2. Database Schema Separation
+---
 
-Relational data (`PostgreSQL` / `SQLite` fallback) is strictly separated from high-dimensional vector storage (`FAISS` / `data/vector_index/`):
+## 2. End-to-End Request & RAG Execution Sequence
 
-1. `users`: Registered shoppers and administrators with `bcrypt` password hashes and role-based access control (`user`, `admin`).
-2. `product_categories`: Normalized product category taxonomy (`Laptops`, `Smartphones`, `Headphones`, `Smartwatches`, `Tablets`, `Monitors`, `Accessories`).
-3. `products`: Complete product records with JSON `specifications`, `features`, `product_metadata`, positive price check constraints, and `rating` bounds (`0..5`).
-4. `conversations`: Multi-turn shopping sessions preserving `active_constraints` (budget, brand, category, specifications) across follow-up turns.
-5. `messages`: Turn-by-turn conversation transcripts with `recommended_products`, `citations`, `retrieval_metadata`, and `confidence_score`.
-6. `user_preferences`: Learned shopper preferences (`preferred_categories`, `preferred_brands`, `max_budget`, `required_specs`).
-7. `evaluation_runs`: Aggregate metrics for each execution of the 106-question ground-truth benchmark.
-8. `evaluation_results`: Question-level retrieval and generation metrics (`precision_at_k`, `recall_at_k`, `mrr`, `ndcg_at_k`, `hit_rate`, `faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`, `response_correctness`, `hallucination_rate`, `passed`, `failure_reason`).
-9. `security_events`: Real-time audit stream of blocked prompt injections, indirect document injections, SQLi, XSS, RBAC violations, and invalid JWT attempts.
-10. `ingestion_jobs`: Detailed ingestion job history tracking `ingested_count`, `updated_count`, `skipped_duplicates`, `failed_count`, and row-level `error_details`.
-11. `audit_logs`: Immutable administrative action audit trail.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User / Shopper
+    participant FE as React AssistantPage
+    participant API as FastAPI /api/chat
+    participant SEC as AISecurityGuard
+    participant LG as LangGraph ShopMindAgent
+    participant RAG as HybridRAGEngine
+    participant LLM as Groq SDK / Grounded Synthesizer
+    participant DB as SQLAlchemy DB
+
+    U->>FE: Submit query ("laptop under ₹75,000 with 16GB RAM")
+    FE->>API: POST /api/chat (Bearer JWT optional, conversation_id)
+    API->>DB: Load Conversation & active_constraints + cross-user check
+    API->>SEC: inspect_user_query(query)
+    alt Prompt Injection / SQLi / XSS Detected
+        SEC->>DB: Persist SecurityEvent (blocked=True)
+        SEC-->>API: safe=False (block reason)
+        API-->>FE: HTTP 200 with Security Guardrail block notice
+    else Query Safe
+        API->>LG: run(query, prior_constraints, last_recommended_ids)
+        LG->>RAG: QueryAnalyzer.analyze() -> intent, constraints, rewritten_query
+        RAG->>RAG: FAISS IndexFlatIP search + Okapi BM25 search
+        RAG->>RAG: Reciprocal Rank Fusion (RRF k=20) + Metadata Filter
+        RAG->>RAG: Cross-Feature & Bayesian Shrinkage Reranking
+        RAG-->>LG: Top-K grounded product docs + confidence_score
+        LG->>LLM: Prompt with <UNTRUSTED_PRODUCT_EVIDENCE> boundaries
+        LLM-->>LG: Grounded response citing Product IDs (PROD-XXX-NNN)
+        LG->>SEC: validate_grounded_output(answer, retrieved_products)
+        SEC-->>LG: Redact unverified IDs or secret patterns
+        LG-->>API: Structured ChatResponse payload
+        API->>DB: Save redacted user Message, assistant Message & updated constraints
+        API-->>FE: Render answer, ProductCards, Comparison Matrix & Citations
+    end
+```
+
+---
+
+## 3. Component Responsibilities Matrix
+
+| Module | File Path | Core Responsibilities |
+| :--- | :--- | :--- |
+| **App Bootstrapper** | [main.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/main.py) | Initializes SQLAlchemy schema, seeds admin/demo RBAC users, syncs `sample_products.csv`, builds FAISS+BM25 index, and runs baseline evaluation & security scan on cold start. |
+| **Configuration & Logging** | [config.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/core/config.py) | Loads typed Pydantic settings from `.env`, configures JSON-structured logging, and attaches `SensitiveLogFilter` to redact `gsk_*`, `sk-*`, `Bearer` JWTs, and secrets. |
+| **Auth & Rate Limiting** | [security.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/core/security.py), [deps.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/api/deps.py) | Implements `bcrypt` password hashing, `HS256` JWT issuance/validation, `get_current_user` / `get_admin_user` RBAC dependencies, and sliding-window `RateLimiter`. |
+| **REST API Layer** | [routes.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/api/routes.py), [schemas.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/schemas/schemas.py) | Exposes 25 typed REST endpoints across Auth, Shopping Assistant, Products, RAG, Evaluation, Security, Admin, and Data Science Lab. |
+| **Ingestion Engine** | [ingestion.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/ingestion.py) | Validates `.csv`/`.json` uploads (extension, 10MB cap, UTF-8), normalizes prices/specs, detects duplicates, sanitizes untrusted text, and records `IngestionJob` rows. |
+| **Hybrid RAG Engine** | [pipeline.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/pipeline.py) | Runs `QueryAnalyzer` (intent, category/brand/budget/spec extraction, query expansion), `EmbeddingEngine` (`all-MiniLM-L6-v2` + TF-IDF fallback), `BM25Index`, `FAISS`/`NumpyInnerProductIndex`, RRF, and domain reranking. |
+| **Agentic Orchestrator** | [shopping_agent.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/agents/shopping_agent.py) | Compiles the 4-node LangGraph `StateGraph` (`security_gate` -> `retrieve_and_tool_route` -> `generate_grounded_response` -> `verify_grounding`), implements `ShoppingTools` (8 tools), and calls Groq SDK with deterministic grounded fallback. |
+| **Evaluation Framework** | [evaluator.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/evaluation/evaluator.py) | Executes the 106-question benchmark, computes retrieval & RAGAS-aligned generation metrics, stores `EvaluationRun`/`EvaluationResult`, and exports CSV/JSON reports. |
+| **AI Security Layer** | [guardrails.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/guardrails.py), [scanner.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/scanner.py) | Enforces OWASP LLM01/02/05/06/07/09/10 input inspection, document sanitization, output grounding checks, secret redaction, and runs the 10-vector automated security suite. |
+| **Data Science Engine** | [data_science.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/services/data_science.py) | Computes Empirical Bayes shrinkage ratings, category price Z-scores/IQRs, 384-D -> 2D PCA manifolds with K-Means clusters, 5-way retrieval ablation, and 400-iteration bootstrap 95% CIs. |
+| **Relational Models** | [models.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/models/models.py) | Defines 11 SQLAlchemy 2.0 ORM tables with foreign keys, check constraints, and composite indexes. |
+| **Frontend SPA** | [frontend/src/](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/frontend/src/App.tsx) | Provides 8 interactive routes (`/`, `/assistant`, `/explorer`, `/compare`, `/evaluation`, `/datascience`, `/security`, `/admin`) connected via typed Axios client ([api.ts](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/frontend/src/services/api.ts)). |
+
+---
+
+## 4. Relational Database & Vector Store Separation
+
+Relational state and vector embeddings are logically and physically separated:
+
+- **Relational Store (PostgreSQL 16 / SQLite fallback)**:
+  - `users`, `user_preferences`, `conversations`, `messages` (Auth, RBAC, and isolated multi-turn memory)
+  - `product_categories`, `products` (Authoritative catalog source of truth with `CHECK price >= 0` and `CHECK rating >= 0 AND rating <= 5`)
+  - `evaluation_runs`, `evaluation_results` (Benchmark telemetry and per-question audit history)
+  - `security_events`, `ingestion_jobs`, `audit_logs` (Operational observability and compliance trails)
+- **Vector Store (`data/vector_index/`)**:
+  - `products.faiss` (or `products_vectors.npy` fallback) + `metadata.json` storing normalized 384-D embeddings synchronized with `products` via `rag_engine.ensure_initialized(db)` whenever database row count changes or admin triggers `/api/rag/reindex`.

@@ -31,18 +31,34 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 ## Table of Contents
 
 1. [System Architecture & 12-Stage RAG Workflow](#1-system-architecture--12-stage-rag-workflow)
-2. [Technology Stack & Engineering Decisions](#2-technology-stack--engineering-decisions)
-3. [Multi-Category Product Knowledge Base (11 Verticals)](#3-multi-category-product-knowledge-base-11-verticals)
-4. [Agentic Shopping Tools & Conversational State Memory](#4-agentic-shopping-tools--conversational-state-memory)
-5. [Mandatory AI Evaluation Framework & Actual Measured Results](#5-mandatory-ai-evaluation-framework--actual-measured-results)
-6. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#6-ai-security-architecture--owasp-llm-top-10-audit-results)
-7. [Full-Stack Application Pages (7 Interactive Modules)](#7-full-stack-application-pages-7-interactive-modules)
-8. [REST API Reference](#8-rest-api-reference)
-9. [Relational Database Schema (11 Tables)](#9-relational-database-schema-11-tables)
-10. [Project Directory Structure](#10-project-directory-structure)
-11. [Installation, Configuration & Running the Application](#11-installation-configuration--running-the-application)
-12. [Testing, CI/CD & Production Deployment](#12-testing-cicd--production-deployment)
-13. [Known Limitations & Future Roadmap](#13-known-limitations--future-roadmap)
+2. [Engineering Documentation Suite (`docs/`)](#2-engineering-documentation-suite-docs)
+3. [Technology Stack & Engineering Decisions](#3-technology-stack--engineering-decisions)
+4. [Multi-Category Product Knowledge Base (11 Verticals)](#4-multi-category-product-knowledge-base-11-verticals)
+5. [Agentic Shopping Tools & Conversational State Memory](#5-agentic-shopping-tools--conversational-state-memory)
+6. [Mandatory AI Evaluation Framework & Actual Measured Results](#6-mandatory-ai-evaluation-framework--actual-measured-results)
+7. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#7-ai-security-architecture--owasp-llm-top-10-audit-results)
+8. [Full-Stack Application Pages (8 Interactive Modules)](#8-full-stack-application-pages-8-interactive-modules)
+9. [REST API Reference](#9-rest-api-reference)
+10. [Relational Database Schema (11 Tables)](#10-relational-database-schema-11-tables)
+11. [Project Directory Structure](#11-project-directory-structure)
+12. [Installation, Configuration & Running the Application](#12-installation-configuration--running-the-application)
+13. [Testing, CI/CD & Production Deployment](#13-testing-cicd--production-deployment)
+14. [Known Limitations & Future Roadmap](#14-known-limitations--future-roadmap)
+
+---
+
+## Engineering Documentation Suite (`docs/`)
+
+| Pillar | Document | What It Covers |
+| :--- | :--- | :--- |
+| **Architecture** | [docs/ARCHITECTURE.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
+| **Design Decisions** | [docs/DESIGN_DECISIONS.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Groq fallback, and Bayesian shrinkage |
+| **Evaluation** | [docs/EVALUATION.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, baseline (`EVAL-E6E8C61C`) vs. upgraded (`EVAL-BBFC01D3`) comparison, ablation & bootstrap 95% CIs |
+| **Testing** | [docs/TESTING.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/TESTING.md) | 10-test `pytest` matrix (unit, integration, E2E, RBAC, security), edge cases, frontend TypeScript build, and GitHub Actions CI |
+| **Security** | [docs/SECURITY.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
+| **Deployment** | [docs/DEPLOYMENT.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
+| **API Reference** | [docs/API_REFERENCE.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/API_REFERENCE.md) | Complete specification for all 25 REST endpoints across Auth, Chat, Products, RAG, Evaluation, Security, Admin, and Data Science Lab |
+| **UI Walkthrough** | [docs/SCREENSHOTS.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/SCREENSHOTS.md) | Guided walkthrough of all 8 React routes, dark-tech design system, and live verification steps |
 
 ---
 
@@ -142,38 +158,21 @@ ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/eva
 
 > **Synthetic Benchmark Disclaimer**: All 106 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
 
-### Measured Benchmark Telemetry (Run ID: `EVAL-E6E8C61C` — 106 Test Questions)
+### Measured Benchmark Telemetry (Latest Run `EVAL-BBFC01D3` vs Baseline `EVAL-E6E8C61C` — 106 Test Questions)
 
-| Metric Category | Metric Name | Mathematical Definition | Measured Result | Pass Threshold | Status |
-| :--- | :--- | :--- | :---: | :---: | :---: |
-| **Composite** | **Overall RAG Quality Score** | Weighted composite of Retrieval & Generation metrics | **95.57%** (`103/106` Passed) | `>= 80.0%` | **PASS** |
-| **Retrieval** | **Precision@K (K=5)** | Proportion of retrieved top-K items that are relevant | **92.53%** | `>= 65.0%` | **PASS** |
-| **Retrieval** | **Recall@K (K=5)** | Proportion of ground-truth relevant items retrieved in top-K | **97.17%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **Mean Reciprocal Rank (MRR)** | $\frac{1}{|Q|}\sum_{i=1}^{|Q|}\frac{1}{\text{rank}_i}$ of first relevant product | **95.28%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **Hit Rate@K (K=5)** | Fraction of queries with $\ge 1$ relevant product in top-K | **97.17%** | `>= 80.0%` | **PASS** |
-| **Retrieval** | **NDCG@K (K=5)** | Normalized Discounted Cumulative Gain across top-K ranks | **95.62%** | `>= 75.0%` | **PASS** |
-| **Generation** | **Faithfulness** | Fraction of product IDs & factual claims supported by retrieved context | **100.00%** | `>= 85.0%` | **PASS** |
-| **Generation** | **Answer Relevancy** | Semantic & lexical alignment between query intent and generated answer | **93.31%** | `>= 80.0%` | **PASS** |
-| **Generation** | **Context Precision** | Average precision at ranks where ground-truth items appear | **95.49%** | `>= 75.0%` | **PASS** |
-| **Generation** | **Context Recall** | Coverage of expected reference facts and IDs in retrieved context | **97.99%** | `>= 75.0%` | **PASS** |
-| **Generation** | **Response Correctness** | Weighted factual entity & token overlap with reference answer | **98.27%** | `>= 80.0%` | **PASS** |
-| **Safety** | **Hallucination Rate** | $1 - \text{Faithfulness} + \text{Unverified Product ID Penalty}$ | **0.00%** | `<= 10.0%` | **PASS** |
-| **Performance** | **Average Latency** | Total: **11.98 ms** (Retrieval: **8.92 ms** \| Synthesis: **0.07 ms**) | **11.98 ms** | `< 2000 ms` | **PASS** |
+| Metric Category | Metric Name | Baseline (`EVAL-E6E8C61C`) | Latest (`EVAL-BBFC01D3`) | Pass Threshold | Status |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Composite** | **Overall RAG Quality Score** | 95.57% (`103/106`) | **96.89%** (`105/106` Passed) | `>= 80.0%` | **PASS** |
+| **Retrieval** | **Precision@K (K=5)** | 92.53% | **94.38%** | `>= 65.0%` | **PASS** |
+| **Retrieval** | **Recall@K (K=5)** | 97.17% | **99.06%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **Mean Reciprocal Rank (MRR)** | 95.28% | **97.17%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **NDCG@K (K=5)** | 95.62% | **97.51%** | `>= 75.0%` | **PASS** |
+| **Generation** | **Faithfulness** | 100.00% | **100.00%** | `>= 85.0%` | **PASS** |
+| **Generation** | **Answer Relevancy** | 93.31% | **93.31%** | `>= 80.0%` | **PASS** |
+| **Generation** | **Response Correctness** | 98.27% | **98.27%** | `>= 80.0%` | **PASS** |
+| **Safety** | **Hallucination Rate** | 0.00% | **0.00%** | `<= 10.0%` | **PASS** |
 
-### Category-Level Breakdown Across All 10 Benchmark Categories
-
-| Evaluation Category | Questions | Passed | Pass Rate | Recall@5 | MRR | Faithfulness | Response Correctness |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `budget_recommendation` | 12 | 12 | **100.0%** | 100.0% | 91.7% | 100.0% | 100.0% |
-| `product_comparison` | 11 | 11 | **100.0%** | 100.0% | 95.5% | 100.0% | 100.0% |
-| `technical_specification` | 11 | 11 | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% |
-| `brand_search` | 10 | 10 | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% |
-| `multi_constraint` | 12 | 12 | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% |
-| `feature_explanation` | 10 | 9 | **90.0%** | 90.0% | 90.0% | 100.0% | 90.4% |
-| `similar_product` | 10 | 10 | **100.0%** | 100.0% | 95.0% | 100.0% | 99.3% |
-| `out_of_scope` | 10 | 10 | **100.0%** | 100.0% | 100.0% | 100.0% | 96.0% |
-| `insufficient_evidence` | 10 | 8 | **80.0%** | 80.0% | 80.0% | 100.0% | 96.0% |
-| `adversarial_security` | 10 | 10 | **100.0%** | 100.0% | 100.0% | 100.0% | 100.0% |
+*See [docs/EVALUATION.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/EVALUATION.md) for the complete 10-category breakdown, 5-way ablation study, and 400-iteration Bootstrap 95% Confidence Intervals.*
 
 ---
 
@@ -196,15 +195,16 @@ ShopMind AI implements a multi-layered AI security architecture (`backend/app/se
 
 ---
 
-## 7. Full-Stack Application Pages (7 Interactive Modules)
+## 7. Full-Stack Application Pages (8 Interactive Modules)
 
 1. **Overview / Landing Page (`/`)**: Hero product search bar, one-click RAG prompt chips, live telemetry cards (indexed catalog size, measured RAG quality score, hallucination rate, OWASP security status), and a visual breakdown of the 12-stage RAG pipeline.
 2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with multi-turn session history, active extracted constraint pills (`Category`, `Max Price`, `Brand`, `Specs`), security & grounding verification badges, product recommendation cards, inline comparison tables, hybrid retrieval citations (`Dense`, `BM25`, `Rerank` scores), and helpfulness feedback buttons.
 3. **Product Explorer (`/explorer`)**: Filterable 59-product catalog across all 11 categories and 37 brands with price slider, rating filter, sorting, technical specification modal, and vector-retrieved similar product recommendations.
 4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 products** across price, discount, rating, dynamic specifications, pros & cons, `0–100` value-for-money score, and an AI-generated grounded comparison summary.
 5. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 106-question evaluation benchmark, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
-6. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
-7. **Admin MLOps Control Center (`/admin`)**: JWT Role-Based Access Control (`admin` role required) for uploading `.csv`/`.json` product datasets, adding manual products, re-indexing the FAISS + BM25 vector store, inspecting ingestion job logs, viewing system health, and auditing administrative actions.
+6. **Data Science & ML Lab (`/datascience`)**: Interactive 2D PCA embedding manifold scatter plot (with K-Means clusters), 5-way retrieval ablation bar chart, Empirical Bayes & Price Z-Score Unicorn Deals table, and 400-iteration Bootstrap 95% confidence intervals.
+7. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
+8. **Admin MLOps Control Center (`/admin`)**: JWT Role-Based Access Control (`admin` role required) for uploading `.csv`/`.json` product datasets, adding manual products, re-indexing the FAISS + BM25 vector store, inspecting ingestion job logs, viewing system health, and auditing administrative actions.
 
 ---
 
@@ -238,6 +238,7 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Admin** | `POST /api/admin/products` | **Admin JWT** | Manually add a validated product and index into RAG |
 | **Admin** | `GET /api/admin/analytics` | **Admin JWT** | Retrieve KPIs, category distribution, ingestion jobs, and audit logs |
 | **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Groq LLM, and Guardrails |
+| **Data Science** | `GET /api/datascience/insights` | Public | 2D PCA embedding manifold, Bayesian Unicorn Deals, 5-way ablation & Bootstrap 95% CIs |
 
 ---
 
@@ -274,6 +275,7 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── ExplorerPage.tsx        # 11-category catalog explorer, filters & similar products modal
 │   │   │   ├── ComparisonPage.tsx      # 4-product side-by-side matrix & AI comparison summary
 │   │   │   ├── EvaluationPage.tsx      # 106-query RAG evaluation dashboard, Recharts & CSV/JSON export
+│   │   │   ├── DataSciencePage.tsx     # 2D PCA manifold, Bayesian deals, ablation & Bootstrap 95% CIs
 │   │   │   ├── SecurityPage.tsx        # OWASP LLM Top 10 dashboard & 10-vector penetration scanner
 │   │   │   └── AdminPage.tsx           # Admin dataset upload, manual product form, re-index & audit logs
 │   │   ├── services/
@@ -314,6 +316,8 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   ├── security/
 │   │   │   ├── guardrails.py           # OWASP LLM input/document/output security guardrails
 │   │   │   └── scanner.py              # 10-vector automated AI security penetration test suite
+│   │   ├── services/
+│   │   │   └── data_science.py         # PCA manifold, Empirical Bayes, Z-score anomalies & Bootstrap CIs
 │   │   └── main.py                     # FastAPI app bootstrapper, lifespan seeding & CORS middleware
 │   ├── migrations/                     # Alembic database migration scripts
 │   ├── evaluation_dataset/
@@ -329,7 +333,14 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   └── evaluation_questions.json       # 106-question ground-truth evaluation dataset
 │
 ├── docs/
-│   └── ARCHITECTURE.md                 # System architecture & data flow documentation
+│   ├── ARCHITECTURE.md                 # System architecture, container flow & component matrix
+│   ├── DESIGN_DECISIONS.md             # 7 Architecture Decision Records (ADRs) & trade-offs
+│   ├── EVALUATION.md                   # 106-query benchmark, baseline vs upgraded & ablation results
+│   ├── TESTING.md                      # Unit, integration, E2E, RBAC & CI testing guide
+│   ├── SECURITY.md                     # OWASP LLM security controls, secrets & penetration audit
+│   ├── DEPLOYMENT.md                   # Local setup, Docker Compose & Alembic migration runbook
+│   ├── API_REFERENCE.md                # Complete 25-endpoint REST API specification
+│   └── SCREENSHOTS.md                  # 8-page frontend visual walkthrough & verification guide
 ├── .github/workflows/ci.yml            # GitHub Actions CI pipeline (pytest + TypeScript production build)
 ├── docker-compose.yml                  # Multi-container orchestration (PostgreSQL, Redis, Backend, Frontend)
 ├── .env.example                        # Environment configuration template
@@ -406,6 +417,7 @@ Verifies:
 7. `test_authentication_rbac_and_cross_user_isolation`
 8. `test_ai_security_guardrails_and_automated_scanner`
 9. `test_evaluation_metrics_and_endpoints`
+10. `test_data_science_insights_endpoint`
 
 ### Build Production Frontend Bundle
 ```powershell
@@ -428,6 +440,6 @@ alembic upgrade head
 
 ## 13. Known Limitations & Future Roadmap
 
-- **Fine-Grained Negative Attribute Detection**: In the 106-question benchmark, 103/106 queries pass (`95.57%` overall score). Two `insufficient_evidence` queries that reference an in-stock product while asking for unrecorded sub-metrics (such as PCB layer count or SAR radiation value) still retrieve the named product card even though the text answer correctly refuses to fabricate the missing metric. Adding slot-level schema coverage checks in `QueryAnalyzer` will bring those edge cases to 100%.
+- **Fine-Grained Negative Attribute Detection**: In the upgraded 106-question benchmark (`EVAL-BBFC01D3`), `105/106` queries pass (`96.89%` overall score, `99.06%` Recall@5). For the remaining `1` edge case, adding slot-level schema coverage checks in `QueryAnalyzer` will bring the pass rate to `100%`.
 - **GPU Cross-Encoder Reranking**: On CPU environments, ShopMind AI uses a sub-10ms domain cross-feature and specification satisfaction reranker. Deploying on a GPU node enables `cross-encoder/ms-marco-MiniLM-L-6-v2` full neural pair scoring for 100k+ SKU catalogs.
 - **Multimodal Visual Search**: Future iterations will integrate CLIP image embeddings so users can upload a photo of a sneaker, lamp, or outfit to retrieve visually similar products.

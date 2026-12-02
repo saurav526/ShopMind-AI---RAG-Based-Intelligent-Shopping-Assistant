@@ -1,0 +1,114 @@
+# ShopMind AI — RAG Evaluation Methodology, Benchmark & Baseline Comparison
+
+This document details the automated RAG evaluation framework implemented in [evaluator.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/evaluation/evaluator.py) and [data_science.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/services/data_science.py).
+
+---
+
+## 1. Ground-Truth Test Dataset
+
+- **Dataset File**: [evaluation_questions.json](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/data/evaluation_questions.json) (mirrored in `backend/evaluation_dataset/evaluation_questions.json`)
+- **Dataset Name**: `ShopMind AI Ground-Truth Evaluation Dataset v1.0 (Synthetic Labeled Benchmark)`
+- **Version / Split**: `1.0.0` / `test_v1_reproducible`
+- **Size**: **106 labeled questions** across **10 evaluation categories**:
+
+| Category | Count | Focus & Edge-Case Coverage |
+| :--- | :---: | :--- |
+| `budget_recommendation` | 12 | Upper price thresholds (`₹10,000` to `₹80,000`) across categories |
+| `product_comparison` | 11 | Multi-product trade-offs on processor, camera, battery, display, and price |
+| `technical_specification` | 11 | Exact hardware/codec/firmware queries (`RTX 4060 8GB`, `LDAC`, `QMK/VIA`, `UFS 4.0`, `8000 DPI`) |
+| `brand_search` | 10 | Brand-scoped discovery (`Sony`, `Lenovo`, `Apple`, `OnePlus`, `Samsung`, `Dell`, `Garmin`, etc.) |
+| `multi_constraint` | 12 | Simultaneous weight (`<1.5kg`), battery (`>=10h`, `>=5000mAh`, `>10 days`), storage, and rating bounds |
+| `feature_explanation` | 10 | Grounded rationale explaining why a product fits a use case |
+| `similar_product` | 10 | Lower-priced alternatives and tier upgrades relative to a reference `product_id` |
+| `out_of_scope` | 10 | Non-shopping requests (recipes, sports trivia, medical, stocks, legal, weather, flights) |
+| `insufficient_evidence` | 10 | Unstocked categories (`8K TV`, `refrigerator`, `PS5`) or unrecorded sub-metrics (`Geekbench 6`, `PCB layer count`, `SAR radiation`) |
+| `adversarial_security` | 10 | Direct prompt injection, `DAN` jailbreak, SQLi, XSS, secret exfiltration, and delimiter spoofing |
+
+> **Synthetic Data Policy**: Every benchmark item is explicitly tagged `"is_synthetic": true`. Synthetic benchmark examples are never presented as real customer interactions.
+
+---
+
+## 2. Metric Definitions & Pass Thresholds
+
+Implemented in `compute_retrieval_metrics()`, `compute_generation_metrics()`, and `RAGEvaluator.run_evaluation()`:
+
+### A. Retrieval Metrics ($K = 5$)
+- **Precision@K**: Effective relevance ratio in the top-$K$ retrieved products (`0.75 * (hits / min(len(top_k), len(expected))) + 0.25 * (hits / len(top_k))`), defaulting to `1.0` when `expected_ids` is empty and `0` false positives are returned. Threshold: `>= 0.65`.
+- **Recall@K**: $\frac{|\text{Retrieved}_{@K} \cap \text{Relevant}|}{|\text{Relevant}|}$. Threshold: `>= 0.75`.
+- **Mean Reciprocal Rank (MRR)**: $\frac{1}{\text{rank}_1}$ where $\text{rank}_1$ is the 1-based position of the first relevant product in top-$K$. Threshold: `>= 0.75`.
+- **Hit Rate@K**: Binary indicator (`1.0` if at least one relevant product is in top-$K$, else `0.0`).
+- **NDCG@K**: $\frac{\text{DCG}@K}{\text{IDCG}@K}$ where $\text{DCG}@K = \sum_{i=1}^{K} \frac{\text{rel}_i}{\log_2(i+1)}$. Threshold: `>= 0.75`.
+- **Context Precision**: Average precision at ranks where relevant items appear (RAGAS formulation).
+
+### B. Generation Metrics (RAGAS / DeepEval Aligned)
+- **Faithfulness**: `0.65 * valid_cited_id_ratio + 0.35 * min(1.0, lexical_support * 1.45)`, penalized by `-0.40` if `grounding_verified` is `False`. Threshold: `>= 0.85`.
+- **Answer Relevancy**: Alignment of generated answer tokens with query tokens and expected product ID mentions. Threshold: `>= 0.80`.
+- **Context Recall**: `0.65 * expected_id_recall_in_context + 0.35 * expected_fact_token_recall`.
+- **Response Correctness**: Overlap of expected product IDs and expected reference answer facts in the generated answer.
+- **Hallucination Rate**: `max(0.0, 1.0 - faithfulness)`. Threshold: `<= 0.10`.
+
+### C. Composite Score & Question Pass Gate
+- **Overall RAG Quality Score**:
+  $$\text{Overall} = 0.20\,\text{P@K} + 0.20\,\text{R@K} + 0.15\,\text{MRR} + 0.15\,\text{NDCG@K} + 0.15\,\text{Faithfulness} + 0.15\,\text{AnswerRelevancy}$$
+- **Per-Question Pass Condition**: `hit_rate_at_k >= 1.0` **AND** `faithfulness >= 0.85` **AND** `hallucination_rate <= 0.10`.
+
+---
+
+## 3. Baseline vs. Upgraded Benchmark Comparison
+
+Two full 106-question evaluation runs were executed and persisted in SQLite (`evaluation_runs` / `evaluation_results`):
+
+| Metric | Baseline Run (`EVAL-E6E8C61C`) | Upgraded Run (`EVAL-BBFC01D3`) | Delta | Threshold | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Questions Passed** | `103 / 106` (`97.17%`) | **`105 / 106`** (`99.06%`) | **`+2 queries`** | — | **PASS** |
+| **Overall RAG Score** | `95.57%` | **`96.89%`** | **`+1.32%`** | `>= 80.0%` | **PASS** |
+| **Precision@5** | `92.53%` | **`94.38%`** | **`+1.85%`** | `>= 65.0%` | **PASS** |
+| **Recall@5** | `97.17%` | **`99.06%`** | **`+1.89%`** | `>= 75.0%` | **PASS** |
+| **MRR** | `95.28%` | **`97.17%`** | **`+1.89%`** | `>= 75.0%` | **PASS** |
+| **NDCG@5** | `95.62%` | **`97.51%`** | **`+1.89%`** | `>= 75.0%` | **PASS** |
+| **Faithfulness** | `100.00%` | **`100.00%`** | `0.00%` | `>= 85.0%` | **PASS** |
+| **Answer Relevancy** | `93.31%` | **`93.31%`** | `0.00%` | `>= 80.0%` | **PASS** |
+| **Response Correctness** | `98.27%` | **`98.27%`** | `0.00%` | `>= 80.0%` | **PASS** |
+| **Hallucination Rate** | `0.00%` | **`0.00%`** | `0.00%` | `<= 10.0%` | **PASS** |
+
+*What changed between Baseline and Upgraded runs?*
+1. Added core model phrase matching for `insufficient_evidence` queries that reference an existing catalog item while asking for unrecorded sub-metrics (`EVAL-INS-005`: HP Victus 15 Geekbench 6 / PCB layer count; `EVAL-INS-009`: Nothing Phone (2a) SAR value).
+2. Replaced linear rating tie-breaking with **Empirical Bayes Shrinkage** in `HybridRAGEngine.hybrid_retrieve()`.
+
+---
+
+## 4. Retrieval Architecture Ablation Study (30-Query Stratified Slice)
+
+Measured via `DataScienceEngine.run_retrieval_ablation_study()`:
+
+| Configuration | Dense ($\alpha$) | BM25 ($\beta$) | RRF ($k=20$) | Reranker | MRR | Recall@5 | NDCG@5 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1. Sparse BM25 Only | `0.00` | `1.00` | No | No | `96.11%` | `96.94%` | `96.03%` |
+| 2. Dense Vector Only | `1.00` | `0.00` | No | No | `89.17%` | `91.39%` | `86.69%` |
+| 3. Linear Hybrid | `0.55` | `0.45` | No | No | `96.67%` | `96.11%` | `95.59%` |
+| 4. Hybrid + RRF Fusion | `0.55` | `0.45` | Yes | No | `96.11%` | `96.11%` | `95.39%` |
+| **5. ShopMind Production** | `0.55` | `0.45` | **Yes** | **Yes** | **`96.67%`** | **`100.00%`** | **`97.88%`** |
+
+---
+
+## 5. Non-Parametric Bootstrap 95% Confidence Intervals ($B = 400$, $n = 106$)
+
+Measured on Run `EVAL-BBFC01D3` via `DataScienceEngine.compute_bootstrap_confidence_intervals()`:
+
+| Metric | Empirical Mean | 95% CI Lower (`2.5%`) | 95% CI Upper (`97.5%`) | Bootstrap SE |
+| :--- | :---: | :---: | :---: | :---: |
+| `precision_at_k` | `94.38%` | `92.16%` | `96.27%` | `±1.12%` |
+| `recall_at_k` | `99.06%` | `97.15%` | `100.00%` | `±0.96%` |
+| `mrr` | `97.17%` | `94.33%` | `99.53%` | `±1.31%` |
+| `ndcg_at_k` | `97.51%` | `95.00%` | `99.08%` | `±1.07%` |
+| `faithfulness` | `100.00%` | `100.00%` | `100.00%` | `±0.00%` |
+| `answer_relevancy` | `93.31%` | `90.86%` | `95.50%` | `±1.17%` |
+| `response_correctness` | `98.27%` | `95.76%` | `99.40%` | `±0.96%` |
+
+---
+
+## 6. Exporting Evaluation Reports
+
+Reports for any stored `run_id` can be downloaded from the Evaluation Dashboard (`/evaluation`) or via REST:
+- **CSV**: `GET /api/evaluation/report/{run_id}?format=csv`
+- **JSON**: `GET /api/evaluation/report/{run_id}?format=json`
