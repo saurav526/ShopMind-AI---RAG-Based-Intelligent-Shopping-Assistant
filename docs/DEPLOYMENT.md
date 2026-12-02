@@ -2,6 +2,7 @@
 
 This document covers environment configuration, reproducible local setup, database migrations, and containerized production deployment.
 
+
 ---
 
 ## 1. Environment Variables Matrix ([.env.example](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/.env.example))
