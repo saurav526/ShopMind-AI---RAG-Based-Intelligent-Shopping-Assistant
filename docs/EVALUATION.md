@@ -2,6 +2,7 @@
 
 This document details the automated RAG evaluation framework implemented in [evaluator.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/evaluation/evaluator.py) and [data_science.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/services/data_science.py).
 
+
 ---
 
 ## 1. Ground-Truth Test Dataset
