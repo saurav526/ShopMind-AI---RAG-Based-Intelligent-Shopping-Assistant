@@ -2,6 +2,7 @@
 
 This document records the core technical trade-offs and architectural decisions made while engineering **ShopMind AI**.
 
+
 ---
 
 ## ADR-001: Hybrid FAISS Dense Search + Okapi BM25 + RRF Reranking
