@@ -1,7 +1,6 @@
 # ShopMind AI — Testing Strategy, Automated Suites & Edge Cases
 
 This document describes the automated testing architecture across unit, integration, end-to-end API, security, evaluation, and frontend build checks.
-
 ---
 
 ## 1. Automated Backend Test Suite ([test_shopmind.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/tests/test_shopmind.py))
