@@ -1,4 +1,5 @@
 # ShopMind AI — REST API Reference
+<!-- API artitecture  -->
 
 Base URL (Local): `http://127.0.0.1:8000`
 Interactive OpenAPI / Swagger UI: `http://127.0.0.1:8000/docs`
@@ -149,3 +150,6 @@ Returns live statistical and ML outputs from `DataScienceEngine`:
 - `pca_manifold`: `embedding_dimension`, `reduced_dimension` (`2`), `explained_variance_ratio`, `num_clusters` (`7`), `clusters`, and `points`.
 - `ablation_study`: 5-configuration empirical comparison (`MRR`, `Recall@5`, `NDCG@5`).
 - `bootstrap_ci`: 400-resample 95% confidence intervals and standard errors across all 7 evaluation metrics.
+
+
+
