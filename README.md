@@ -46,7 +46,6 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 14. [Known Limitations & Future Roadmap](#14-known-limitations--future-roadmap)
 
 ---
-
 ## Engineering Documentation Suite (`docs/`)
 
 | Pillar | Document | What It Covers |
