@@ -1,7 +1,6 @@
 # ShopMind AI — AI Security Architecture & Threat Mitigation
 
 This document outlines the input validation, secrets management, access controls, privacy boundaries, and OWASP Top 10 for LLM Applications defenses implemented across ShopMind AI.
-
 ---
 
 ## 1. Input Validation & Prompt Injection Defense ([guardrails.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/guardrails.py))
