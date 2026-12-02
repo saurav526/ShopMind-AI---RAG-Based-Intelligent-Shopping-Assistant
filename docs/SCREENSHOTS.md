@@ -2,6 +2,7 @@
 
 This guide documents all **8 interactive frontend views** and the **Swagger/OpenAPI console** of ShopMind AI, along with instructions for viewing live telemetry and verifying the user interface.
 
+
 ---
 
 ## 1. Live Application Routes
