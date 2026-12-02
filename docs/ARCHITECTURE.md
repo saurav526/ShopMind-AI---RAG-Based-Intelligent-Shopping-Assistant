@@ -2,6 +2,7 @@
 
 This document defines the production system architecture, runtime request flows, component boundaries, and data storage separation for **ShopMind AI**.
 
+
 ---
 
 ## 1. High-Level Container Architecture
