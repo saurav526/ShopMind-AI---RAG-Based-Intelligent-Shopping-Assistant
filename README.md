@@ -3,6 +3,7 @@
 # ShopMind AI — Enterprise RAG-Based Intelligent Shopping Assistant
 ### *Hybrid Dense-Sparse Retrieval • LangGraph Agentic Orchestration • 106-Query RAGAS/DeepEval Benchmark • OWASP LLM Top 10 Security Guardrails*
 
+[![CI Pipeline](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React 18](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -11,6 +12,8 @@
 [![FAISS + BM25](https://img.shields.io/badge/RAG-FAISS%20%2B%20BM25%20%2B%20RRF-8B5CF6?style=for-the-badge)](https://github.com/facebookresearch/faiss)
 [![OWASP LLM Top 10](https://img.shields.io/badge/Security-OWASP%20LLM%20Top%2010-10B981?style=for-the-badge)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Production%20Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+
+[Docs Suite](#engineering-documentation-suite-docs) · [Architecture](#1-system-architecture--12-stage-rag-workflow) · [Evaluation](#5-mandatory-ai-evaluation-framework--actual-measured-results) · [Security](#6-ai-security-architecture--owasp-llm-top-10-audit-results) · [API Reference](#8-rest-api-reference) · [Quickstart](#11-installation-configuration--running-the-application)
 
 </div>
 
@@ -30,34 +33,35 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 
 ## Table of Contents
 
+- [Engineering Documentation Suite (`docs/`)](#engineering-documentation-suite-docs)
 1. [System Architecture & 12-Stage RAG Workflow](#1-system-architecture--12-stage-rag-workflow)
-2. [Engineering Documentation Suite (`docs/`)](#2-engineering-documentation-suite-docs)
-3. [Technology Stack & Engineering Decisions](#3-technology-stack--engineering-decisions)
-4. [Multi-Category Product Knowledge Base (11 Verticals)](#4-multi-category-product-knowledge-base-11-verticals)
-5. [Agentic Shopping Tools & Conversational State Memory](#5-agentic-shopping-tools--conversational-state-memory)
-6. [Mandatory AI Evaluation Framework & Actual Measured Results](#6-mandatory-ai-evaluation-framework--actual-measured-results)
-7. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#7-ai-security-architecture--owasp-llm-top-10-audit-results)
-8. [Full-Stack Application Pages (8 Interactive Modules)](#8-full-stack-application-pages-8-interactive-modules)
-9. [REST API Reference](#9-rest-api-reference)
-10. [Relational Database Schema (11 Tables)](#10-relational-database-schema-11-tables)
-11. [Project Directory Structure](#11-project-directory-structure)
-12. [Installation, Configuration & Running the Application](#12-installation-configuration--running-the-application)
-13. [Testing, CI/CD & Production Deployment](#13-testing-cicd--production-deployment)
-14. [Known Limitations & Future Roadmap](#14-known-limitations--future-roadmap)
+2. [Technology Stack & Engineering Decisions](#2-technology-stack--engineering-decisions)
+3. [Multi-Category Product Knowledge Base (11 Verticals)](#3-multi-category-product-knowledge-base-11-verticals)
+4. [Agentic Shopping Tools & Conversational State Memory](#4-agentic-shopping-tools--conversational-state-memory)
+5. [Mandatory AI Evaluation Framework & Actual Measured Results](#5-mandatory-ai-evaluation-framework--actual-measured-results)
+6. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#6-ai-security-architecture--owasp-llm-top-10-audit-results)
+7. [Full-Stack Application Pages (8 Interactive Modules)](#7-full-stack-application-pages-8-interactive-modules)
+8. [REST API Reference](#8-rest-api-reference)
+9. [Relational Database Schema (11 Tables)](#9-relational-database-schema-11-tables)
+10. [Project Directory Structure](#10-project-directory-structure)
+11. [Installation, Configuration & Running the Application](#11-installation-configuration--running-the-application)
+12. [Testing, CI/CD & Production Deployment](#12-testing-cicd--production-deployment)
+13. [Known Limitations & Future Roadmap](#13-known-limitations--future-roadmap)
 
 ---
+
 ## Engineering Documentation Suite (`docs/`)
 
 | Pillar | Document | What It Covers |
 | :--- | :--- | :--- |
-| **Architecture** | [docs/ARCHITECTURE.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
-| **Design Decisions** | [docs/DESIGN_DECISIONS.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Groq fallback, and Bayesian shrinkage |
-| **Evaluation** | [docs/EVALUATION.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, baseline (`EVAL-E6E8C61C`) vs. upgraded (`EVAL-BBFC01D3`) comparison, ablation & bootstrap 95% CIs |
-| **Testing** | [docs/TESTING.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/TESTING.md) | 10-test `pytest` matrix (unit, integration, E2E, RBAC, security), edge cases, frontend TypeScript build, and GitHub Actions CI |
-| **Security** | [docs/SECURITY.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
-| **Deployment** | [docs/DEPLOYMENT.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
-| **API Reference** | [docs/API_REFERENCE.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/API_REFERENCE.md) | Complete specification for all 25 REST endpoints across Auth, Chat, Products, RAG, Evaluation, Security, Admin, and Data Science Lab |
-| **UI Walkthrough** | [docs/SCREENSHOTS.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/SCREENSHOTS.md) | Guided walkthrough of all 8 React routes, dark-tech design system, and live verification steps |
+| **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
+| **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Groq fallback, and Bayesian shrinkage |
+| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, baseline (`EVAL-E6E8C61C`) vs. upgraded (`EVAL-BBFC01D3`) comparison, ablation & bootstrap 95% CIs |
+| **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | 10-test `pytest` matrix (unit, integration, E2E, RBAC, security), edge cases, frontend TypeScript build, and GitHub Actions CI |
+| **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
+| **Deployment** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
+| **API Reference** | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Complete specification for all 25 REST endpoints across Auth, Chat, Products, RAG, Evaluation, Security, Admin, and Data Science Lab |
+| **UI Walkthrough** | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Guided walkthrough of all 8 React routes, dark-tech design system, and live verification steps |
 
 ---
 
@@ -65,7 +69,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 
 ```mermaid
 flowchart TD
-    Client["React 18 + TypeScript Frontend (7 Modules)"] -->|REST API + JWT Bearer| RateLimit["1. Sliding-Window Rate Limiter & CORS Gate"]
+    Client["React 18 + TypeScript Frontend (8 Modules)"] -->|REST API + JWT Bearer| RateLimit["1. Sliding-Window Rate Limiter & CORS Gate"]
     RateLimit --> SecurityGate["2. OWASP LLM01 Input Guardrail (Direct Injection, SQLi, XSS, Tool Probe)"]
     SecurityGate -->|Blocked Attack| SecDB[("SecurityEvent Audit Table")]
     SecurityGate -->|Verified Safe| IntentEngine["3. Query Analyzer: Intent Classification & Constraint Extraction"]
@@ -138,7 +142,7 @@ The LangGraph shopping assistant (`backend/app/agents/shopping_agent.py`) orches
 ```text
 Turn 1 (User)      : "I need a laptop under ₹75,000."
 Agent State        : {"category": "Laptops", "max_price": 75000.0}
-Agent Action       : Retrieves Acer Swift Go 14 OLED (₹72,990), LenovoThinkPad E14 (₹69,990), Lenovo LOQ 15 (₹67,490).
+Agent Action       : Retrieves Acer Swift Go 14 OLED (₹72,990), Lenovo ThinkPad E14 (₹69,990), Lenovo LOQ 15 (₹67,490).
 
 Turn 2 (User)      : "Compare the top two."
 Agent State        : Resolves prior recommended IDs ["PROD-LAP-003", "PROD-LAP-010"] from conversation memory.
@@ -171,7 +175,7 @@ ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/eva
 | **Generation** | **Response Correctness** | 98.27% | **98.27%** | `>= 80.0%` | **PASS** |
 | **Safety** | **Hallucination Rate** | 0.00% | **0.00%** | `<= 10.0%` | **PASS** |
 
-*See [docs/EVALUATION.md](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/docs/EVALUATION.md) for the complete 10-category breakdown, 5-way ablation study, and 400-iteration Bootstrap 95% Confidence Intervals.*
+*See [`docs/EVALUATION.md`](docs/EVALUATION.md) for the complete 10-category breakdown, 5-way ablation study, and 400-iteration Bootstrap 95% Confidence Intervals.*
 
 ---
 
@@ -239,6 +243,29 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Groq LLM, and Guardrails |
 | **Data Science** | `GET /api/datascience/insights` | Public | 2D PCA embedding manifold, Bayesian Unicorn Deals, 5-way ablation & Bootstrap 95% CIs |
 
+<details>
+<summary><strong>Quick <code>curl</code> API Smoke-Test Commands</strong></summary>
+
+```bash
+# 1. Verify system health (Database, Vector Store, Groq LLM, Guardrails)
+curl -s http://127.0.0.1:8000/api/admin/system-health
+
+# 2. Run a direct hybrid FAISS + BM25 + RRF search
+curl -s -X POST http://127.0.0.1:8000/api/rag/search \
+  -H "Content-Type: application/json" \
+  -d '{"query": "laptop under 75000 with 16GB RAM", "top_k": 5}'
+
+# 3. Query the grounded LangGraph shopping assistant
+curl -s -X POST http://127.0.0.1:8000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Recommend comfortable running shoes under ₹11,000"}'
+
+# 4. Run the 10-vector OWASP LLM automated security scanner
+curl -s -X POST http://127.0.0.1:8000/api/security/test
+```
+
+</details>
+
 ---
 
 ## 9. Relational Database Schema (11 Tables)
@@ -296,7 +323,7 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   └── shopping_agent.py       # LangGraph workflow, 8 shopping tools & Groq SDK integration
 │   │   ├── api/
 │   │   │   ├── deps.py                 # JWT auth, RBAC admin guard & sliding-window rate limiter
-│   │   │   └── routes.py               # All 24 REST API endpoints across 7 domain tags
+│   │   │   └── routes.py               # All 25 REST API endpoints across 8 domain tags
 │   │   ├── core/
 │   │   │   ├── config.py               # Pydantic Settings & SensitiveLogFilter (secret redaction)
 │   │   │   └── security.py             # bcrypt hashing, PyJWT signing/verification & RateLimiter
@@ -358,7 +385,12 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 
 ### Step 1: Clone & Configure Environment Variables
 ```powershell
+# Windows PowerShell
 Copy-Item .env.example .env
+```
+```bash
+# macOS / Linux
+cp .env.example .env
 ```
 Edit `.env` to add your Groq API key (optional for local offline testing):
 ```env
@@ -373,20 +405,35 @@ SECRET_KEY=change-this-to-a-64-char-cryptographic-secret-in-production-env
 
 ### Step 2: Install Backend Dependencies & Start FastAPI Server (Terminal 1)
 ```powershell
+# Windows PowerShell
 pip install -r requirements.txt
 python backend/app/database/seed_generator.py
 
 $env:PYTHONPATH="backend"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+```bash
+# macOS / Linux
+pip install -r requirements.txt
+python3 backend/app/database/seed_generator.py
+
+PYTHONPATH=backend python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 - **Backend API**: `http://127.0.0.1:8000`
 - **Interactive Swagger Docs**: `http://127.0.0.1:8000/docs`
 
 ### Step 3: Install Frontend Dependencies & Start Vite Dev Server (Terminal 2)
 ```powershell
+# Windows PowerShell
 cd frontend
 npm.cmd install
 npm.cmd run dev
+```
+```bash
+# macOS / Linux
+cd frontend
+npm install
+npm run dev
 ```
 - **Frontend Web Application**: `http://localhost:5173`
 
@@ -403,8 +450,13 @@ npm.cmd run dev
 
 ### Execute Automated Pytest Suite
 ```powershell
+# Windows PowerShell
 $env:PYTHONPATH="backend"
 python -m pytest backend/tests/test_shopmind.py -v
+```
+```bash
+# macOS / Linux
+PYTHONPATH=backend python3 -m pytest backend/tests/test_shopmind.py -v
 ```
 Verifies:
 1. `test_data_cleaning_and_indirect_injection_sanitization`
