@@ -195,7 +195,7 @@ export const LandingPage: React.FC = () => {
             },
             {
               step: '04. Grounded Generation',
-              title: 'Groq LLM + Claim Verification',
+              title: 'Gemini LLM + Claim Verification',
               desc: 'Untrusted document boundaries protect against indirect injection; every cited Product ID and price is verified before returning the answer.',
               icon: Zap,
             },
