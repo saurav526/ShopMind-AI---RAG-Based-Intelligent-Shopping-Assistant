@@ -25,7 +25,7 @@ flowchart TB
     RAG -->|"384-D Dense Vectors"| VectorFS[("FAISS Index + Metadata\n(data/vector_index/)")]
     BackendCore -->|"Parameterized SQLAlchemy ORM"| RelDB[("PostgreSQL 16 (Primary)\nSQLite Fallback (Local Dev)")]
     Middleware -->|"Rate Limit / Cache"| Redis[("Redis 7")]
-    Agent -->|"HTTPS Chat Completions"| Groq["Groq Cloud API\n(llama-3.3-70b-versatile)"]
+    Agent -->|"HTTPS GenerateContent"| Gemini["Google Gemini API\n(gemini-2.5-flash)"]
 ```
 
 ---
@@ -41,7 +41,7 @@ sequenceDiagram
     participant SEC as AISecurityGuard
     participant LG as LangGraph ShopMindAgent
     participant RAG as HybridRAGEngine
-    participant LLM as Groq SDK / Grounded Synthesizer
+    participant LLM as Google Gemini SDK / Grounded Synthesizer
     participant DB as SQLAlchemy DB
 
     U->>FE: Submit query ("laptop under ₹75,000 with 16GB RAM")
@@ -81,7 +81,7 @@ sequenceDiagram
 | **REST API Layer** | [routes.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/api/routes.py), [schemas.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/schemas/schemas.py) | Exposes 25 typed REST endpoints across Auth, Shopping Assistant, Products, RAG, Evaluation, Security, Admin, and Data Science Lab. |
 | **Ingestion Engine** | [ingestion.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/ingestion.py) | Validates `.csv`/`.json` uploads (extension, 10MB cap, UTF-8), normalizes prices/specs, detects duplicates, sanitizes untrusted text, and records `IngestionJob` rows. |
 | **Hybrid RAG Engine** | [pipeline.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/pipeline.py) | Runs `QueryAnalyzer` (intent, category/brand/budget/spec extraction, query expansion), `EmbeddingEngine` (`all-MiniLM-L6-v2` + TF-IDF fallback), `BM25Index`, `FAISS`/`NumpyInnerProductIndex`, RRF, and domain reranking. |
-| **Agentic Orchestrator** | [shopping_agent.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/agents/shopping_agent.py) | Compiles the 4-node LangGraph `StateGraph` (`security_gate` -> `retrieve_and_tool_route` -> `generate_grounded_response` -> `verify_grounding`), implements `ShoppingTools` (8 tools), and calls Groq SDK with deterministic grounded fallback. |
+| **Agentic Orchestrator** | [shopping_agent.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/agents/shopping_agent.py) | Compiles the 4-node LangGraph `StateGraph` (`security_gate` -> `retrieve_and_tool_route` -> `generate_grounded_response` -> `verify_grounding`), implements `ShoppingTools` (8 tools), and calls Google Gemini (`google-genai` / REST) with deterministic grounded fallback. |
 | **Evaluation Framework** | [evaluator.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/evaluation/evaluator.py) | Executes the 106-question benchmark, computes retrieval & RAGAS-aligned generation metrics, stores `EvaluationRun`/`EvaluationResult`, and exports CSV/JSON reports. |
 | **AI Security Layer** | [guardrails.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/guardrails.py), [scanner.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/scanner.py) | Enforces OWASP LLM01/02/05/06/07/09/10 input inspection, document sanitization, output grounding checks, secret redaction, and runs the 10-vector automated security suite. |
 | **Data Science Engine** | [data_science.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/services/data_science.py) | Computes Empirical Bayes shrinkage ratings, category price Z-scores/IQRs, 384-D -> 2D PCA manifolds with K-Means clusters, 5-way retrieval ablation, and 400-iteration bootstrap 95% CIs. |
