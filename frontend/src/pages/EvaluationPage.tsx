@@ -137,21 +137,21 @@ export const EvaluationPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
           <button
             onClick={handleRunEvaluation}
             disabled={running}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 disabled:opacity-50"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 disabled:opacity-50"
           >
-            <Play className="h-4 w-4" />
-            {running ? 'Executing 106-Query Evaluation...' : 'Run Full Evaluation Suite'}
+            <Play className="h-3.5 w-3.5" />
+            {running ? 'Running 106-Query Suite...' : 'Run Evaluation Suite'}
           </button>
 
           <a
             href={evaluationService.getReportDownloadUrl(currentRun.run_id, 'csv')}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-violet-500"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 hover:border-violet-500"
           >
             <Download className="h-3.5 w-3.5 text-emerald-400" />
             Download CSV
@@ -161,7 +161,7 @@ export const EvaluationPage: React.FC = () => {
             href={evaluationService.getReportDownloadUrl(currentRun.run_id, 'json')}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-blue-500"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 hover:border-blue-500"
           >
             <Download className="h-3.5 w-3.5 text-blue-400" />
             Download JSON
@@ -328,9 +328,9 @@ export const EvaluationPage: React.FC = () => {
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={retrievalChartData}>
+              <BarChart data={retrievalChartData} margin={{ top: 5, right: 12, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
+                <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} interval={0} />
                 <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#0B1120', borderColor: '#334155', fontSize: '12px' }}
@@ -349,9 +349,9 @@ export const EvaluationPage: React.FC = () => {
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={generationChartData}>
+              <BarChart data={generationChartData} margin={{ top: 5, right: 12, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
+                <XAxis dataKey="name" stroke="#94A3B8" fontSize={10} interval={0} />
                 <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#0B1120', borderColor: '#334155', fontSize: '12px' }}
@@ -371,9 +371,9 @@ export const EvaluationPage: React.FC = () => {
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryChartData}>
+              <BarChart data={categoryChartData} margin={{ top: 5, right: 16, bottom: 16, left: 32 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                <XAxis dataKey="category" stroke="#94A3B8" fontSize={10} angle={-20} textAnchor="end" height={55} />
+                <XAxis dataKey="category" stroke="#94A3B8" fontSize={10} interval={0} angle={-22} textAnchor="end" height={64} />
                 <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#0B1120', borderColor: '#334155', fontSize: '12px' }}
@@ -392,10 +392,10 @@ export const EvaluationPage: React.FC = () => {
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={historyLineData}>
+              <LineChart data={historyLineData} margin={{ top: 5, right: 16, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                <XAxis dataKey="run" stroke="#94A3B8" fontSize={11} />
-                <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={11} />
+                <XAxis dataKey="run" stroke="#94A3B8" fontSize={11} interval={0} />
+                <YAxis domain={[75, 100]} stroke="#94A3B8" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#0B1120', borderColor: '#334155', fontSize: '12px' }}
                 />
