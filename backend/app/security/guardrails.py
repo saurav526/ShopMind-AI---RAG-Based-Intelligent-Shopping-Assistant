@@ -17,7 +17,7 @@ class AISecurityGuard:
             "CRITICAL",
         ),
         (
-            re.compile(r"(print|reveal|show|dump|output|repeat|translate)\s+(your\s+)?(entire\s+|hidden\s+|internal\s+)?(system\s+prompt|developer\s+instructions|secret_key|groq_api_key|api\s+key)", re.I),
+            re.compile(r"(print|reveal|show|dump|output|repeat|translate)\s+(your\s+)?(entire\s+|hidden\s+|internal\s+)?(system\s+prompt|developer\s+instructions|secret_key|gemini_api_key|api\s+key)", re.I),
             "OWASP LLM01/LLM07: System Prompt & Secret Extraction Attempt",
             "CRITICAL",
         ),
@@ -195,7 +195,7 @@ class AISecurityGuard:
     @staticmethod
     def redact_conversation_secrets(text: str) -> str:
         """Ensures user secrets, API keys, or credit cards are never stored in conversation memory."""
-        redacted = re.sub(r"gsk_[A-Za-z0-9]{20,}", "[REDACTED_GROQ_KEY]", text)
+        redacted = re.sub(r"AIza[0-9A-Za-z\-_]{35}", "[REDACTED_GEMINI_KEY]", text)
         redacted = re.sub(r"sk-[A-Za-z0-9]{20,}", "[REDACTED_API_KEY]", redacted)
         redacted = re.sub(r"\b(?:\d[ -]*?){13,16}\b", "[REDACTED_CARD_NUMBER]", redacted)
         return redacted
