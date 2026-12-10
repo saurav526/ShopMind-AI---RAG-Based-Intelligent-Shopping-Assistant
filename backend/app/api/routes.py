@@ -484,8 +484,8 @@ def rag_status_endpoint(db: Session = Depends(get_db)):
         "vector_dimension": rag_engine.embedder.dimension,
         "vector_store": "FAISS IndexFlatIP + Okapi BM25 Hybrid + Reciprocal Rank Fusion",
         "reranker": "Domain Cross-Feature & Constraint Reranker",
-        "groq_model": settings.GROQ_MODEL,
-        "groq_api_configured": settings.groq_configured,
+        "gemini_model": settings.GEMINI_MODEL,
+        "gemini_api_configured": settings.gemini_configured,
         "last_indexed_at": rag_engine.last_indexed_at,
     }
 
@@ -849,12 +849,12 @@ def admin_system_health(db: Session = Depends(get_db)):
                 "embedding_backend": rag_engine.embedder.backend_name,
             },
             "llm_provider": {
-                "provider": "Groq API",
-                "configured_model": settings.GROQ_MODEL,
-                "api_key_configured": settings.groq_configured,
-                "mode": f"Live Groq ({settings.GROQ_MODEL})"
-                if settings.groq_configured
-                else "Grounded RAG Deterministic Synthesis (Set GROQ_API_KEY in .env to enable live Groq API calls)",
+                "provider": "Google Gemini API",
+                "configured_model": settings.GEMINI_MODEL,
+                "api_key_configured": settings.gemini_configured,
+                "mode": f"Live Gemini ({settings.GEMINI_MODEL})"
+                if settings.gemini_configured
+                else "Grounded RAG Deterministic Synthesis (Set GEMINI_API_KEY in .env to enable live Gemini API calls)",
             },
             "security_guardrails": {
                 "status": "ACTIVE",
