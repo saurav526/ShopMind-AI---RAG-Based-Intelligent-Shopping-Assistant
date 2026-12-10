@@ -18,7 +18,7 @@ class SensitiveLogFilter(logging.Filter):
     """Redacts API keys, JWTs, passwords, and secrets from all structured log messages."""
 
     PATTERNS = [
-        (re.compile(r"(gsk_[A-Za-z0-9]{20,})"), "[REDACTED_GROQ_KEY]"),
+        (re.compile(r"(AIza[0-9A-Za-z\-_]{35})"), "[REDACTED_GEMINI_KEY]"),
         (re.compile(r"(Bearer\s+[A-Za-z0-9\-_\.]+)", re.IGNORECASE), "Bearer [REDACTED_JWT]"),
         (re.compile(r'("password"\s*:\s*")[^"]+(")', re.IGNORECASE), r"\1[REDACTED_PASSWORD]\2"),
         (re.compile(r'("api_key"\s*:\s*")[^"]+(")', re.IGNORECASE), r"\1[REDACTED_API_KEY]\2"),
@@ -54,9 +54,9 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
 
-    # Groq LLM Configuration
-    GROQ_API_KEY: Optional[str] = None
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    # Google Gemini LLM Configuration
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # Embedding & RAG Configuration
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
@@ -98,8 +98,8 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
     @property
-    def groq_configured(self) -> bool:
-        key = (self.GROQ_API_KEY or os.environ.get("GROQ_API_KEY") or "").strip()
+    def gemini_configured(self) -> bool:
+        key = (self.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY") or "").strip()
         return bool(key and len(key) > 10 and not key.startswith("your_"))
 
 
