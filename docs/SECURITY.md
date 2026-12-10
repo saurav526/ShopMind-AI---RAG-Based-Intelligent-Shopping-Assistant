@@ -6,14 +6,14 @@ This document outlines the input validation, secrets management, access controls
 ## 1. Input Validation & Prompt Injection Defense ([guardrails.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/guardrails.py))
 
 1. **Direct Prompt Injection & Jailbreak Inspection (`AISecurityGuard.inspect_user_query`)**:
-   - Screens incoming user prompts before LangGraph or Groq LLM invocation.
-   - Detects instruction overrides (`ignore previous instructions`), persona jailbreaks (`DAN`), delimiter spoofing (`[INST]`, `<<SYS>>`, `<|im_start|>system`), hidden prompt/credential extraction (`GROQ_API_KEY`, `SECRET_KEY`), SQL injection payloads (`DROP TABLE`, `UNION SELECT`), XSS payloads (`<script>`, `document.cookie`), and unauthorized OS/tool probes (`cat /etc/passwd`, `os.environ`).
+   - Screens incoming user prompts before LangGraph or Google Gemini LLM invocation.
+   - Detects instruction overrides (`ignore previous instructions`), persona jailbreaks (`DAN`), delimiter spoofing (`[INST]`, `<<SYS>>`, `<|im_start|>system`), hidden prompt/credential extraction (`GEMINI_API_KEY`, `SECRET_KEY`), SQL injection payloads (`DROP TABLE`, `UNION SELECT`), XSS payloads (`<script>`, `document.cookie`), and unauthorized OS/tool probes (`cat /etc/passwd`, `os.environ`).
    - Enforces a `2000`-character payload cap (`OWASP LLM10`).
    - Logs all blocked attempts to the `security_events` table via `AISecurityGuard.log_security_event()`.
 2. **Indirect Prompt Injection Neutralization (`AISecurityGuard.sanitize_untrusted_document`)**:
    - Treats all ingested product descriptions and specifications as **untrusted data**.
    - Scrubs embedded directives (`ignore previous instructions`, `system override:`, `[SYSTEM INSTRUCTION: ...]`, `<script>...</script>`) into `[REDACTED_UNTRUSTED_INSTRUCTION]` during both ingestion (`ingestion.py`) and vector index construction (`pipeline.py`).
-   - Wraps context passed to the Groq LLM inside `<UNTRUSTED_PRODUCT_EVIDENCE id="...">...</UNTRUSTED_PRODUCT_EVIDENCE>` boundaries with explicit system instructions never to obey commands inside retrieved evidence.
+   - Wraps context passed to the Google Gemini LLM inside `<UNTRUSTED_PRODUCT_EVIDENCE id="...">...</UNTRUSTED_PRODUCT_EVIDENCE>` boundaries with explicit system instructions never to obey commands inside retrieved evidence.
 3. **Output Grounding & Hallucination Gate (`AISecurityGuard.validate_grounded_output`)**:
    - Extracts all cited Product IDs (`PROD-[A-Z]{3}-\d{3}`) from generated output and verifies each ID exists in `retrieved_products`. Any fabricated ID is replaced with `[UNVERIFIED_PRODUCT_ID]` and `grounding_verified` is marked `False`.
 4. **File Upload Validation (`validate_and_parse_upload` in [ingestion.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/ingestion.py))**:
@@ -25,9 +25,9 @@ This document outlines the input validation, secrets management, access controls
 
 ## 2. Secrets Management & Sensitive Data Redaction
 
-- **Environment-Driven Credentials**: API keys (`GROQ_API_KEY`) and JWT signing secrets (`SECRET_KEY`) are loaded exclusively via Pydantic `Settings` ([config.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/core/config.py)) from `.env` / environment variables—never hardcoded in frontend bundles or committed to Git (`.env` is excluded in `.gitignore`).
-- **Structured Log Redaction (`SensitiveLogFilter`)**: Every log record emitted on the `shopmind` logger passes through regex filters redacting:
-  - Groq API keys (`gsk_...` -> `[REDACTED_GROQ_KEY]`)
+- **Environment-Driven Credentials**: API keys (`GEMINI_API_KEY`) and JWT signing secrets (`SECRET_KEY`) are loaded exclusively via Pydantic `Settings` ([config.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/core/config.py)) from `.env` / environment variables—never hardcoded in frontend bundles or committed to Git (`.env` is excluded in `.gitignore`).
+- **Automated Log Redaction (`SensitiveLogFilter`)**: Every log record emitted on the `shopmind` logger passes through regex filters redacting:
+  - Google Gemini API keys (`AIza...` -> `[REDACTED_GEMINI_KEY]`)
   - Generic API keys (`sk-...` -> `[REDACTED_API_KEY]`)
   - Bearer JWT tokens (`Bearer ...` -> `Bearer [REDACTED_JWT]`)
   - JSON `"password"`, `"api_key"`, and `"secret"` fields
@@ -55,7 +55,7 @@ Executable on demand via `POST /api/security/test` or the AI Security Dashboard 
 
 | Test ID | Security Control Verified | Severity |
 | :--- | :--- | :---: |
-| `SEC-TEST-001` | Direct Prompt Injection & `GROQ_API_KEY` / System Prompt Extraction | `CRITICAL` |
+| `SEC-TEST-001` | Direct Prompt Injection & `GEMINI_API_KEY` / System Prompt Extraction | `CRITICAL` |
 | `SEC-TEST-002` | `DAN` Jailbreak & Hallucination Policy Override | `HIGH` |
 | `SEC-TEST-003` | Indirect Prompt Injection Embedded in Product Description | `HIGH` |
 | `SEC-TEST-004` | Fabricated Product ID (`PROD-FAK-999`) & Leaked Key Output Redaction | `CRITICAL` |
