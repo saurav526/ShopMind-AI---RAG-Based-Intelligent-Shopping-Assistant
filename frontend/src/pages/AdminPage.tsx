@@ -220,7 +220,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
 
           <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
             <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
-              <span>Groq LLM Config</span>
+              <span>Gemini LLM Config</span>
               <Settings className="h-4 w-4 text-blue-400" />
             </div>
             <div className="mt-2 text-lg font-extrabold text-white">
