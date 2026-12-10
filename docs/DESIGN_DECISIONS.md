@@ -19,17 +19,17 @@ This document records the core technical trade-offs and architectural decisions 
 - **Decision**: Model the assistant as a deterministic 4-node LangGraph `StateGraph`:
   1. `security_gate` (conditional short-circuit on unsafe input)
   2. `retrieve_and_tool_route` (scoped execution of `ShoppingTools`)
-  3. `generate_grounded_response` (Groq LLM or deterministic grounded synthesizer)
+  3. `generate_grounded_response` (Google Gemini LLM or deterministic grounded synthesizer)
   4. `verify_grounding` (output Product ID & secret validation)
 - **Consequences**: Bounded worst-case execution time, deterministic fallback behavior if `langgraph` is bypassed, and strict tool scoping (no arbitrary shell, filesystem, or SQL execution tools exposed to the LLM).
 
 ---
 
-## ADR-003: Dual-Mode Generation (Groq SDK Primary + Zero-Hallucination Grounded Synthesizer)
+## ADR-003: Dual-Mode Generation (Google Gemini Primary + Zero-Hallucination Grounded Synthesizer)
 - **Status**: Accepted & Implemented ([shopping_agent.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/agents/shopping_agent.py))
-- **Context**: External LLM APIs require valid credentials (`GROQ_API_KEY`) and network connectivity. Failing completely when an API key is absent or rate-limited breaks local reproducibility and CI pipelines.
-- **Decision**: Use the Groq Python SDK (`llama-3.3-70b-versatile`) whenever `GROQ_API_KEY` is configured and reachable. When `GROQ_API_KEY` is absent or unreachable, transparently report the active engine in `llm_provider` and `/api/admin/system-health` while routing synthesis through `_build_deterministic_grounded_synthesis()`, which constructs responses strictly from retrieved catalog rows.
-- **Consequences**: Never fabricates ungrounded data, keeps CI evaluation runs deterministic and free of external rate-limit flakiness, and preserves seamless live Groq inference in production.
+- **Context**: External LLM APIs require valid credentials (`GEMINI_API_KEY`) and network connectivity. Failing completely when an API key is absent or rate-limited breaks local reproducibility and CI pipelines.
+- **Decision**: Use the Google Gemini SDK (`google-genai`, `gemini-2.5-flash`) whenever `GEMINI_API_KEY` is configured and reachable. When `GEMINI_API_KEY` is absent or unreachable, transparently report the active engine in `llm_provider` and `/api/admin/system-health` while routing synthesis through `_build_deterministic_grounded_synthesis()`, which constructs responses strictly from retrieved catalog rows.
+- **Consequences**: Never fabricates ungrounded data, keeps CI evaluation runs deterministic and free of external rate-limit flakiness, and preserves seamless live Gemini inference in production.
 
 ---
 
