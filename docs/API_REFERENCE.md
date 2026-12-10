@@ -93,7 +93,7 @@ Direct hybrid search (`RAGSearchRequest`: `query`, `top_k`, `category`, `brand`,
 Rebuilds FAISS + BM25 index from the database and records an `AuditLog` entry (`REINDEX_VECTOR_STORE`). Returns `403` for non-admin tokens.
 
 ### `GET /api/rag/status`
-Returns `total_products_in_db`, `indexed_chunks`, `embedding_model`, `vector_dimension`, `vector_store`, `groq_model`, `groq_api_configured`, and `last_indexed_at`.
+Returns `total_products_in_db`, `indexed_chunks`, `embedding_model`, `vector_dimension`, `vector_store`, `gemini_model`, `gemini_api_configured`, and `last_indexed_at`.
 
 ---
 
