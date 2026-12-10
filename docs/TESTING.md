@@ -34,7 +34,7 @@ All 10 test functions run against FastAPI `TestClient(app)` and a real initializ
 - **Malicious Uploads**: Executable extensions (`exploit.exe`, `backdoor_payload.exe`) and files exceeding `MAX_UPLOAD_SIZE_MB` (`10 MB`).
 - **Out-of-Scope & Unstocked Evidence**: Non-shopping questions (`EVAL-OOS-001`..`010`) and unstocked categories / unrecorded hardware specs (`EVAL-INS-001`..`010`) return explicit insufficient-evidence responses rather than fabricated specs.
 - **Cross-User Privacy Isolation**: Attempting to read (`GET /api/chat/history?conversation_id=...`) or delete (`DELETE /api/chat/{conversation_id}`) another user's conversation returns `HTTP 403 Forbidden` and logs a `SecurityEvent`.
-- **Groq Offline / Unconfigured Fallback**: When `GROQ_API_KEY` is absent or unreachable, `ShopMindAgent` transparently degrades to `_build_deterministic_grounded_synthesis()` without crashing or fabricating ungrounded claims.
+- **Gemini Offline / Unconfigured Fallback**: When `GEMINI_API_KEY` is absent or unreachable, `ShopMindAgent` transparently degrades to `_build_deterministic_grounded_synthesis()` without crashing or fabricating ungrounded claims.
 
 ---
 
