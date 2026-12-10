@@ -18,6 +18,7 @@ import {
 import { chatService } from '../services/api';
 import { ChatResponseData, Citation, ComparisonRow, Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
+import { FormattedMarkdown } from '../components/FormattedMarkdown';
 
 interface ChatTurn {
   id: string;
@@ -367,9 +368,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                   )}
 
                   {/* Formatted Text Answer */}
-                  <div className="whitespace-pre-line text-sm leading-relaxed">
-                    {turn.content}
-                  </div>
+                  <FormattedMarkdown content={turn.content} />
 
                   {/* Inline Comparison Table when intent is product_comparison */}
                   {turn.comparison_table && turn.comparison_table.length >= 2 && (
@@ -450,11 +449,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                             key={cit.product_id}
                             className="rounded-lg border border-slate-800/90 bg-slate-900/70 p-2 text-[11px]"
                           >
-                            <div className="flex items-center justify-between font-bold text-slate-200">
-                              <span>
+                            <div className="flex items-start justify-between gap-3 font-bold text-slate-200">
+                              <span className="min-w-0">
                                 [{cit.citation_index}] {cit.name} ({cit.product_id})
                               </span>
-                              <span className="text-emerald-400">₹{cit.price.toLocaleString('en-IN')}</span>
+                              <span className="shrink-0 whitespace-nowrap text-emerald-400">
+                                ₹{cit.price.toLocaleString('en-IN')}
+                              </span>
                             </div>
                             <div className="mt-1 flex gap-3 text-[10px] font-mono text-slate-400">
                               <span>Dense: {cit.dense_score.toFixed(3)}</span>
