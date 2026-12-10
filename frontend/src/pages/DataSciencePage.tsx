@@ -180,9 +180,9 @@ export const DataSciencePage: React.FC = () => {
 
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 10, right: 15, bottom: 10, left: 0 }}>
+              <ScatterChart margin={{ top: 10, right: 28, bottom: 10, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                <XAxis type="number" dataKey="pca_x" name="PC1" stroke="#94A3B8" fontSize={11} />
+                <XAxis type="number" dataKey="pca_x" name="PC1" stroke="#94A3B8" fontSize={11} padding={{ left: 10, right: 16 }} />
                 <YAxis type="number" dataKey="pca_y" name="PC2" stroke="#94A3B8" fontSize={11} />
                 <ZAxis type="number" dataKey="rating" range={[60, 160]} />
                 <Tooltip
@@ -234,12 +234,16 @@ export const DataSciencePage: React.FC = () => {
 
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={ablation_study}>
+              <BarChart data={ablation_study} margin={{ top: 5, right: 16, bottom: 18, left: 16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
                 <XAxis
                   dataKey="configuration"
                   stroke="#94A3B8"
                   fontSize={10}
+                  interval={0}
+                  angle={-18}
+                  textAnchor="end"
+                  height={60}
                   tickFormatter={(v) => v.split('(')[0].trim()}
                 />
                 <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={11} />
