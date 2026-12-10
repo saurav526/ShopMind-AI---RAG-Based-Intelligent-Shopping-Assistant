@@ -34,19 +34,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             <div className="flex h-full items-center justify-center text-slate-600">No Image</div>
           )}
-          <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-slate-950/85 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-violet-300 backdrop-blur-md border border-violet-500/30">
-              {product.product_id}
-            </span>
-            <span className="rounded-full bg-blue-600/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
-              {product.category}
-            </span>
+          <div className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5 min-w-0">
+              <span className="rounded-full bg-slate-950/85 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-violet-300 backdrop-blur-md border border-violet-500/30">
+                {product.product_id}
+              </span>
+              <span className="rounded-full bg-blue-600/90 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                {product.category}
+              </span>
+            </div>
+            {product.discount > 0 && (
+              <span className="shrink-0 flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
+                <Tag className="h-3 w-3" /> {product.discount}% OFF
+              </span>
+            )}
           </div>
-          {product.discount > 0 && (
-            <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
-              <Tag className="h-3 w-3" /> {product.discount}% OFF
-            </span>
-          )}
         </div>
 
         {/* Brand & Rating */}
@@ -88,9 +90,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <div className="mb-1.5 font-semibold text-slate-300">Verified Specifications</div>
             <div className="space-y-1">
               {specEntries.map(([key, val]) => (
-                <div key={key} className="flex justify-between gap-2 text-[11px]">
-                  <span className="font-medium capitalize text-slate-400">{key.replace(/_/g, ' ')}:</span>
-                  <span className="truncate font-semibold text-slate-200 max-w-[65%]" title={String(val)}>
+                <div key={key} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="shrink-0 whitespace-nowrap font-medium capitalize text-slate-400">
+                    {key.replace(/_/g, ' ')}:
+                  </span>
+                  <span className="truncate font-semibold text-slate-200 max-w-[60%]" title={String(val)}>
                     {String(val)}
                   </span>
                 </div>
