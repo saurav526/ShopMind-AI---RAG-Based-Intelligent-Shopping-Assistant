@@ -14,6 +14,7 @@ import {
   User as UserIcon,
   X,
   Lock,
+  Menu,
 } from 'lucide-react';
 import { authService } from '../services/api';
 import { User } from '../types';
@@ -33,21 +34,22 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
   const [fullName, setFullName] = useState('');
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
     { path: '/', label: 'Overview', icon: Sparkles },
-    { path: '/assistant', label: 'AI Assistant', icon: MessageSquare },
-    { path: '/explorer', label: 'Product Explorer', icon: Compass },
+    { path: '/assistant', label: 'Assistant', icon: MessageSquare },
+    { path: '/explorer', label: 'Explorer', icon: Compass },
     {
       path: '/compare',
-      label: 'Comparison',
+      label: 'Compare',
       icon: GitCompare,
       badge: compareList.length > 0 ? compareList.length : undefined,
     },
-    { path: '/evaluation', label: 'RAG Evaluation', icon: BarChart3 },
-    { path: '/datascience', label: 'Data Science Lab', icon: FlaskConical },
-    { path: '/security', label: 'AI Security', icon: ShieldAlert },
-    { path: '/admin', label: 'Admin Ops', icon: Settings },
+    { path: '/evaluation', label: 'Evaluation', icon: BarChart3 },
+    { path: '/datascience', label: 'Data Lab', icon: FlaskConical },
+    { path: '/security', label: 'Security', icon: ShieldAlert },
+    { path: '/admin', label: 'Admin', icon: Settings },
   ];
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -81,22 +83,24 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070B14]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-600/30">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-600/30">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="bg-gradient-to-r from-white via-violet-200 to-blue-300 bg-clip-text text-lg font-extrabold tracking-tight text-transparent">
+                <span className="whitespace-nowrap bg-gradient-to-r from-white via-violet-200 to-blue-300 bg-clip-text text-lg font-extrabold tracking-tight text-transparent">
                   ShopMind AI
                 </span>
-                <span className="rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
+                <span className="hidden 2xl:inline-block whitespace-nowrap rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
                   RAG + Security
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">Grounded Shopping Intelligence</p>
+              <p className="hidden sm:block whitespace-nowrap text-[11px] text-slate-400">
+                Grounded Shopping Intelligence
+              </p>
             </div>
           </Link>
 
@@ -109,16 +113,16 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
                     active
                       ? 'bg-gradient-to-r from-violet-600/25 to-blue-600/25 text-white border border-violet-500/40 shadow-sm'
                       : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 ${active ? 'text-violet-400' : ''}`} />
-                  {item.label}
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-violet-400' : ''}`} />
+                  <span>{item.label}</span>
                   {item.badge !== undefined && (
-                    <span className="ml-1 rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                    <span className="ml-0.5 rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
                       {item.badge}
                     </span>
                   )}
@@ -127,8 +131,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
             })}
           </nav>
 
-          {/* Auth Status */}
-          <div className="flex items-center gap-3">
+          {/* Auth Status & Mobile Toggle */}
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <div className="flex items-center gap-2.5">
                 <div className="hidden sm:flex flex-col items-end">
@@ -142,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
                     authService.logout();
                     setUser(null);
                   }}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
@@ -151,36 +155,52 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
             ) : (
               <button
                 onClick={() => setShowAuthModal(true)}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In / RBAC
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              className="flex lg:hidden items-center justify-center rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-violet-500/50 hover:text-white"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </div>
         </div>
 
-        {/* Mobile sub-navbar */}
-        <div className="flex lg:hidden overflow-x-auto border-t border-slate-800/70 px-3 py-2 gap-1.5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = location.pathname === item.path;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                  active
-                    ? 'bg-violet-600/25 text-white border border-violet-500/40'
-                    : 'text-slate-400 hover:bg-slate-800/60'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
+        {/* Mobile / Tablet collapsible navigation drawer */}
+        {mobileMenuOpen && (
+          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800/70 px-4 py-3 sm:grid-cols-4 lg:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold ${
+                    active
+                      ? 'bg-violet-600/25 text-white border border-violet-500/40'
+                      : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span className="ml-auto rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </header>
 
       {/* Authentication Modal */}
