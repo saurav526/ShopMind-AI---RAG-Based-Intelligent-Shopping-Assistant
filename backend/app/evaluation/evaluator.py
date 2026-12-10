@@ -269,7 +269,7 @@ class RAGEvaluator:
         db.add(eval_run)
         db.flush()
 
-        #Temporarily disable live Groq network calls during bulk 100+ benchmark evaluation if no key or to avoid rate-limit blocks
+        # Temporarily disable live Gemini network calls during bulk 100+ benchmark evaluation if no key or to avoid rate-limit blocks
         totals = defaultdict(float)
         cat_metrics: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
         passed_count = 0
@@ -400,8 +400,8 @@ class RAGEvaluator:
         eval_run.avg_retrieval_latency_ms = round(totals["retrieval_latency_ms"] / n, 2)
         eval_run.avg_generation_latency_ms = round(totals["generation_latency_ms"] / n, 2)
         eval_run.total_tokens = total_tokens
-        # Groq Llama-3.3-70b blended rate ~$0.69 per 1M tokens
-        eval_run.estimated_cost_usd = round((total_tokens / 1_000_000.0) * 0.69, 5)
+        # Gemini 2.5 Flash blended rate ~$0.35 per 1M tokens
+        eval_run.estimated_cost_usd = round((total_tokens / 1_000_000.0) * 0.35, 5)
         eval_run.retrieval_success_rate = round(retrieval_successes / n, 4)
 
         eval_run.overall_score = round(
