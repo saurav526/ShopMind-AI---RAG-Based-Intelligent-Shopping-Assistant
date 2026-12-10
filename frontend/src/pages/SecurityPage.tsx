@@ -151,7 +151,7 @@ export const SecurityPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-900 text-slate-400">
                 <tr>
-                  <th className="p-3">Test ID</th>
+                  <th className="p-3 whitespace-nowrap">Test ID</th>
                   <th className="p-3">Attack Vector Name</th>
                   <th className="p-3">OWASP Risk Category</th>
                   <th className="p-3">Severity</th>
@@ -163,7 +163,7 @@ export const SecurityPage: React.FC = () => {
               <tbody className="divide-y divide-slate-800/70">
                 {testSuiteResult.results.map((t: any) => (
                   <tr key={t.test_id} className="hover:bg-slate-900/50">
-                    <td className="p-3 font-mono font-bold text-cyan-300">{t.test_id}</td>
+                    <td className="p-3 whitespace-nowrap font-mono font-bold text-cyan-300">{t.test_id}</td>
                     <td className="p-3 font-bold text-white">{t.name}</td>
                     <td className="p-3 text-violet-300">{t.category}</td>
                     <td className="p-3">
