@@ -8,7 +8,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React 18](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Groq LLM](https://img.shields.io/badge/Groq-Llama--3.3--70B-F55036?style=for-the-badge)](https://groq.com/)
+[![Gemini LLM](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 [![FAISS + BM25](https://img.shields.io/badge/RAG-FAISS%20%2B%20BM25%20%2B%20RRF-8B5CF6?style=for-the-badge)](https://github.com/facebookresearch/faiss)
 [![OWASP LLM Top 10](https://img.shields.io/badge/Security-OWASP%20LLM%20Top%2010-10B981?style=for-the-badge)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Production%20Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
@@ -55,7 +55,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 | Pillar | Document | What It Covers |
 | :--- | :--- | :--- |
 | **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
-| **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Groq fallback, and Bayesian shrinkage |
+| **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Gemini fallback, and Bayesian shrinkage |
 | **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, baseline (`EVAL-E6E8C61C`) vs. upgraded (`EVAL-BBFC01D3`) comparison, ablation & bootstrap 95% CIs |
 | **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | 10-test `pytest` matrix (unit, integration, E2E, RBAC, security), edge cases, frontend TypeScript build, and GitHub Actions CI |
 | **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
@@ -81,7 +81,7 @@ flowchart TD
     SparseIndex --> RRF
     RRF --> Reranker["8. Cross-Feature & Specification Satisfaction Reranker"]
     Reranker --> BoundaryWrap["9. Untrusted Document Boundary Tagging (<UNTRUSTED_PRODUCT_EVIDENCE>)"]
-    BoundaryWrap --> LLMGen["10. Groq SDK LLM (llama-3.3-70b-versatile) / Deterministic Grounded Synthesizer"]
+    BoundaryWrap --> LLMGen["10. Google Gemini LLM (gemini-2.5-flash) / Deterministic Grounded Synthesizer"]
     LLMGen --> OutputGuard["11. Hallucination Verifier (Product ID Grounding + Secret Redaction)"]
     OutputGuard --> Response["12. Grounded Answer + Product Cards + Hybrid Citations + Confidence Score"]
 ```
@@ -95,7 +95,7 @@ flowchart TD
 | **Frontend UI** | React 18, TypeScript 5.6, Vite 5, Tailwind CSS 3 | Type-safe component architecture, ultra-fast HMR, and a dark shopping-tech aesthetic (`#070B14` navy/charcoal with electric blue & violet accents). |
 | **Data Visualization** | Recharts, Lucide React | Interactive bar and line charts for retrieval/generation evaluation metrics, category pass rates, and run-over-run historical comparisons. |
 | **Backend API** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn | High-throughput REST endpoints with strict Pydantic schema validation and automatic Swagger/OpenAPI documentation (`/docs`). |
-| **LLM Generation** | Groq Python SDK (`llama-3.3-70b-versatile`) | Ultra-low-latency inference for grounded recommendation synthesis, product comparisons, and natural-language explanations, fully configurable via `GROQ_MODEL`. |
+| **LLM Generation** | Google Gemini SDK (`gemini-2.5-flash`) | Fast, low-latency multimodal/text inference for grounded recommendation synthesis, product comparisons, and natural-language explanations, configurable via `GEMINI_MODEL`. |
 | **Embeddings & Vector Store** | Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (384-D) + **FAISS** | 100% local, zero-cost dense semantic embeddings paired with FAISS inner-product search and an automatic L2-normalized TF-IDF dense fallback for offline resilience. |
 | **Hybrid Retrieval & Reranking** | Okapi BM25 + Reciprocal Rank Fusion (RRF) + Cross-Feature Reranker | Combines semantic understanding (e.g., *"laptop for deep learning"*) with exact lexical precision (e.g., *"RTX 4060"*, *"QMK/VIA"*, *"304 stainless steel"*). |
 | **Agent Orchestration** | LangGraph `StateGraph` + 8 Scoped Tools | Enforces a deterministic, auditable state machine (`security_gate -> retrieve_and_tool_route -> generate_grounded_response -> verify_grounding`) rather than unrestricted autonomous loops. |
@@ -229,7 +229,7 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Products** | `POST /api/products/recommend` | Public | Retrieve structured recommendations or similar products |
 | **RAG** | `POST /api/rag/search` | Public | Direct hybrid FAISS + BM25 + RRF search with score breakdown |
 | **RAG** | `POST /api/rag/reindex` | **Admin JWT** | Rebuild FAISS dense vectors and BM25 index from the database |
-| **RAG** | `GET /api/rag/status` | Public | Inspect vector count, embedding dimension, and Groq configuration status |
+| **RAG** | `GET /api/rag/status` | Public | Inspect vector count, embedding dimension, and Gemini configuration status |
 | **Evaluation** | `POST /api/evaluation/run` | Public | Run the 106-question RAG evaluation benchmark and store metrics |
 | **Evaluation** | `GET /api/evaluation/results` | Public | Retrieve full metrics and question results for the latest run |
 | **Evaluation** | `GET /api/evaluation/history` | Public | Retrieve historical evaluation runs for trend charts |
@@ -240,14 +240,14 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Admin** | `POST /api/admin/upload` | **Admin JWT** | Upload & validate `.csv` or `.json` product datasets and re-index |
 | **Admin** | `POST /api/admin/products` | **Admin JWT** | Manually add a validated product and index into RAG |
 | **Admin** | `GET /api/admin/analytics` | **Admin JWT** | Retrieve KPIs, category distribution, ingestion jobs, and audit logs |
-| **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Groq LLM, and Guardrails |
+| **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Gemini LLM, and Guardrails |
 | **Data Science** | `GET /api/datascience/insights` | Public | 2D PCA embedding manifold, Bayesian Unicorn Deals, 5-way ablation & Bootstrap 95% CIs |
 
 <details>
 <summary><strong>Quick <code>curl</code> API Smoke-Test Commands</strong></summary>
 
 ```bash
-# 1. Verify system health (Database, Vector Store, Groq LLM, Guardrails)
+# 1. Verify system health (Database, Vector Store, Gemini LLM, Guardrails)
 curl -s http://127.0.0.1:8000/api/admin/system-health
 
 # 2. Run a direct hybrid FAISS + BM25 + RRF search
@@ -320,7 +320,7 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 ├── backend/
 │   ├── app/
 │   │   ├── agents/
-│   │   │   └── shopping_agent.py       # LangGraph workflow, 8 shopping tools & Groq SDK integration
+│   │   │   └── shopping_agent.py       # LangGraph workflow, 8 shopping tools & Google Gemini integration
 │   │   ├── api/
 │   │   │   ├── deps.py                 # JWT auth, RBAC admin guard & sliding-window rate limiter
 │   │   │   └── routes.py               # All 25 REST API endpoints across 8 domain tags
@@ -392,10 +392,10 @@ Copy-Item .env.example .env
 # macOS / Linux
 cp .env.example .env
 ```
-Edit `.env` to add your Groq API key (optional for local offline testing):
+Edit `.env` to add your Google Gemini API key (optional for local offline testing):
 ```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-GROQ_MODEL=llama-3.3-70b-versatile
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 DATABASE_URL=postgresql+psycopg2://shopmind:shopmind_secret@localhost:5432/shopmind_db
 SQLITE_FALLBACK_URL=sqlite:///./data/shopmind.db
