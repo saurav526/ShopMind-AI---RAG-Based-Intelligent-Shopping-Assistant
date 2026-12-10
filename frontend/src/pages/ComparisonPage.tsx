@@ -11,6 +11,17 @@ import {
 } from 'lucide-react';
 import { productService } from '../services/api';
 import { ComparisonRow, Product } from '../types';
+import { FormattedMarkdown } from '../components/FormattedMarkdown';
+
+const SPEC_ACRONYMS = new Set(['ram', 'gpu', 'cpu', 'os', 'anc', 'dpi', 'usb', 'hdr', 'ssd', 'hdd', 'led', 'oled', 'ips', 'rgb', 'otg', 'ac', 'dc']);
+
+function formatSpecLabel(key: string): string {
+  return key
+    .replace(/_/g, ' ')
+    .split(' ')
+    .map((word) => (SPEC_ACRONYMS.has(word.toLowerCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
 
 interface ComparisonPageProps {
   compareList: string[];
@@ -191,9 +202,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                 100% Grounded in Catalog Specs • {llmProvider}
               </span>
             </div>
-            <div className="whitespace-pre-line text-sm leading-relaxed text-slate-200">
-              {aiSummary}
-            </div>
+            <FormattedMarkdown content={aiSummary} />
           </div>
 
           {/* Side-by-Side Matrix Table */}
@@ -265,8 +274,8 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                 {/* Dynamic Specification Rows */}
                 {specKeys.map((specKey) => (
                   <tr key={specKey}>
-                    <td className="p-4 font-semibold capitalize text-slate-400">
-                      {specKey.replace(/_/g, ' ')}
+                    <td className="p-4 font-semibold text-slate-400">
+                      {formatSpecLabel(specKey)}
                     </td>
                     {comparisonRows.map((row) => (
                       <td key={row.product_id} className="p-4 font-medium text-slate-200">
