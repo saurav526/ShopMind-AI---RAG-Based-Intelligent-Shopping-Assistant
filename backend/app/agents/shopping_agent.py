@@ -1,11 +1,20 @@
-"""Agentic Shopping Assistant with 8 structured tools, LangGraph controlled workflow, and Groq SDK LLM integration."""
+"""Agentic Shopping Assistant with 8 structured tools, LangGraph controlled workflow, and Google Gemini LLM integration."""
 # this module defines the ShopMindAgent, which orchestrates product discovery, comparison, and recommendation tasks using a combination of retrieval-augmented generation (RAG), structured tools, and security guardrails.
 import os
 import time
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, Dict, List, Optional, Tuple, TypedDict
 
-from groq import Groq
+import httpx
 from sqlalchemy.orm import Session
+
+try:
+    from google import genai
+    from google.genai import types as genai_types
+    HAS_GOOGLE_GENAI = True
+except Exception:
+    genai = None
+    genai_types = None
+    HAS_GOOGLE_GENAI = False
 
 from app.core.config import logger, settings
 from app.rag.pipeline import rag_engine
@@ -250,7 +259,7 @@ class AgentState(TypedDict):
 
 
 class ShopMindAgent:
-    """Controlled LangGraph Agentic Shopping Assistant with Groq API generation and grounded evidence verification."""
+    """Controlled LangGraph Agentic Shopping Assistant with Google Gemini API generation and grounded evidence verification."""
 
     SYSTEM_PROMPT = """You are ShopMind AI, a strict, evidence-grounded Intelligent RAG Shopping Assistant.
 CRITICAL RULES:
@@ -263,15 +272,53 @@ CRITICAL RULES:
     def __init__(self):
         self._graph = self._compile_workflow() if HAS_LANGGRAPH else None
 
-    def _get_groq_client(self) -> Optional[Groq]:
-        api_key = (settings.GROQ_API_KEY or os.environ.get("GROQ_API_KEY") or "").strip()
+    def _get_gemini_api_key(self) -> Optional[str]:
+        api_key = (settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY") or "").strip()
         if not api_key or len(api_key) < 10 or api_key.startswith("your_"):
             return None
-        try:
-            return Groq(api_key=api_key, timeout=15.0)
-        except Exception as exc:
-            logger.warning(f"Failed to initialize Groq client: {exc}")
-            return None
+        return api_key
+
+    def _generate_with_gemini(self, api_key: str, user_prompt: str) -> Tuple[str, int]:
+        if HAS_GOOGLE_GENAI and genai is not None:
+            client = genai.Client(api_key=api_key)
+            config = (
+                genai_types.GenerateContentConfig(
+                    system_instruction=self.SYSTEM_PROMPT,
+                    temperature=0.1,
+                    max_output_tokens=900,
+                )
+                if genai_types is not None
+                else None
+            )
+            response = client.models.generate_content(
+                model=settings.GEMINI_MODEL,
+                contents=user_prompt,
+                config=config,
+            )
+            answer = getattr(response, "text", None) or ""
+            usage = getattr(response, "usage_metadata", None)
+            tokens = getattr(usage, "total_token_count", 0) if usage else len(answer.split()) * 2
+            return answer, int(tokens or 0)
+
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent"
+        resp = httpx.post(
+            endpoint,
+            params={"key": api_key},
+            json={
+                "system_instruction": {"parts": [{"text": self.SYSTEM_PROMPT}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900},
+            },
+            timeout=15.0,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        candidates = data.get("candidates") or []
+        parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
+        answer = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+        usage = data.get("usageMetadata") or {}
+        tokens = usage.get("totalTokenCount") or (len(answer.split()) * 2)
+        return answer, int(tokens)
 
     def _compile_workflow(self):
         workflow = StateGraph(AgentState)
@@ -481,8 +528,8 @@ CRITICAL RULES:
             )
         evidence_text = "\n\n".join(context_blocks) if context_blocks else "NO_MATCHING_PRODUCTS_FOUND_IN_CATALOG"
 
-        client = self._get_groq_client()
-        if client is not None:
+        gemini_key = self._get_gemini_api_key()
+        if gemini_key is not None:
             try:
                 user_prompt = (
                     f"User Query: {query}\n"
@@ -491,26 +538,16 @@ CRITICAL RULES:
                     f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
                     f"Provide a clear, helpful, strictly grounded response citing exact Product IDs (e.g. PROD-LAP-001) and prices in ₹."
                 )
-                completion = client.chat.completions.create(
-                    model=settings.GROQ_MODEL,
-                    messages=[
-                        {"role": "system", "content": self.SYSTEM_PROMPT},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    temperature=0.1,
-                    max_tokens=900,
-                )
-                answer = completion.choices[0].message.content or ""
-                tokens = getattr(completion.usage, "total_tokens", 0) if completion.usage else len(answer.split()) * 2
+                answer, tokens = self._generate_with_gemini(gemini_key, user_prompt)
                 gen_ms = round((time.perf_counter() - t0) * 1000, 2)
                 return {
                     "answer": answer,
-                    "llm_provider": f"groq ({settings.GROQ_MODEL})",
+                    "llm_provider": f"gemini ({settings.GEMINI_MODEL})",
                     "token_usage": int(tokens),
                     "generation_latency_ms": gen_ms,
                 }
             except Exception as exc:
-                logger.warning(f"Groq API call failed ({exc}); using grounded deterministic synthesis engine.")
+                logger.warning(f"Gemini API call failed ({exc}); using grounded deterministic synthesis engine.")
 
         answer = self._build_deterministic_grounded_synthesis(
             query=query,
@@ -521,9 +558,9 @@ CRITICAL RULES:
         )
         gen_ms = round((time.perf_counter() - t0) * 1000, 2)
         provider_label = (
-            f"ShopMind Grounded RAG Synthesizer (GROQ_API_KEY not set — configure GROQ_API_KEY for live {settings.GROQ_MODEL})"
-            if not settings.groq_configured
-            else f"ShopMind Grounded RAG Synthesizer (Groq fallback)"
+            f"ShopMind Grounded RAG Synthesizer (GEMINI_API_KEY not set — configure GEMINI_API_KEY for live {settings.GEMINI_MODEL})"
+            if not settings.gemini_configured
+            else "ShopMind Grounded RAG Synthesizer (Gemini fallback)"
         )
         return {
             "answer": answer,
