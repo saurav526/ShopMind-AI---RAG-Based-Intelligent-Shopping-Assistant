@@ -95,7 +95,7 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description=(
         "Production-grade RAG-Based Intelligent Shopping Assistant with Hybrid FAISS+BM25 Retrieval, "
-        "Cross-Feature Reranking, LangGraph Agentic Tools, Groq LLM Integration, 106-Question RAG Evaluation Benchmark, "
+        "Cross-Feature Reranking, LangGraph Agentic Tools, Google Gemini LLM Integration, 106-Question RAG Evaluation Benchmark, "
         "and OWASP Top 10 for LLM Applications Security Layer."
     ),
     lifespan=lifespan,
