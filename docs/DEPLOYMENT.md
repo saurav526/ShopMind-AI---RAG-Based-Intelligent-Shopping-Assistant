@@ -9,8 +9,8 @@ This document covers environment configuration, reproducible local setup, databa
 
 | Variable | Default / Example | Required | Purpose |
 | :--- | :--- | :---: | :--- |
-| `GROQ_API_KEY` | `""` (empty) | Optional (for live Groq) | Groq API credential (`gsk_...`). If omitted, falls back cleanly to the Grounded RAG Deterministic Synthesizer. |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Yes | Configurable Groq chat completion model name. |
+| `GEMINI_API_KEY` | `""` (empty) | Optional (for live Gemini) | Google Gemini API credential (`AIza...`). If omitted, falls back cleanly to the Grounded RAG Deterministic Synthesizer. |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Yes | Configurable Google Gemini model name. |
 | `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Yes | Local Hugging Face SentenceTransformer model (falls back to 512-D L2 TF-IDF if offline). |
 | `VECTOR_INDEX_DIR` | `./data/vector_index` | Yes | Directory storing serialized FAISS index and `metadata.json`. |
 | `DATABASE_URL` | `postgresql+psycopg2://shopmind:shopmind_secret@localhost:5432/shopmind_db` | Yes | Primary PostgreSQL connection URI. |
@@ -31,7 +31,7 @@ This document covers environment configuration, reproducible local setup, databa
 ```powershell
 Copy-Item .env.example .env
 ```
-*(Optionally add your `GROQ_API_KEY` inside `.env`.)*
+*(Optionally add your `GEMINI_API_KEY` inside `.env`.)*
 
 ### Step 2: Install Python Dependencies & Generate Datasets
 ```powershell
@@ -98,5 +98,5 @@ alembic upgrade head
 - Replace `SECRET_KEY` in `.env` with a cryptographically random 64+ character secret.
 - Restrict `ALLOWED_ORIGINS` to your production frontend origin(s).
 - Set `USE_SQLITE_FALLBACK=false` in production so failed PostgreSQL connections fail fast instead of falling back to local SQLite.
-- Configure `GROQ_API_KEY` via your container secret manager or CI/CD environment variables.
+- Configure `GEMINI_API_KEY` via your container secret manager or CI/CD environment variables.
 - Terminate TLS (HTTPS) in front of Nginx and Uvicorn.
