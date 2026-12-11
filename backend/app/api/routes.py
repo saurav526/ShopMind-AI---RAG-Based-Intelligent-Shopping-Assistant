@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.agents.shopping_agent import ShoppingTools, shopping_agent
 from app.api.deps import enforce_rate_limit, get_admin_user, get_current_user, get_optional_user
+from app.core.cache import query_cache
 from app.core.config import settings
+from app.core.metrics import metrics_registry
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database.session import get_db
 from app.evaluation.evaluator import RAGEvaluator
@@ -440,6 +442,13 @@ def rag_search_endpoint(payload: RAGSearchRequest, db: Session = Depends(get_db)
     if not sec["safe"]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=sec["reason"])
 
+    cache_key = query_cache.make_key("rag_search", payload.model_dump())
+    cached = query_cache.get(cache_key)
+    if cached is not None:
+        metrics_registry.record_cache(hit=True)
+        return {**cached, "cache_hit": True}
+
+    metrics_registry.record_cache(hit=False)
     res = rag_engine.hybrid_retrieve(
         db=db,
         query=payload.query,
@@ -450,7 +459,8 @@ def rag_search_endpoint(payload: RAGSearchRequest, db: Session = Depends(get_db)
         min_rating=payload.min_rating,
         use_reranker=payload.use_reranker,
     )
-    return res
+    query_cache.set(cache_key, res)
+    return {**res, "cache_hit": False}
 
 
 @api_router.post("/rag/reindex", tags=["RAG Pipeline"])
@@ -459,6 +469,8 @@ def rag_reindex_endpoint(
     admin_user: User = Depends(get_admin_user),
 ):
     stats = rag_engine.build_index_from_db(db)
+    cleared_cache_entries = query_cache.invalidate_all()
+    stats["cleared_cache_entries"] = cleared_cache_entries
     db.add(
         AuditLog(
             actor_email=admin_user.email,
@@ -868,6 +880,20 @@ def admin_system_health(db: Session = Depends(get_db)):
 # =====================================================================
 # 8. DATA SCIENCE & STATISTICAL ML ENDPOINTS (/api/datascience/*)
 # =====================================================================
+@api_router.get("/metrics", tags=["Observability"])
+def get_observability_metrics():
+    return {
+        **metrics_registry.snapshot(),
+        "query_cache_entries": query_cache.size(),
+    }
+
+
+@api_router.get("/metrics/prometheus", tags=["Observability"])
+def get_prometheus_metrics():
+    return Response(
+        content=metrics_registry.to_prometheus(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 @api_router.get("/datascience/insights", tags=["Data Science & ML Lab"])
 def get_data_science_insights(db: Session = Depends(get_db)):
     rag_engine.ensure_initialized(db)
