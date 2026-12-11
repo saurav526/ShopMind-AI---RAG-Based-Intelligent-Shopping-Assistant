@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
                   ShopMind AI
                 </span>
                 <span className="hidden 2xl:inline-block whitespace-nowrap rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
-                  RAG + Security
+                  Smart Shopping
                 </span>
               </div>
               <p className="hidden sm:block whitespace-nowrap text-[11px] text-slate-400">
