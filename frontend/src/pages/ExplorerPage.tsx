@@ -86,7 +86,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({ compareList, onToggl
         <div>
           <h1 className="text-2xl font-extrabold text-white">Verified Product Knowledge Base Explorer</h1>
           <p className="text-xs text-slate-400">
-            Browse all {products.length} indexed products with full technical specifications and RAG vector metadata
+            Browse all {products.length} verified products across 11 categories with full specifications
           </p>
         </div>
 
@@ -335,7 +335,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({ compareList, onToggl
               <div className="mt-6">
                 <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
                   <Sparkles className="h-3.5 w-3.5" />
-                  RAG Vector-Similar Alternatives in {activeProduct.category}
+                  Similar Products in {activeProduct.category}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {similarProducts.map((sim) => (
