@@ -22,6 +22,26 @@ const PageLoader: React.FC = () => (
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(() => authService.getStoredUser());
   const [compareList, setCompareList] = useState<string[]>(['PROD-LAP-001', 'PROD-LAP-002']);
+  const [savedList, setSavedList] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('shopmind_saved');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleToggleSave = (productId: string) => {
+    setSavedList((prev) => {
+      const next = prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId];
+      try {
+        localStorage.setItem('shopmind_saved', JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
 
   const handleToggleCompare = (productId: string) => {
     setCompareList((prev) => {
@@ -49,6 +69,8 @@ export const App: React.FC = () => {
                   <AssistantPage
                     compareList={compareList}
                     onToggleCompare={handleToggleCompare}
+                    savedList={savedList}
+                    onToggleSave={handleToggleSave}
                   />
                 }
               />
@@ -58,6 +80,12 @@ export const App: React.FC = () => {
                   <ExplorerPage
                     compareList={compareList}
                     onToggleCompare={handleToggleCompare}
+                    savedList={savedList}
+                    onToggleSave={handleToggleSave}
+                    onClearSaved={() => {
+                      setSavedList([]);
+                      localStorage.removeItem('shopmind_saved');
+                    }}
                   />
                 }
               />
