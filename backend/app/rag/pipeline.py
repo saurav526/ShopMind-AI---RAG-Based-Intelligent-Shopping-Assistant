@@ -402,7 +402,8 @@ class QueryAnalyzer:
         if explicit_ids:
             constraints["product_ids"] = list(dict.fromkeys(explicit_ids))
 
-        # Detect RAM / Storage / GPU / Spec keywords
+        # Detect RAM / Storage / GPU / Spec keywords in current query
+        current_spec_keywords: List[str] = []
         spec_keywords: List[str] = list(constraints.get("spec_keywords", []))
         for kw in [
             "16gb",
@@ -441,15 +442,66 @@ class QueryAnalyzer:
             "7 years",
             "software update",
         ]:
-            if kw in q_lower and kw not in spec_keywords:
-                spec_keywords.append(kw)
+            if kw in q_lower:
+                if kw not in current_spec_keywords:
+                    current_spec_keywords.append(kw)
+                if kw not in spec_keywords:
+                    spec_keywords.append(kw)
         if spec_keywords:
             constraints["spec_keywords"] = spec_keywords
 
-        # Detect Intent
+        # Detect Intent strictly from the current query (never inherit shopping intent from prior_constraints)
         intent = "product_discovery"
-        if any(kw in q_lower for kw in cls.OUT_OF_SCOPE_KEYWORDS):
+        cleaned_tokens = re.findall(r"[a-z]+", q_lower)
+        greeting_words = {
+            "hi", "hii", "hiii", "hello", "hey", "heyy", "helo", "hola",
+            "namaste", "howdy", "sup", "yo", "thanks", "thank", "you",
+            "bye", "goodbye", "ok", "okay", "cool", "great", "morning",
+            "afternoon", "evening", "good",
+        }
+        greeting_phrases = (
+            "who are you", "what can you do", "what do you do", "how can you help",
+            "how are you", "whats up", "what's up", "help me",
+        )
+        current_query_has_constraints = bool(
+            detected_categories
+            or detected_brands
+            or budget_match
+            or rating_match
+            or explicit_ids
+            or current_spec_keywords
+        )
+        is_pure_greeting = (
+            not current_query_has_constraints
+            and (
+                (len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 4 and all(t in greeting_words for t in cleaned_tokens))
+                or any(p in q_lower for p in greeting_phrases)
+            )
+        )
+        shopping_signal_terms = (
+            "buy", "purchase", "shop", "recommend", "suggest", "find", "show",
+            "looking for", "need a", "want a", "compare", "comparison", "vs",
+            "versus", "price", "cost", "budget", "cheap", "affordable", "best",
+            "top", "alternative", "similar", "discount", "deal", "rating",
+            "review", "under ", "below ", "within ", "product", "catalog",
+            "in stock", "warranty", "specs", "specification", "feature",
+            "laptop", "phone", "smartphone", "headphone", "earbud", "watch",
+            "smartwatch", "tablet", "ipad", "monitor", "mouse", "keyboard",
+            "power bank", "ssd", "webcam", "mic", "microphone", "charger",
+            "shoe", "sneaker", "boot", "shirt", "jeans", "hoodie", "jacket",
+            "kurta", "blazer", "trouser", "chino", "decor", "lamp", "rug",
+            "curtain", "mirror", "cushion", "shelf", "utensil", "cooker",
+            "kadai", "skillet", "air fryer", "mixer", "dinner set", "knife",
+            "top two", "top 2", "those two", "first one", "second one",
+        )
+        has_shopping_signal = current_query_has_constraints or any(term in q_lower for term in shopping_signal_terms)
+
+        if is_pure_greeting:
+            intent = "greeting"
+            constraints = {}
+        elif any(kw in q_lower for kw in cls.OUT_OF_SCOPE_KEYWORDS) or not has_shopping_signal:
             intent = "out_of_scope"
+            constraints = {}
         elif any(kw in q_lower for kw in cls.UNSTOCKED_CATEGORIES):
             intent = "insufficient_evidence"
         elif "128gb ram" in q_lower or "rtx 4090" in q_lower:
@@ -649,8 +701,8 @@ class HybridRAGEngine:
         if min_rating is not None:
             constraints["min_rating"] = min_rating
 
-        # Short-circuit out_of_scope queries
-        if intent == "out_of_scope":
+        # Short-circuit out_of_scope and greeting queries (do not attach random products)
+        if intent in ("out_of_scope", "greeting"):
             return {
                 "intent": intent,
                 "constraints": constraints,
