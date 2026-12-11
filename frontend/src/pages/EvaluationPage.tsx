@@ -68,7 +68,7 @@ export const EvaluationPage: React.FC = () => {
   if (!currentRun) {
     return (
       <div className="py-16 text-center text-sm text-slate-300">
-        Loading measured RAG evaluation benchmark results...
+        Loading quality & accuracy benchmark results...
       </div>
     );
   }
@@ -125,7 +125,7 @@ export const EvaluationPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <BarChart3 className="h-6 w-6 text-violet-400" />
             <h1 className="text-2xl font-extrabold text-white">
-              RAG & Generation Quality Evaluation Dashboard
+              Quality & Accuracy Evaluation Dashboard
             </h1>
             <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
               Synthetic Labeled Ground-Truth Benchmark ({currentRun.total_questions} Queries)
@@ -173,7 +173,7 @@ export const EvaluationPage: React.FC = () => {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[
           {
-            label: 'Overall RAG Score',
+            label: 'Overall Quality Score',
             val: `${(currentRun.overall_score * 100).toFixed(1)}%`,
             sub: `${currentRun.passed_questions}/${currentRun.total_questions} Passed`,
             passed: currentRun.overall_score >= 0.80,
