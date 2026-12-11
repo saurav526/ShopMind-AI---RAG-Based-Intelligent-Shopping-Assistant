@@ -62,7 +62,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
   lines.forEach((rawLine, idx) => {
     const line = rawLine.trimEnd();
-    const trimmed = line.trim();
+    const trimmed = line.trim().replace(/^\*\*(#{1,4}\s+.+?)\*\*$/, '$1');
 
     if (!trimmed) {
       flushList(`b-${idx}`);
