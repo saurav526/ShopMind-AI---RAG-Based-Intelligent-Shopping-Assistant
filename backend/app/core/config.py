@@ -18,7 +18,7 @@ class SensitiveLogFilter(logging.Filter):
     """Redacts API keys, JWTs, passwords, and secrets from all structured log messages."""
 
     PATTERNS = [
-        (re.compile(r"(AIza[0-9A-Za-z\-_]{35})"), "[REDACTED_GEMINI_KEY]"),
+        (re.compile(r"(AIza[0-9A-Za-z\-_]{35}|AQ\.[A-Za-z0-9\-_]{20,})"), "[REDACTED_GEMINI_KEY]"),
         (re.compile(r"(Bearer\s+[A-Za-z0-9\-_\.]+)", re.IGNORECASE), "Bearer [REDACTED_JWT]"),
         (re.compile(r'("password"\s*:\s*")[^"]+(")', re.IGNORECASE), r"\1[REDACTED_PASSWORD]\2"),
         (re.compile(r'("api_key"\s*:\s*")[^"]+(")', re.IGNORECASE), r"\1[REDACTED_API_KEY]\2"),
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
 
     # Google Gemini LLM Configuration
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Embedding & RAG Configuration
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
