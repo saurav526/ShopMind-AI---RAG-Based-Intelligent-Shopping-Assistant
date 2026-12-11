@@ -195,7 +195,7 @@ class AISecurityGuard:
     @staticmethod
     def redact_conversation_secrets(text: str) -> str:
         """Ensures user secrets, API keys, or credit cards are never stored in conversation memory."""
-        redacted = re.sub(r"AIza[0-9A-Za-z\-_]{35}", "[REDACTED_GEMINI_KEY]", text)
+        redacted = re.sub(r"AIza[0-9A-Za-z\-_]{35}|AQ\.[A-Za-z0-9\-_]{20,}", "[REDACTED_GEMINI_KEY]", text)
         redacted = re.sub(r"sk-[A-Za-z0-9]{20,}", "[REDACTED_API_KEY]", redacted)
         redacted = re.sub(r"\b(?:\d[ -]*?){13,16}\b", "[REDACTED_CARD_NUMBER]", redacted)
         return redacted
