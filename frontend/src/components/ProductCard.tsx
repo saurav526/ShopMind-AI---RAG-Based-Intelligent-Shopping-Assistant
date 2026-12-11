@@ -17,7 +17,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onViewDetails,
   compact = false,
 }) => {
-  const specEntries = Object.entries(product.specifications || {}).slice(0, compact ? 3 : 4);
+  const specEntries = Object.entries(product.specifications || {}).slice(0, compact ? 4 : 6);
 
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-[#0B1120]/90 p-4 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-violet-500/10">
