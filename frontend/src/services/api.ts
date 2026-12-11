@@ -143,6 +143,10 @@ export const adminService = {
     const res = await api.get('/admin/system-health');
     return res.data;
   },
+  getMetrics: async () => {
+    const res = await api.get('/metrics');
+    return res.data;
+  },
 };
 
 export const dataScienceService = {
