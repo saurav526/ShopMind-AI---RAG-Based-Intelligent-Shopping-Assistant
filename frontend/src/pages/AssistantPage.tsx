@@ -14,6 +14,9 @@ import {
   SlidersHorizontal,
   CheckCircle2,
   Layers,
+  Copy,
+  Check,
+  Download,
 } from 'lucide-react';
 import { chatService } from '../services/api';
 import { ChatResponseData, Citation, ComparisonRow, Product } from '../types';
@@ -46,15 +49,23 @@ interface ChatTurn {
 interface AssistantPageProps {
   compareList: string[];
   onToggleCompare: (productId: string) => void;
+  savedList?: string[];
+  onToggleSave?: (productId: string) => void;
 }
 
-export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onToggleCompare }) => {
+export const AssistantPage: React.FC<AssistantPageProps> = ({
+  compareList,
+  onToggleCompare,
+  savedList = [],
+  onToggleSave,
+}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [conversations, setConversations] = useState<any[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [copiedTurnId, setCopiedTurnId] = useState<string | null>(null);
   const [activeConstraints, setActiveConstraints] = useState<Record<string, any>>({});
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -291,11 +302,34 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
               </p>
             </div>
           </div>
-          {activeConversationId && (
-            <span className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-slate-400">
-              Session: {activeConversationId}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {turns.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const md = turns
+                    .map((t) => `## ${t.role === 'user' ? 'You' : 'ShopMind AI'}\n\n${t.content}`)
+                    .join('\n\n---\n\n');
+                  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `shopmind-chat-${activeConversationId || 'session'}.md`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-violet-500/50 hover:text-white"
+              >
+                <Download className="h-3.5 w-3.5 text-cyan-400" />
+                Export .md
+              </button>
+            )}
+            {activeConversationId && (
+              <span className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-slate-400">
+                Session: {activeConversationId}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Messages Stream */}
@@ -430,6 +464,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                             compact
                             onSelectForCompare={onToggleCompare}
                             isCompared={compareList.includes(prod.product_id)}
+                            onToggleSave={onToggleSave}
+                            isSaved={savedList.includes(prod.product_id)}
                           />
                         ))}
                       </div>
@@ -474,6 +510,25 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400">
                       <span>Verified against ShopMind Catalog</span>
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(turn.content);
+                            setCopiedTurnId(turn.id);
+                            setTimeout(() => setCopiedTurnId(null), 1800);
+                          }}
+                          className="flex items-center gap-1 rounded border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 transition hover:border-violet-500/50 hover:text-white"
+                        >
+                          {copiedTurnId === turn.id ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-400" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" /> Copy
+                            </>
+                          )}
+                        </button>
                         <span>Helpful?</span>
                         <button
                           onClick={() => handleFeedback(turn.id, 'up')}
