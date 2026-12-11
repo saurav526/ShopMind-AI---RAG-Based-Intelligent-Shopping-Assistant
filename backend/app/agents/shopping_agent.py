@@ -17,6 +17,7 @@ except Exception:
     HAS_GOOGLE_GENAI = False
 
 from app.core.config import logger, settings
+from app.core.metrics import metrics_registry
 from app.rag.pipeline import rag_engine
 from app.security.guardrails import AISecurityGuard
 
@@ -106,10 +107,11 @@ class ShoppingTools:
     @staticmethod
     def explain_recommendation(prod: Dict[str, Any], constraints: Dict[str, Any], query: str = "") -> str:
         reasons: List[str] = []
-        if "max_price" in constraints and prod["price"] <= float(constraints["max_price"]):
-            savings = float(constraints["max_price"]) - prod["price"]
+        max_price = constraints.get("max_price")
+        if max_price is not None and prod["price"] <= float(max_price):
+            savings = float(max_price) - prod["price"]
             reasons.append(
-                f"Priced at ₹{prod['price']:,.0f} (₹{savings:,.0f} within your ₹{float(constraints['max_price']):,.0f} budget)"
+                f"Priced at ₹{prod['price']:,.0f} (₹{savings:,.0f} within your ₹{float(max_price):,.0f} budget)"
             )
         else:
             reasons.append(f"Priced at ₹{prod['price']:,.0f} ({prod['discount']:.0f}% discount)")
@@ -431,12 +433,18 @@ CRITICAL RULES:
         """Builds a 100% evidence-grounded synthesis citing exact Product IDs, prices, and specifications."""
         q_lower = query.lower()
 
+        if intent == "greeting":
+            return (
+                "### Welcome to ShopMind AI\n"
+                "- Hello! I am **ShopMind AI**, your shopping assistant.\n"
+                "- Tell me what you are looking for and I will help you find and compare matching products."
+            )
+
         if intent == "out_of_scope":
             return (
-                "### Out-of-Scope Request\n"
-                "- **Assistant Scope**: **ShopMind AI** is grounded strictly in our verified product catalog.\n"
-                "- **Supported Categories**: Laptops, Smartphones, Headphones, Smartwatches, Tablets, Monitors, Accessories, Shoes, Clothing, Room Decor, and Kitchen Utensils.\n"
-                "- **Next Step**: Ask me to discover, filter, or compare any product in these categories."
+                "### Shopping Assistant Notice\n"
+                "- I am **ShopMind AI**, strictly a **shopping assistant**.\n"
+                "- I can only answer product and shopping queries, so I cannot help with non-shopping topics."
             )
 
         if intent == "insufficient_evidence" or not products:
@@ -539,19 +547,40 @@ CRITICAL RULES:
         gemini_key = self._get_gemini_api_key()
         if gemini_key is not None:
             try:
-                user_prompt = (
-                    f"User Query: {query}\n"
-                    f"Detected Shopping Intent: {intent}\n"
-                    f"Extracted Constraints: {constraints}\n\n"
-                    f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
-                    f"Provide a clear, strictly grounded response citing exact Product IDs (e.g. PROD-LAP-001) and prices in ₹. "
-                    f"Format the entire answer using clean Markdown headings (###) and concise bullet points (-) — do NOT write long paragraphs."
-                )
+                if intent == "greeting":
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Detected Intent: greeting / conversational\n\n"
+                        f"Respond briefly and warmly to the user's greeting as ShopMind AI, a shopping assistant. "
+                        f"Do NOT suggest, list, or mention any specific products, brands, prices, or example categories. "
+                        f"Just greet them and ask what they would like to shop for. Format in concise bullet points (-)."
+                    )
+                elif intent == "out_of_scope":
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Detected Intent: out_of_scope (non-shopping query)\n\n"
+                        f"Reply briefly as ShopMind AI, strictly a shopping assistant: state clearly that you only handle "
+                        f"shopping and product queries and cannot answer this non-shopping request. "
+                        f"STOP there — do NOT answer the off-topic question and do NOT suggest, mention, or recommend any "
+                        f"products, categories, or example prompts (no laptops, no mobiles, nothing extra). "
+                        f"Format in 2 concise bullet points (-)."
+                    )
+                else:
+                    user_prompt = (
+                        f"User Query: {query}\n"
+                        f"Detected Shopping Intent: {intent}\n"
+                        f"Extracted Constraints: {constraints}\n\n"
+                        f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
+                        f"Provide a clear, strictly grounded response citing exact Product IDs (e.g. PROD-LAP-001) and prices in ₹. "
+                        f"Format the entire answer using clean Markdown headings (###) and concise bullet points (-) — do NOT write long paragraphs."
+                    )
                 answer, tokens = self._generate_with_gemini(gemini_key, user_prompt)
                 gen_ms = round((time.perf_counter() - t0) * 1000, 2)
+                provider = f"gemini ({settings.GEMINI_MODEL})"
+                metrics_registry.record_llm_provider(provider)
                 return {
                     "answer": answer,
-                    "llm_provider": f"gemini ({settings.GEMINI_MODEL})",
+                    "llm_provider": provider,
                     "token_usage": int(tokens),
                     "generation_latency_ms": gen_ms,
                 }
@@ -571,6 +600,7 @@ CRITICAL RULES:
             if not settings.gemini_configured
             else "ShopMind Grounded RAG Synthesizer (Gemini fallback)"
         )
+        metrics_registry.record_llm_provider(provider_label)
         return {
             "answer": answer,
             "llm_provider": provider_label,
