@@ -108,7 +108,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="mb-3 rounded-xl border border-violet-500/30 bg-violet-950/25 p-2.5 text-xs text-violet-200">
             <div className="mb-1 flex items-center gap-1.5 font-bold text-violet-300">
               <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-              Why Recommended (RAG Grounded)
+              Why Recommended
             </div>
             <p className="line-clamp-3 text-[11px] leading-relaxed text-slate-300">
               {product.why_recommended}
