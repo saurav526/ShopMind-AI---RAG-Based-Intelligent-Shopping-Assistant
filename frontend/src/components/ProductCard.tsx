@@ -1,11 +1,13 @@
 import React from 'react';
-import { Star, ExternalLink, CheckCircle2, Sparkles, GitCompare, Tag } from 'lucide-react';
+import { Star, ExternalLink, CheckCircle2, Sparkles, GitCompare, Tag, Heart } from 'lucide-react';
 import { Product } from '../types';
 
 interface ProductCardProps {
   product: Product;
   onSelectForCompare?: (productId: string) => void;
   isCompared?: boolean;
+  onToggleSave?: (productId: string) => void;
+  isSaved?: boolean;
   onViewDetails?: (product: Product) => void;
   compact?: boolean;
 }
@@ -14,6 +16,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectForCompare,
   isCompared = false,
+  onToggleSave,
+  isSaved = false,
   onViewDetails,
   compact = false,
 }) => {
@@ -138,6 +142,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             <GitCompare className="h-3.5 w-3.5" />
             {isCompared ? 'Selected' : 'Compare'}
+          </button>
+        )}
+        {onToggleSave && (
+          <button
+            type="button"
+            onClick={() => onToggleSave(product.product_id)}
+            title={isSaved ? 'Remove from Shortlist' : 'Save to Shortlist'}
+            className={`rounded-lg border p-2 transition ${
+              isSaved
+                ? 'border-rose-500/50 bg-rose-500/20 text-rose-400'
+                : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-rose-500/40 hover:text-rose-300'
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-rose-400' : ''}`} />
           </button>
         )}
         <a
