@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   GitCompare,
   Sparkles,
+  Heart,
 } from 'lucide-react';
 import { productService } from '../services/api';
 import { Product } from '../types';
@@ -16,10 +17,20 @@ import { ProductCard } from '../components/ProductCard';
 interface ExplorerPageProps {
   compareList: string[];
   onToggleCompare: (productId: string) => void;
+  savedList?: string[];
+  onToggleSave?: (productId: string) => void;
+  onClearSaved?: () => void;
 }
 
-export const ExplorerPage: React.FC<ExplorerPageProps> = ({ compareList, onToggleCompare }) => {
+export const ExplorerPage: React.FC<ExplorerPageProps> = ({
+  compareList,
+  onToggleCompare,
+  savedList = [],
+  onToggleSave,
+  onClearSaved,
+}) => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [search, setSearch] = useState('');
@@ -212,15 +223,64 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({ compareList, onToggl
         </div>
       </div>
 
+      {/* Saved Shortlist & Budget Estimator Bar */}
+      {savedList.length > 0 && (() => {
+        const savedProducts = products.filter((p) => savedList.includes(p.product_id));
+        const totalSavedPrice = savedProducts.reduce((sum, p) => sum + p.price, 0);
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-950/15 px-5 py-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="flex items-center gap-1.5 font-bold text-rose-300">
+                <Heart className="h-4 w-4 fill-rose-400 text-rose-400" />
+                Saved Shortlist: {savedList.length} item{savedList.length > 1 ? 's' : ''}
+              </span>
+              {savedProducts.length > 0 && (
+                <span className="rounded-lg bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
+                  Est. Total: ₹{totalSavedPrice.toLocaleString('en-IN')}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  showSavedOnly
+                    ? 'bg-rose-600 text-white'
+                    : 'border border-rose-500/40 bg-slate-900 text-rose-200 hover:bg-rose-900/40'
+                }`}
+              >
+                {showSavedOnly ? 'Showing Saved Only' : 'Filter Saved'}
+              </button>
+              {onClearSaved && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearSaved();
+                    setShowSavedOnly(false);
+                  }}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Product Grid */}
       {loading ? (
         <div className="py-16 text-center text-sm text-slate-400">Loading product knowledge base...</div>
-      ) : products.length === 0 ? (
+      ) : (showSavedOnly ? products.filter((p) => savedList.includes(p.product_id)) : products).length === 0 ? (
         <div className="rounded-2xl border border-slate-800 bg-[#0B1120] py-16 text-center">
           <Filter className="mx-auto mb-3 h-8 w-8 text-slate-500" />
           <p className="text-sm font-bold text-white">No products match these filter constraints</p>
           <button
-            onClick={resetFilters}
+            onClick={() => {
+              setShowSavedOnly(false);
+              resetFilters();
+            }}
             className="mt-3 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white"
           >
             Reset All Filters
@@ -228,12 +288,14 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({ compareList, onToggl
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {products.map((prod) => (
+          {(showSavedOnly ? products.filter((p) => savedList.includes(p.product_id)) : products).map((prod) => (
             <ProductCard
               key={prod.product_id}
               product={prod}
               onSelectForCompare={onToggleCompare}
               isCompared={compareList.includes(prod.product_id)}
+              onToggleSave={onToggleSave}
+              isSaved={savedList.includes(prod.product_id)}
               onViewDetails={handleOpenProductModal}
             />
           ))}
