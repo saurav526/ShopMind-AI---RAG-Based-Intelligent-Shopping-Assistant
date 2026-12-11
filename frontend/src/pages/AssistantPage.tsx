@@ -176,7 +176,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
         {
           id: `err-${Date.now()}`,
           role: 'assistant',
-          content: err?.response?.data?.detail || 'An error occurred communicating with the ShopMind AI RAG backend.',
+          content: err?.response?.data?.detail || 'Unable to reach the ShopMind AI shopping assistant. Please try again.',
         },
       ]);
     } finally {
@@ -261,7 +261,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
 
         {/* Suggested Shopping Prompts */}
         <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-4">
-          <div className="mb-2.5 text-xs font-bold text-slate-300">Try Grounded RAG Prompts</div>
+          <div className="mb-2.5 text-xs font-bold text-slate-300">Try Popular Shopping Prompts</div>
           <div className="space-y-1.5">
             {suggestedPrompts.map((prompt) => (
               <button
@@ -285,9 +285,9 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white">ShopMind AI Agentic RAG Assistant</h1>
+              <h1 className="text-sm font-bold text-white">ShopMind AI Shopping Assistant</h1>
               <p className="text-[11px] text-slate-400">
-                Hybrid Vector + BM25 Retrieval • Grounding Verification • OWASP LLM01 Protected
+                Verified Catalog Specs • Real-Time Price & Feature Matching • Safe Shopping
               </p>
             </div>
           </div>
@@ -336,14 +336,14 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                       ) : (
                         <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 border border-emerald-500/30">
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          OWASP Guardrail Passed
+                          Safe Query
                         </span>
                       )}
 
                       {turn.grounding_verified !== undefined && (
                         <span className="flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 font-semibold text-blue-300 border border-blue-500/30">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Grounding Verified
+                          Verified Catalog Data
                         </span>
                       )}
 
@@ -441,7 +441,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                     <div className="mt-4 rounded-xl border border-slate-800 bg-[#070B14]/90 p-3">
                       <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-300">
                         <FileText className="h-3.5 w-3.5 text-cyan-400" />
-                        Retrieved Knowledge Base Citations & Hybrid Scores
+                        Verified Product Sources
                       </div>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {turn.citations.map((cit) => (
@@ -458,9 +458,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                               </span>
                             </div>
                             <div className="mt-1 flex gap-3 text-[10px] font-mono text-slate-400">
-                              <span>Dense: {cit.dense_score.toFixed(3)}</span>
-                              <span>BM25: {cit.bm25_score.toFixed(3)}</span>
-                              <span className="text-violet-300">Rerank: {cit.rerank_score.toFixed(3)}</span>
+                              <span className="text-violet-300">Match Score: {(cit.rerank_score * 100).toFixed(0)}%</span>
                             </div>
                             <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
                               {cit.evidence_snippet}
@@ -474,7 +472,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
                   {/* Assistant Footer: Provider & Feedback Buttons */}
                   {turn.role === 'assistant' && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400">
-                      <span>Engine: {turn.llm_provider || 'ShopMind Grounded RAG'}</span>
+                      <span>Verified against ShopMind Catalog</span>
                       <div className="flex items-center gap-2">
                         <span>Helpful?</span>
                         <button
@@ -504,7 +502,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ compareList, onTog
           {loading && (
             <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-violet-400 border-t-transparent" />
-              Executing OWASP security inspection → Hybrid FAISS + BM25 retrieval → Cross-feature reranking → Grounded synthesis...
+              Searching verified catalog, comparing specs & prices, and preparing recommendations...
             </div>
           )}
           <div ref={chatEndRef} />
