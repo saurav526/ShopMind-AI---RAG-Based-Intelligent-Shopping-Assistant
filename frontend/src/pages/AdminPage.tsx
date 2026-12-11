@@ -21,6 +21,7 @@ interface AdminPageProps {
 
 export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
   const [health, setHealth] = useState<any>(null);
+  const [metrics, setMetrics] = useState<any>(null);
   const [analytics, setAnalytics] = useState<any>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -37,8 +38,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
 
   const loadAdminData = async () => {
     try {
-      const h = await adminService.getSystemHealth();
+      const [h, m] = await Promise.all([
+        adminService.getSystemHealth(),
+        adminService.getMetrics().catch(() => null),
+      ]);
       setHealth(h);
+      if (m) setMetrics(m);
       if (user?.role === 'admin') {
         const a = await adminService.getAnalytics();
         setAnalytics(a);
@@ -241,6 +246,60 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             </div>
             <div className="mt-1 text-[11px] text-slate-400">
               Rate Limit: {health.components.security_guardrails.rate_limit_per_minute} req/min
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live API Observability & Latency Telemetry */}
+      {metrics && (
+        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-cyan-400" />
+              <h2 className="text-sm font-bold text-white">Live API Observability & Latency Telemetry</h2>
+            </div>
+            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-300">
+              Prometheus Ready • /api/metrics/prometheus
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">HTTP Requests</div>
+              <div className="mt-1 text-lg font-extrabold text-white">{metrics.total_requests}</div>
+              <div className="text-[10px] text-slate-400">5xx Errors: {metrics.error_requests_5xx}</div>
+            </div>
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Latency p50 / p95</div>
+              <div className="mt-1 text-lg font-extrabold text-emerald-400">
+                {metrics.latency_ms?.p50 ?? 0} / {metrics.latency_ms?.p95 ?? 0} ms
+              </div>
+              <div className="text-[10px] text-slate-400">Avg: {metrics.latency_ms?.avg ?? 0} ms</div>
+            </div>
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Query Cache Hit Rate</div>
+              <div className="mt-1 text-lg font-extrabold text-violet-300">
+                {metrics.cache?.hit_rate_pct ?? 0}%
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {metrics.cache?.hits ?? 0} hits / {metrics.query_cache_entries ?? 0} cached
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Gemini Live Calls</div>
+              <div className="mt-1 text-lg font-extrabold text-blue-300">
+                {metrics.llm_calls?.gemini_live ?? 0}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                Fallback: {metrics.llm_calls?.deterministic_fallback ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-400">Server Uptime</div>
+              <div className="mt-1 text-lg font-extrabold text-slate-100">
+                {Math.floor((metrics.uptime_seconds ?? 0) / 60)}m {Math.round((metrics.uptime_seconds ?? 0) % 60)}s
+              </div>
+              <div className="text-[10px] text-slate-400">X-Process-Time-Ms active</div>
             </div>
           </div>
         </div>
