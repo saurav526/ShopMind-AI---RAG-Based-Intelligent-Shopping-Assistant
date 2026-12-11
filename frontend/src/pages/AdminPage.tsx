@@ -254,7 +254,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             Administrator Role Required for Dataset Ingestion & Audit Logs
           </h3>
           <p className="mx-auto mt-1 max-w-md text-xs text-slate-300">
-            Administrative endpoints (/api/admin/* and /api/rag/reindex) enforce strict JWT Role-Based Access Control.
+            Administrative endpoints enforce strict JWT Role-Based Access Control.
             Click below to sign in with the pre-seeded Admin Architect credentials.
           </p>
           <button
@@ -322,7 +322,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
               <div className="mb-3 flex items-center gap-2 text-base font-bold text-white">
                 <PlusCircle className="h-5 w-5 text-blue-400" />
-                Add Product Manually & Index Into RAG
+                Add New Product to Catalog
               </div>
 
               <form onSubmit={handleManualSubmit} className="space-y-3 text-xs">
