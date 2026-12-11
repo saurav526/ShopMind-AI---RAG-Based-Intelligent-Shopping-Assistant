@@ -2,12 +2,14 @@
 
 # This is the main entry point for the ShopMind AI backend application. It initializes the FastAPI app, sets up the database, seeds default users and products, builds the FAISS+BM25 hybrid vector index, and runs baseline evaluations and security tests.
 
+import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from app.api.routes import api_router
 from app.core.config import DATA_DIR, logger, settings
+from app.core.metrics import metrics_registry
 from app.core.security import hash_password
 from app.database.seed_generator import generate_datasets
 from app.database.session import Base, SessionLocal, engine
@@ -108,6 +110,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def observability_middleware(request: Request, call_next):
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    metrics_registry.record_request(request.url.path, response.status_code, elapsed_ms)
+    return response
+
 
 app.include_router(api_router)
 
