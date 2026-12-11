@@ -52,19 +52,19 @@ export const LandingPage: React.FC = () => {
         <div className="relative mx-auto max-w-4xl text-center">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-4 py-1.5 text-xs font-bold text-violet-300">
             <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-            Hybrid FAISS + BM25 RAG • LangGraph Agent • OWASP LLM Security • 106-Query Benchmark
+            Verified Product Catalog • Smart Price & Spec Matching • Safe & Accurate Shopping
           </div>
 
           <h1 className="mb-5 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
             Discover & Compare with{' '}
             <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-300 bg-clip-text text-transparent">
-              Grounded RAG Intelligence
+              Smart Shopping Intelligence
             </span>
           </h1>
 
           <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            ShopMind AI retrieves verified specifications, prices, and ratings from a hybrid vector + keyword
-            knowledge base before generating recommendations—with zero hallucinated claims and continuous evaluation.
+            ShopMind AI checks verified specifications, live prices, and customer ratings across our catalog
+            before recommending products—so every answer is accurate, transparent, and easy to compare.
           </p>
 
           {/* Hero Search Bar */}
@@ -120,7 +120,7 @@ export const LandingPage: React.FC = () => {
 
         <div className="rounded-2xl border border-slate-800/80 bg-[#0B1120] p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Measured RAG Quality</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Answer Accuracy</span>
             <BarChart3 className="h-4 w-4 text-blue-400" />
           </div>
           <div className="text-2xl font-extrabold text-emerald-400">
@@ -166,37 +166,37 @@ export const LandingPage: React.FC = () => {
       <section className="rounded-3xl border border-slate-800/80 bg-[#0B1120]/90 p-8">
         <div className="mb-8 text-center">
           <span className="text-xs font-bold uppercase tracking-widest text-violet-400">
-            End-to-End Architecture
+            How It Works
           </span>
           <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">
-            How the 12-Stage Grounded RAG & Security Pipeline Works
+            How ShopMind AI Finds Your Best Match
           </h2>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              step: '01. Security & Intent Gate',
-              title: 'OWASP LLM01 Input Inspection',
-              desc: 'Every user query is screened for direct prompt injection, jailbreaks, SQLi, and XSS before constraint extraction (budget, brand, category, specs).',
+              step: '01. Understand Needs',
+              title: 'Smart Budget & Spec Extraction',
+              desc: 'Understands your natural-language request and automatically extracts your budget, preferred brands, category, and required features.',
               icon: Lock,
             },
             {
-              step: '02. Hybrid Retrieval + RRF',
-              title: 'Dense Vector + Okapi BM25',
-              desc: 'Queries are expanded and searched across 384-dim SentenceTransformer embeddings and BM25 keyword indices fused via Reciprocal Rank Fusion.',
+              step: '02. Deep Catalog Search',
+              title: 'Multi-Factor Product Matching',
+              desc: 'Searches across all 11 product categories using both your intended use case and exact technical specifications.',
               icon: Layers,
             },
             {
-              step: '03. Cross-Feature Reranker',
-              title: 'Metadata Filter & Reranking',
-              desc: 'Hard budget/brand/category filters are enforced, and candidates are reranked on exact specification satisfaction and review quality.',
+              step: '03. Rank & Filter',
+              title: 'Price & Quality Ranking',
+              desc: 'Applies strict budget and brand filters, then ranks candidates by specification match, customer ratings, and value for money.',
               icon: Cpu,
             },
             {
-              step: '04. Grounded Generation',
-              title: 'Gemini LLM + Claim Verification',
-              desc: 'Untrusted document boundaries protect against indirect injection; every cited Product ID and price is verified before returning the answer.',
+              step: '04. Verified Answers',
+              title: 'Price & Spec Verification',
+              desc: 'Every product name, price, rating, and specification is checked against our live catalog before displaying your recommendations.',
               icon: Zap,
             },
           ].map((card) => {
@@ -241,7 +241,7 @@ export const LandingPage: React.FC = () => {
         <div className="flex flex-col justify-between rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-slate-900 p-6">
           <div>
             <BarChart3 className="mb-3 h-7 w-7 text-blue-400" />
-            <h3 className="mb-2 text-lg font-bold text-white">106-Query RAG Evaluation</h3>
+            <h3 className="mb-2 text-lg font-bold text-white">Quality & Accuracy Insights</h3>
             <p className="mb-4 text-xs leading-relaxed text-slate-300">
               Inspect real Precision@K, Recall@K, MRR, NDCG, Faithfulness, Answer Relevancy, and download CSV/JSON reports.
             </p>
