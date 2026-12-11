@@ -1418,6 +1418,1285 @@ PRODUCTS = [
         "product_url": "https://shopmind.example.com/products/PROD-UTN-006",
         "product_metadata": {"use_case": ["baking", "air frying", "kitchen appliances", "utensils"], "tier": "mid-high"}
     },
+    # --- EXPANDED LAPTOPS (2 More -> 12 Total) ---
+    {
+        "product_id": "PROD-LAP-011",
+        "name": "Dell Inspiron 14 Plus Intel Core Ultra 7",
+        "brand": "Dell",
+        "category": "Laptops",
+        "description": "Sleek productivity and engineering ultrabook with Intel Core Ultra 7 155H, 16GB LPDDR5X RAM, 1TB NVMe SSD, and 2.2K anti-glare display. Built for software development, cloud workloads, and all-day office mobility.",
+        "price": 84990.0,
+        "discount": 14.0,
+        "rating": 4.6,
+        "review_count": 510,
+        "specifications": {
+            "processor": "Intel Core Ultra 7 155H (16 Cores, up to 4.8GHz)",
+            "ram": "16GB LPDDR5X 6400MHz",
+            "storage": "1TB PCIe Gen4 NVMe SSD",
+            "gpu": "Intel Arc Graphics",
+            "display": "14.0-inch 2.2K (2240x1400) IPS ComfortView Plus",
+            "battery": "64Wh (Up to 11 hours)",
+            "weight": "1.60 kg",
+            "os": "Windows 11 Home"
+        },
+        "features": ["Core Ultra 7 AI NPU", "16GB LPDDR5X", "1TB Gen4 SSD", "2.2K Anti-Glare Display", "Thunderbolt 4"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-LAP-011",
+        "product_metadata": {"use_case": ["programming", "business", "office", "travel"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-LAP-012",
+        "name": "HP Pavilion Aero 13 Ryzen 7 Ultralight",
+        "brand": "HP",
+        "category": "Laptops",
+        "description": "Featherlight under-1kg magnesium-aluminum laptop powered by AMD Ryzen 7 8840U, 16GB LPDDR5X RAM, and 512GB SSD. Engineered for frequent travelers, students, and remote developers.",
+        "price": 74990.0,
+        "discount": 16.0,
+        "rating": 4.7,
+        "review_count": 730,
+        "specifications": {
+            "processor": "AMD Ryzen 7 8840U (8 Cores, 16 Threads, Ryzen AI)",
+            "ram": "16GB LPDDR5X",
+            "storage": "512GB PCIe Gen4 NVMe SSD",
+            "gpu": "AMD Radeon 780M Graphics",
+            "display": "13.3-inch WUXGA (1920x1200) IPS 400 nits 100% sRGB",
+            "battery": "43Wh (Up to 10.5 hours)",
+            "weight": "0.97 kg",
+            "os": "Windows 11 Home"
+        },
+        "features": ["Sub-1kg Magnesium Chassis", "Ryzen 7 8840U", "400-Nit 100% sRGB", "5MP IR Camera", "Wi-Fi 6E"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-LAP-012",
+        "product_metadata": {"use_case": ["travel", "student", "programming", "office"], "tier": "mid-high"}
+    },
+    # --- EXPANDED SMARTPHONES (4 More -> 12 Total) ---
+    {
+        "product_id": "PROD-PHN-009",
+        "name": "Samsung Galaxy A55 5G Awesome Navy",
+        "brand": "Samsung",
+        "category": "Smartphones",
+        "description": "Mid-range 5G smartphone with metal frame, Gorilla Glass Victus+, 120Hz Super AMOLED display, 50MP OIS triple camera, and 4 years of OS upgrades.",
+        "price": 36999.0,
+        "discount": 14.0,
+        "rating": 4.5,
+        "review_count": 2150,
+        "specifications": {
+            "processor": "Exynos 1480 (4nm)",
+            "ram": "8GB",
+            "storage": "256GB",
+            "display": "6.6-inch FHD+ 120Hz Super AMOLED",
+            "camera": "50MP OIS + 12MP Ultrawide + 5MP Macro",
+            "battery": "5000mAh (25W Fast Charging)",
+            "os": "Android 14 (One UI 6.1)"
+        },
+        "features": ["IP67 Water Resistant", "Metal & Victus+ Build", "50MP OIS Nightography", "Knox Vault Security"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-PHN-009",
+        "product_metadata": {"use_case": ["daily driver", "camera", "5g", "durability"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-PHN-010",
+        "name": "Motorola Edge 50 Pro 5G Pantone",
+        "brand": "Motorola",
+        "category": "Smartphones",
+        "description": "Curved 1.5K 144Hz pOLED Pantone-validated smartphone with Snapdragon 7 Gen 3, 50MP AI camera, 125W TurboPower charging, and IP68 vegan leather finish.",
+        "price": 31999.0,
+        "discount": 18.0,
+        "rating": 4.5,
+        "review_count": 1680,
+        "specifications": {
+            "processor": "Snapdragon 7 Gen 3",
+            "ram": "12GB",
+            "storage": "256GB",
+            "display": "6.7-inch 1.5K 144Hz pOLED Curved",
+            "camera": "50MP OIS + 10MP 3x Telephoto + 13MP Ultrawide",
+            "battery": "4500mAh (125W Wired + 50W Wireless)",
+            "os": "Android 14 (Hello UI)"
+        },
+        "features": ["125W TurboPower Charging", "50W Wireless Charging", "144Hz Pantone Display", "IP68 Vegan Leather"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-PHN-010",
+        "product_metadata": {"use_case": ["fast charging", "display", "camera", "5g"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-PHN-011",
+        "name": "Vivo V30 Pro 5G ZEISS Portrait",
+        "brand": "Vivo",
+        "category": "Smartphones",
+        "description": "Portrait photography flagship co-engineered with ZEISS featuring triple 50MP cameras, Aura Light studio ring, and slim 7.45mm 3D curved AMOLED design.",
+        "price": 41999.0,
+        "discount": 12.0,
+        "rating": 4.6,
+        "review_count": 940,
+        "specifications": {
+            "processor": "MediaTek Dimensity 8200",
+            "ram": "12GB",
+            "storage": "256GB",
+            "display": "6.78-inch 1.5K 120Hz AMOLED (2800 nits)",
+            "camera": "Triple 50MP ZEISS (Main OIS + 2x Portrait + Ultrawide)",
+            "battery": "5000mAh (80W FlashCharge)",
+            "os": "Android 14 (Funtouch OS 14)"
+        },
+        "features": ["ZEISS Triple 50MP Camera", "Studio Aura Light", "Slim 7.45mm Profile", "80W FlashCharge"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-PHN-011",
+        "product_metadata": {"use_case": ["photography", "portrait", "vlogging", "5g"], "tier": "mid-high"}
+    },
+    {
+        "product_id": "PROD-PHN-012",
+        "name": "Realme GT 6T 5G Snapdragon 7+ Gen 3",
+        "brand": "Realme",
+        "category": "Smartphones",
+        "description": "Performance-focused 5G phone with 6000-nit LTPO AMOLED display, Snapdragon 7+ Gen 3 flagship-grade chipset, 5500mAh battery, and 120W SuperVOOC charging.",
+        "price": 30999.0,
+        "discount": 15.0,
+        "rating": 4.6,
+        "review_count": 1890,
+        "specifications": {
+            "processor": "Snapdragon 7+ Gen 3 (4nm)",
+            "ram": "8GB LPDDR5X",
+            "storage": "256GB UFS 4.0",
+            "display": "6.78-inch 120Hz 8T LTPO AMOLED (6000 nits peak)",
+            "camera": "50MP Sony LYT-600 OIS + 8MP Ultrawide",
+            "battery": "5500mAh (120W SuperVOOC)",
+            "os": "Android 14 (Realme UI 5.0)"
+        },
+        "features": ["6000-Nit LTPO Display", "120W SuperVOOC", "5500mAh Long Battery", "10014mm² Iceberg Vapor Cooling"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-PHN-012",
+        "product_metadata": {"use_case": ["gaming", "battery life", "performance", "5g"], "tier": "mid"}
+    },
+    # --- EXPANDED HEADPHONES (4 More -> 10 Total) ---
+    {
+        "product_id": "PROD-AUD-007",
+        "name": "JBL Tour One M2 Adaptive ANC Headphones",
+        "brand": "JBL",
+        "category": "Headphones",
+        "description": "True Adaptive Noise Cancelling over-ear wireless headphones with JBL Pro Sound, Smart Talk voice detection, 50-hour battery life, and spatial audio.",
+        "price": 17999.0,
+        "discount": 28.0,
+        "rating": 4.5,
+        "review_count": 780,
+        "specifications": {
+            "driver": "40mm Dynamic Drivers",
+            "anc": "True Adaptive ANC (4-Mic)",
+            "battery": "Up to 50 hours (30 hours with ANC)",
+            "connectivity": "Bluetooth 5.3 Multipoint + 3.5mm Aux",
+            "weight": "272 g"
+        },
+        "features": ["True Adaptive ANC", "50-Hour Battery", "JBL Spatial Sound", "Smart Talk Auto-Pause"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-AUD-007",
+        "product_metadata": {"use_case": ["travel", "music", "calls", "anc"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-AUD-008",
+        "name": "Sony WF-1000XM5 Flagship ANC Earbuds",
+        "brand": "Sony",
+        "category": "Headphones",
+        "description": "Compact flagship true wireless earbuds with Dual Processor noise cancellation, 8.4mm Dynamic Driver X, LDAC Hi-Res Audio, and bone-conduction call clarity.",
+        "price": 21990.0,
+        "discount": 15.0,
+        "rating": 4.7,
+        "review_count": 1540,
+        "specifications": {
+            "driver": "8.4mm Dynamic Driver X",
+            "anc": "Integrated Processor V2 + QN2e ANC",
+            "battery": "24 hours total (8h earbuds + 16h case)",
+            "connectivity": "Bluetooth 5.3, LDAC, Multipoint",
+            "water_resistance": "IPX4 Splash Resistant"
+        },
+        "features": ["Best-in-Class Earbud ANC", "LDAC Hi-Res Wireless", "Qi Wireless Charging", "Multipoint Connect"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-AUD-008",
+        "product_metadata": {"use_case": ["commute", "calls", "audiophile", "anc"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-AUD-009",
+        "name": "Samsung Galaxy Buds2 Pro Hi-Fi ANC",
+        "brand": "Samsung",
+        "category": "Headphones",
+        "description": "24-bit Hi-Fi wireless earbuds with coaxial 2-way speakers, Intelligent 360 Audio, IPX7 water resistance, and seamless Galaxy ecosystem switching.",
+        "price": 11999.0,
+        "discount": 33.0,
+        "rating": 4.6,
+        "review_count": 3210,
+        "specifications": {
+            "driver": "Coaxial 2-Way (10mm Woofer + 5.3mm Tweeter)",
+            "anc": "Intelligent ANC + Voice Detect",
+            "battery": "18 hours with ANC (29h ANC off)",
+            "connectivity": "Bluetooth 5.3, SSC Hi-Fi",
+            "water_resistance": "IPX7 Waterproof"
+        },
+        "features": ["24-Bit Hi-Fi Audio", "IPX7 Waterproof", "360 Spatial Audio", "Compact Ergonomic Fit"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-AUD-009",
+        "product_metadata": {"use_case": ["workout", "commute", "calls", "music"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-AUD-010",
+        "name": "Audio-Technica ATH-M50xBT2 Wireless Studio",
+        "brand": "Audio-Technica",
+        "category": "Headphones",
+        "description": "Studio-grade wireless monitor headphones delivering acclaimed M50x sonic accuracy with 45mm large-aperture drivers, LDAC support, and 50-hour battery life.",
+        "price": 18499.0,
+        "discount": 12.0,
+        "rating": 4.8,
+        "review_count": 1120,
+        "specifications": {
+            "driver": "45mm Large-Aperture Rare-Earth Magnets",
+            "anc": "Passive Studio Isolation",
+            "battery": "Up to 50 hours (USB-C Fast Charge)",
+            "connectivity": "Bluetooth 5.0 (LDAC/AAC/SBC) + 3.5mm Wired",
+            "weight": "307 g"
+        },
+        "features": ["Studio Monitor Sound", "50-Hour Battery", "LDAC Codec Support", "Low-Latency Mode"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-AUD-010",
+        "product_metadata": {"use_case": ["studio", "mixing", "audiophile", "music"], "tier": "mid-high"}
+    },
+    # --- EXPANDED SMARTWATCHES (6 More -> 10 Total) ---
+    {
+        "product_id": "PROD-WAT-005",
+        "name": "Apple Watch Ultra 2 Titanium GPS+Cellular",
+        "brand": "Apple",
+        "category": "Smartwatches",
+        "description": "Rugged 49mm aerospace-grade titanium smartwatch with 3000-nit Retina display, dual-frequency precision GPS, 100m water resistance, and 36-hour battery.",
+        "price": 84900.0,
+        "discount": 6.0,
+        "rating": 4.9,
+        "review_count": 890,
+        "specifications": {
+            "case_size": "49mm Grade 5 Titanium",
+            "display": "3000-nit Always-On LTPO OLED Sapphire Crystal",
+            "battery": "Up to 36 hours (72h Low Power Mode)",
+            "water_resistance": "100m / EN13319 Dive Certified",
+            "sensors": "ECG, Blood Oxygen, Depth Gauge, Water Temp"
+        },
+        "features": ["3000-Nit Sapphire Display", "Dual-Frequency GPS", "100m Dive Rated", "86dB Emergency Siren"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-005",
+        "product_metadata": {"use_case": ["adventure", "diving", "marathon", "ios"], "tier": "flagship"}
+    },
+    {
+        "product_id": "PROD-WAT-006",
+        "name": "OnePlus Watch 2 Wear OS Dual-Engine",
+        "brand": "OnePlus",
+        "category": "Smartwatches",
+        "description": "Stainless steel Wear OS smartwatch powered by Snapdragon W5 + BES2700 dual-chip architecture delivering up to 100 hours of smart-mode battery life.",
+        "price": 22999.0,
+        "discount": 15.0,
+        "rating": 4.6,
+        "review_count": 1340,
+        "specifications": {
+            "case_size": "47mm Stainless Steel + Sapphire Crystal",
+            "display": "1.43-inch AMOLED 466x466 (1000 nits)",
+            "battery": "Up to 100 hours Smart Mode",
+            "water_resistance": "5ATM + IP68 + MIL-STD-810H",
+            "os": "Wear OS 4 + RTOS"
+        },
+        "features": ["100-Hour Wear OS Battery", "Dual-Frequency GPS", "Sapphire Crystal Glass", "VOOC Fast Charge"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-006",
+        "product_metadata": {"use_case": ["android", "fitness", "battery life", "daily"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-WAT-007",
+        "name": "Garmin Venu 3 AMOLED Health & Sleep Coach",
+        "brand": "Garmin",
+        "category": "Smartwatches",
+        "description": "Comprehensive health and fitness smartwatch featuring 14-day battery life, Body Battery energy monitoring, Sleep Coach with nap detection, and built-in speaker/mic.",
+        "price": 46990.0,
+        "discount": 10.0,
+        "rating": 4.8,
+        "review_count": 620,
+        "specifications": {
+            "case_size": "45mm Stainless Steel Bezel",
+            "display": "1.4-inch AMOLED Touchscreen",
+            "battery": "Up to 14 days Smartwatch Mode",
+            "water_resistance": "5ATM (50m)",
+            "sensors": "Elevate Gen 5 HR, Pulse Ox, HRV Status"
+        },
+        "features": ["14-Day Battery Life", "Sleep Coach & Nap Detection", "Bluetooth Calling", "30+ Sports Apps"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-007",
+        "product_metadata": {"use_case": ["health tracking", "sleep", "running", "fitness"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-WAT-008",
+        "name": "Fitbit Charge 6 Google Fitness Tracker",
+        "brand": "Fitbit",
+        "category": "Smartwatches",
+        "description": "Slim fitness tracker with Google Maps turn-by-turn directions, Google Wallet, YouTube Music controls, ECG app, and 7-day battery life.",
+        "price": 14999.0,
+        "discount": 12.0,
+        "rating": 4.4,
+        "review_count": 1950,
+        "specifications": {
+            "form_factor": "Slim Aluminum Tracker",
+            "display": "Color AMOLED Touchscreen",
+            "battery": "Up to 7 days",
+            "water_resistance": "50m Water Resistant",
+            "sensors": "Heart Rate, ECG, EDA Stress, Built-in GPS"
+        },
+        "features": ["Google Maps & Wallet", "7-Day Battery", "40+ Exercise Modes", "Gym Equipment HR Sync"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-008",
+        "product_metadata": {"use_case": ["fitness", "gym", "step tracking", "compact"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-WAT-009",
+        "name": "Samsung Galaxy Watch FE 40mm",
+        "brand": "Samsung",
+        "category": "Smartwatches",
+        "description": "Lightweight Sapphire Crystal smartwatch with BioActive body composition sensor, personalized heart rate zones, and Wear OS app ecosystem.",
+        "price": 17999.0,
+        "discount": 18.0,
+        "rating": 4.4,
+        "review_count": 740,
+        "specifications": {
+            "case_size": "40mm Aluminum",
+            "display": "1.2-inch Super AMOLED Sapphire Crystal",
+            "battery": "247mAh (Up to 30 hours)",
+            "water_resistance": "5ATM + IP68",
+            "sensors": "BIA Body Composition, Optical HR, Sleep Coaching"
+        },
+        "features": ["Sapphire Crystal Glass", "Body Composition BIA", "Wear OS Apps", "Fall Detection"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1544117519-31a4b719223d?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-009",
+        "product_metadata": {"use_case": ["android", "wellness", "daily wear", "compact"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-WAT-010",
+        "name": "Huawei Watch GT 4 46mm Octagonal Steel",
+        "brand": "Huawei",
+        "category": "Smartwatches",
+        "description": "Classic octagonal stainless steel smartwatch with 14-day battery life, dual-band five-system GNSS positioning, and TruSeen 5.5+ heart rate monitoring.",
+        "price": 18999.0,
+        "discount": 20.0,
+        "rating": 4.6,
+        "review_count": 880,
+        "specifications": {
+            "case_size": "46mm Stainless Steel",
+            "display": "1.43-inch AMOLED 466x466",
+            "battery": "Up to 14 days (8 days typical)",
+            "water_resistance": "5ATM",
+            "compatibility": "Android & iOS"
+        },
+        "features": ["14-Day Long Battery", "Dual-Band 5-System GPS", "Calorie Management App", "Bluetooth Calling"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-WAT-010",
+        "product_metadata": {"use_case": ["classic style", "battery life", "running", "ios"], "tier": "mid"}
+    },
+    # --- EXPANDED TABLETS (8 More -> 10 Total) ---
+    {
+        "product_id": "PROD-TAB-003",
+        "name": "Apple iPad 10th Gen 10.9-inch Wi-Fi 64GB",
+        "brand": "Apple",
+        "category": "Tablets",
+        "description": "All-screen Liquid Retina iPad powered by the A14 Bionic chip with landscape 12MP Ultra Wide front camera, USB-C port, and Apple Pencil support.",
+        "price": 34900.0,
+        "discount": 10.0,
+        "rating": 4.7,
+        "review_count": 4120,
+        "specifications": {
+            "processor": "Apple A14 Bionic",
+            "display": "10.9-inch Liquid Retina IPS (2360x1640)",
+            "storage": "64GB",
+            "connectivity": "Wi-Fi 6, USB-C",
+            "battery": "Up to 10 hours"
+        },
+        "features": ["A14 Bionic Performance", "Landscape 12MP Center Stage", "USB-C Connectivity", "iPadOS Productivity"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-003",
+        "product_metadata": {"use_case": ["students", "reading", "streaming", "notes"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-TAB-004",
+        "name": "Apple iPad Pro 11-inch M4 Tandem OLED",
+        "brand": "Apple",
+        "category": "Tablets",
+        "description": "Ultra-thin 5.3mm flagship tablet with Apple M4 chip, Ultra Retina XDR Tandem OLED 120Hz ProMotion display, and Apple Pencil Pro support for creative pros.",
+        "price": 99900.0,
+        "discount": 5.0,
+        "rating": 4.9,
+        "review_count": 640,
+        "specifications": {
+            "processor": "Apple M4 (9-core CPU, 10-core GPU)",
+            "display": "11-inch Ultra Retina XDR Tandem OLED 120Hz",
+            "storage": "256GB",
+            "connectivity": "Thunderbolt / USB 4, Wi-Fi 6E",
+            "thickness": "5.3 mm"
+        },
+        "features": ["Tandem OLED 1600 Nits", "M4 Chip AI Engine", "Thunderbolt 4 Port", "Apple Pencil Pro Ready"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-004",
+        "product_metadata": {"use_case": ["3d design", "video editing", "illustration", "pro"], "tier": "flagship"}
+    },
+    {
+        "product_id": "PROD-TAB-005",
+        "name": "Samsung Galaxy Tab S9 11-inch Dynamic AMOLED 2X",
+        "brand": "Samsung",
+        "category": "Tablets",
+        "description": "IP68 water-resistant flagship Android tablet with Snapdragon 8 Gen 2, 120Hz Dynamic AMOLED 2X display, quad AKG speakers, and included S-Pen.",
+        "price": 69999.0,
+        "discount": 15.0,
+        "rating": 4.8,
+        "review_count": 1180,
+        "specifications": {
+            "processor": "Snapdragon 8 Gen 2 for Galaxy",
+            "ram": "8GB",
+            "storage": "128GB (microSD up to 1TB)",
+            "display": "11.0-inch Dynamic AMOLED 2X 120Hz",
+            "battery": "8400mAh (45W Fast Charging)"
+        },
+        "features": ["Included IP68 S-Pen", "120Hz AMOLED Display", "Samsung DeX Desktop Mode", "Quad AKG Dolby Atmos"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1561154464-82e9adf32764?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-005",
+        "product_metadata": {"use_case": ["note taking", "drawing", "entertainment", "android"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-TAB-006",
+        "name": "Xiaomi Pad 6 Snapdragon 870 144Hz",
+        "brand": "Xiaomi",
+        "category": "Tablets",
+        "description": "High-value metal unibody tablet featuring 2.8K 144Hz Dolby Vision display, Snapdragon 870 chipset, 8GB RAM, and 8840mAh battery.",
+        "price": 26999.0,
+        "discount": 22.0,
+        "rating": 4.6,
+        "review_count": 3480,
+        "specifications": {
+            "processor": "Snapdragon 870 7nm",
+            "ram": "8GB LPDDR5",
+            "storage": "256GB UFS 3.1",
+            "display": "11.0-inch 2.8K (2880x1800) 144Hz IPS Dolby Vision",
+            "battery": "8840mAh (33W Charging)"
+        },
+        "features": ["144Hz 2.8K Display", "Dolby Vision & Atmos", "Aluminum Unibody", "USB 3.2 Gen 1 Display Out"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1542751110-97427bbecf20?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-006",
+        "product_metadata": {"use_case": ["students", "streaming", "gaming", "budget"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-TAB-007",
+        "name": "OnePlus Pad 2 Snapdragon 8 Gen 3 12.1-inch",
+        "brand": "OnePlus",
+        "category": "Tablets",
+        "description": "7:5 ReadFit ratio 3K 144Hz productivity tablet powered by Snapdragon 8 Gen 3, 12GB RAM, 6-speaker spatial audio, and 67W SuperVOOC charging.",
+        "price": 39999.0,
+        "discount": 11.0,
+        "rating": 4.7,
+        "review_count": 920,
+        "specifications": {
+            "processor": "Snapdragon 8 Gen 3",
+            "ram": "12GB LPDDR5X",
+            "storage": "256GB UFS 3.1",
+            "display": "12.1-inch 3K (3000x2120) 144Hz 7:5 ReadFit",
+            "battery": "9510mAh (67W SuperVOOC)"
+        },
+        "features": ["Snapdragon 8 Gen 3", "12.1-inch 3K 7:5 Screen", "6-Speaker Omnibearing Sound", "AI Toolbox 2.0"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-007",
+        "product_metadata": {"use_case": ["multitasking", "reading", "gaming", "productivity"], "tier": "mid-high"}
+    },
+    {
+        "product_id": "PROD-TAB-008",
+        "name": "Lenovo Tab P12 12.7-inch 3K with Pen Plus",
+        "brand": "Lenovo",
+        "category": "Tablets",
+        "description": "Large-screen 12.7-inch 3K tablet bundled with Lenovo Tab Pen Plus, quad JBL Dolby Atmos speakers, and 10200mAh battery for study and split-screen reading.",
+        "price": 24999.0,
+        "discount": 24.0,
+        "rating": 4.4,
+        "review_count": 1150,
+        "specifications": {
+            "processor": "MediaTek Dimensity 7050",
+            "ram": "8GB",
+            "storage": "256GB (microSD Expandable)",
+            "display": "12.7-inch 3K (2944x1840) LTPS",
+            "battery": "10200mAh"
+        },
+        "features": ["Bundled Lenovo Pen Plus", "12.7-inch 3K Screen", "Quad JBL Speakers", "Reading Mode Support"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-008",
+        "product_metadata": {"use_case": ["pdf annotation", "students", "movies", "notes"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-TAB-009",
+        "name": "Samsung Galaxy Tab A9+ 5G 11-inch",
+        "brand": "Samsung",
+        "category": "Tablets",
+        "description": "Affordable 5G-enabled family and student tablet with 90Hz 11-inch display, Snapdragon 695, quad Dolby Atmos speakers, and Samsung Kids mode.",
+        "price": 20999.0,
+        "discount": 19.0,
+        "rating": 4.4,
+        "review_count": 2640,
+        "specifications": {
+            "processor": "Snapdragon 695 5G",
+            "ram": "8GB",
+            "storage": "128GB (microSD up to 1TB)",
+            "display": "11.0-inch WUXGA 90Hz",
+            "battery": "7040mAh"
+        },
+        "features": ["5G Cellular + Wi-Fi", "90Hz Smooth Display", "Quad Dolby Atmos", "3-Window Split Screen"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1527698266440-12104e498b76?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-009",
+        "product_metadata": {"use_case": ["students", "travel", "streaming", "budget"], "tier": "budget"}
+    },
+    {
+        "product_id": "PROD-TAB-010",
+        "name": "Apple iPad Mini 7 A17 Pro 8.3-inch",
+        "brand": "Apple",
+        "category": "Tablets",
+        "description": "Pocket-sized powerhouse tablet with A17 Pro chip, Apple Intelligence readiness, 8.3-inch Liquid Retina display, and Apple Pencil Pro compatibility.",
+        "price": 49900.0,
+        "discount": 5.0,
+        "rating": 4.8,
+        "review_count": 510,
+        "specifications": {
+            "processor": "Apple A17 Pro",
+            "display": "8.3-inch Liquid Retina P3 Wide Color",
+            "storage": "128GB",
+            "connectivity": "Wi-Fi 6E, USB-C 10Gbps",
+            "weight": "293 g"
+        },
+        "features": ["A17 Pro Flagship Chip", "Ultra-Portable 293g", "Apple Pencil Pro Support", "500-Nit True Tone"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1569770218135-bea267ed7e84?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-TAB-010",
+        "product_metadata": {"use_case": ["travel", "reading", "gaming", "notes"], "tier": "high"}
+    },
+    # --- EXPANDED MONITORS (8 More -> 10 Total) ---
+    {
+        "product_id": "PROD-MON-003",
+        "name": "LG UltraGear 27GR75Q 27-inch QHD 165Hz IPS",
+        "brand": "LG",
+        "category": "Monitors",
+        "description": "Fast 1ms GtG QHD 2560x1440 gaming and coding monitor with 165Hz refresh rate, NVIDIA G-Sync Compatible, AMD FreeSync Premium, and height-adjustable pivot stand.",
+        "price": 21999.0,
+        "discount": 26.0,
+        "rating": 4.7,
+        "review_count": 1840,
+        "specifications": {
+            "panel": "27-inch QHD (2560x1440) IPS 1ms GtG",
+            "refresh_rate": "165Hz",
+            "color_gamut": "99% sRGB, HDR10",
+            "ports": "2x HDMI, 1x DisplayPort 1.4, Headphone Out",
+            "stand": "Height, Tilt, Pivot Adjustable"
+        },
+        "features": ["165Hz 1ms GtG IPS", "QHD 1440p Sharpness", "G-Sync & FreeSync", "Pivot Vertical Mode"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-003",
+        "product_metadata": {"use_case": ["gaming", "programming", "dual monitor", "esports"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-MON-004",
+        "name": "BenQ PD2705U 27-inch 4K Designer USB-C",
+        "brand": "BenQ",
+        "category": "Monitors",
+        "description": "Pantone-validated 4K UHD AQCOLOR designer monitor with factory calibration (Delta E <= 3), 65W USB-C single-cable power/video, and built-in KVM switch.",
+        "price": 43990.0,
+        "discount": 15.0,
+        "rating": 4.8,
+        "review_count": 720,
+        "specifications": {
+            "panel": "27-inch 4K UHD (3840x2160) IPS",
+            "color_gamut": "99% sRGB / Rec.709, Pantone Validated",
+            "ports": "USB-C (65W PD), HDMI 2.0, DisplayPort 1.4, KVM Hub",
+            "features_hw": "Hotkey Puck G2, DualView, CAD/CAM Mode"
+        },
+        "features": ["Pantone & CalMAN Verified", "Built-in KVM Switch", "65W USB-C Hub", "Hotkey Puck G2"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1586210579191-33b45e38fa2c?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-004",
+        "product_metadata": {"use_case": ["ui design", "photo editing", "macbook", "video"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-MON-005",
+        "name": "Samsung Odyssey G5 34-inch Ultrawide WQHD",
+        "brand": "Samsung",
+        "category": "Monitors",
+        "description": "Immersive 1000R curved 34-inch ultrawide 21:9 monitor with 3440x1440 resolution, 165Hz refresh rate, and 1ms MPRT for multitasking and sim racing.",
+        "price": 35990.0,
+        "discount": 28.0,
+        "rating": 4.6,
+        "review_count": 1290,
+        "specifications": {
+            "panel": "34-inch 1000R Curved VA (3440x1440)",
+            "refresh_rate": "165Hz",
+            "response_time": "1ms MPRT, HDR10",
+            "ports": "HDMI 2.0, DisplayPort 1.4, Headphone"
+        },
+        "features": ["34-inch 21:9 Ultrawide", "1000R Eye-Curve", "165Hz Smooth Motion", "Picture-by-Picture Split"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1547119957-637f8679db1e?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-005",
+        "product_metadata": {"use_case": ["ultrawide", "gaming", "trading", "multitasking"], "tier": "mid-high"}
+    },
+    {
+        "product_id": "PROD-MON-006",
+        "name": "Dell S2722QC 27-inch 4K UHD USB-C",
+        "brand": "Dell",
+        "category": "Monitors",
+        "description": "Clean silver 4K UHD IPS monitor with 65W USB-C power delivery, integrated dual 3W speakers, ComfortView Plus low-blue-light hardware, and height-adjustable stand.",
+        "price": 28990.0,
+        "discount": 18.0,
+        "rating": 4.7,
+        "review_count": 2410,
+        "specifications": {
+            "panel": "27-inch 4K UHD (3840x2160) IPS 60Hz",
+            "color_gamut": "99% sRGB",
+            "ports": "1x USB-C (65W PD), 2x HDMI 2.0, 2x USB 3.2",
+            "audio": "Dual 3W Integrated Speakers"
+        },
+        "features": ["4K IPS Crisp Text", "65W USB-C Single Cable", "Built-in Dual Speakers", "Height & Pivot Stand"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-006",
+        "product_metadata": {"use_case": ["coding", "home office", "macbook", "4k"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-MON-007",
+        "name": "MSI G244F E2 24-inch FHD 180Hz Rapid IPS",
+        "brand": "MSI",
+        "category": "Monitors",
+        "description": "Budget esports Rapid IPS monitor featuring 180Hz refresh rate, 1ms GtG response time, Adaptive-Sync, and Night Vision dark-scene enhancement.",
+        "price": 10990.0,
+        "discount": 25.0,
+        "rating": 4.5,
+        "review_count": 1560,
+        "specifications": {
+            "panel": "23.8-inch FHD (1920x1080) Rapid IPS",
+            "refresh_rate": "180Hz",
+            "response_time": "1ms GtG",
+            "ports": "2x HDMI 2.0b, 1x DisplayPort 1.2a"
+        },
+        "features": ["180Hz Rapid IPS", "1ms GtG Response", "Frameless Design", "Anti-Flicker & Less Blue Light"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1551645120-d70bfe84c826?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-007",
+        "product_metadata": {"use_case": ["esports", "budget gaming", "student"], "tier": "budget"}
+    },
+    {
+        "product_id": "PROD-MON-008",
+        "name": "ASUS ProArt Display PA278QV 27-inch QHD",
+        "brand": "ASUS",
+        "category": "Monitors",
+        "description": "CalMAN Verified 100% sRGB and 100% Rec.709 QHD creator monitor with Delta E < 2 factory calibration, QuickFit virtual scale, and 4-port USB 3.0 hub.",
+        "price": 27490.0,
+        "discount": 14.0,
+        "rating": 4.7,
+        "review_count": 830,
+        "specifications": {
+            "panel": "27-inch QHD (2560x1440) IPS 75Hz",
+            "color_gamut": "100% sRGB, 100% Rec.709, Delta E < 2",
+            "ports": "HDMI, DisplayPort, Mini DP, DVI-D, 4x USB 3.0"
+        },
+        "features": ["CalMAN Verified Delta E < 2", "100% sRGB & Rec.709", "Ergonomic Pivot Stand", "ProArt Preset Modes"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1547082299-de196ea013d6?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-008",
+        "product_metadata": {"use_case": ["photography", "color grading", "design"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-MON-009",
+        "name": "Acer Nitro XV272U V3 27-inch QHD 180Hz",
+        "brand": "Acer",
+        "category": "Monitors",
+        "description": "Agile-Splendor IPS QHD monitor offering 180Hz refresh rate, 0.5ms VRB response, DisplayHDR 400, and 95% DCI-P3 wide color coverage.",
+        "price": 17999.0,
+        "discount": 30.0,
+        "rating": 4.6,
+        "review_count": 2110,
+        "specifications": {
+            "panel": "27-inch QHD (2560x1440) Agile-Splendor IPS",
+            "refresh_rate": "180Hz",
+            "color_gamut": "95% DCI-P3, DisplayHDR 400",
+            "ports": "2x HDMI 2.0, 1x DisplayPort 1.2"
+        },
+        "features": ["180Hz QHD IPS", "95% DCI-P3 Color", "DisplayHDR 400", "Height & Swivel Stand"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1587831990711-23ca6441447b?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-009",
+        "product_metadata": {"use_case": ["gaming", "coding", "value", "1440p"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-MON-010",
+        "name": "ViewSonic VX2479-HD-PRO 24-inch 180Hz IPS",
+        "brand": "ViewSonic",
+        "category": "Monitors",
+        "description": "Slim-bezel 24-inch Full HD SuperClear IPS monitor with 180Hz refresh rate, HDR10 support, and EyeProTech flicker-free viewing for coding and gaming.",
+        "price": 9799.0,
+        "discount": 22.0,
+        "rating": 4.5,
+        "review_count": 980,
+        "specifications": {
+            "panel": "24-inch FHD (1920x1080) SuperClear IPS",
+            "refresh_rate": "180Hz",
+            "response_time": "1ms MPRT",
+            "ports": "2x HDMI 1.4, 1x DisplayPort"
+        },
+        "features": ["180Hz SuperClear IPS", "Under ₹10,000 Value", "HDR10 Ready", "Flicker-Free Blue Filter"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1616763355603-9755a640a287?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-MON-010",
+        "product_metadata": {"use_case": ["student", "budget", "gaming", "coding"], "tier": "budget"}
+    },
+    # --- EXPANDED ACCESSORIES (8 More -> 10+ Total) ---
+    {
+        "product_id": "PROD-ACC-003",
+        "name": "Anker 737 PowerCore 24K 140W GaN Power Bank",
+        "brand": "Anker",
+        "category": "Accessories",
+        "description": "Airline-safe 24,000mAh laptop & phone power bank with 140W bidirectional USB-C PD 3.1 charging and smart digital OLED wattage display.",
+        "price": 11999.0,
+        "discount": 15.0,
+        "rating": 4.8,
+        "review_count": 1430,
+        "specifications": {
+            "capacity": "24,000mAh (86.4Wh Airline Approved)",
+            "output": "140W Max USB-C PD 3.1 (2x USB-C + 1x USB-A)",
+            "display": "Smart Digital Wattage & Health Screen",
+            "weight": "630 g"
+        },
+        "features": ["140W Laptop Charging", "24,000mAh Capacity", "Live OLED Power Display", "ActiveShield 2.0 Safety"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-003",
+        "product_metadata": {"use_case": ["travel", "macbook", "power bank", "remote work"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-ACC-004",
+        "name": "Samsung T7 Shield 1TB Rugged Portable SSD",
+        "brand": "Samsung",
+        "category": "Accessories",
+        "description": "IP65 water/dust-resistant and 3-meter drop-proof external NVMe SSD with 1,050 MB/s read speeds via USB 3.2 Gen 2 and AES 256-bit hardware encryption.",
+        "price": 9499.0,
+        "discount": 20.0,
+        "rating": 4.8,
+        "review_count": 3120,
+        "specifications": {
+            "capacity": "1TB",
+            "speed": "Up to 1,050 MB/s Read / 1,000 MB/s Write",
+            "interface": "USB 3.2 Gen 2 (10Gbps) Type-C",
+            "durability": "IP65 Water & Dust + 3m Drop Resistant"
+        },
+        "features": ["1050 MB/s Transfer Speed", "IP65 Rugged Rubberized", "3m Drop Protection", "AES 256-Bit Encryption"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-004",
+        "product_metadata": {"use_case": ["backups", "video editing", "travel", "storage"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-ACC-005",
+        "name": "Apple 70W USB-C GaN Fast Charger & Hub Kit",
+        "brand": "Anker",
+        "category": "Accessories",
+        "description": "Compact GaN II 3-port 67W/70W USB-C + USB-A wall charger capable of fast-charging a MacBook Air, iPad, and smartphone simultaneously.",
+        "price": 3499.0,
+        "discount": 22.0,
+        "rating": 4.7,
+        "review_count": 1890,
+        "specifications": {
+            "power": "67W Max Multi-Port GaN II",
+            "ports": "2x USB-C PD + 1x USB-A",
+            "compatibility": "MacBook, iPad, iPhone, Galaxy, Windows USB-C",
+            "protection": "Over-voltage & Thermal Guard"
+        },
+        "features": ["Compact GaN II Tech", "3-Device Simultaneous Charge", "67W Laptop Fast Charge", "Foldable Travel Plug"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-005",
+        "product_metadata": {"use_case": ["charging", "travel", "laptop", "office"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-ACC-006",
+        "name": "Logitech C920s Pro HD 1080p Webcam",
+        "brand": "Logitech",
+        "category": "Accessories",
+        "description": "Full HD 1080p 30fps glass-lens webcam with automatic RightLight 2 low-light correction, dual stereo mics, and integrated privacy shutter.",
+        "price": 6495.0,
+        "discount": 18.0,
+        "rating": 4.6,
+        "review_count": 4520,
+        "specifications": {
+            "resolution": "1080p / 30fps, 720p / 30fps",
+            "lens": "Full HD Glass Lens (78° FOV)",
+            "audio": "Dual Omnidirectional Stereo Mics",
+            "privacy": "Attachable Flip Privacy Shutter"
+        },
+        "features": ["Crisp 1080p Glass Lens", "Auto Light Correction", "Built-in Privacy Shutter", "Tripod-Ready Clip"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1587826080692-f439cd0b70da?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-006",
+        "product_metadata": {"use_case": ["video calls", "streaming", "remote work", "meetings"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-ACC-007",
+        "name": "UGREEN Revodok 9-in-1 USB-C 4K60Hz Hub",
+        "brand": "UGREEN",
+        "category": "Accessories",
+        "description": "Aluminum 9-in-1 USB-C docking hub with 4K@60Hz HDMI, 100W PD pass-through, Gigabit Ethernet, SD/TF 3.0 card readers, and 10Gbps USB-A/C ports.",
+        "price": 3299.0,
+        "discount": 25.0,
+        "rating": 4.6,
+        "review_count": 1640,
+        "specifications": {
+            "ports": "4K@60Hz HDMI, 100W PD, 1Gbps RJ45, 3x USB 3.2, SD/TF",
+            "material": "Anodized Space Gray Aluminum",
+            "bandwidth": "10Gbps USB 3.2 Gen 2"
+        },
+        "features": ["4K 60Hz HDMI Output", "100W Power Delivery", "Gigabit Ethernet Port", "10Gbps Fast Data"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1625842268584-8f3296236761?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-007",
+        "product_metadata": {"use_case": ["macbook", "ultrabook", "desk setup", "dock"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-ACC-008",
+        "name": "Blue Yeti USB Condenser Podcast Microphone",
+        "brand": "Logitech",
+        "category": "Accessories",
+        "description": "Tri-capsule USB condenser microphone with 4 pickup patterns (Cardioid, Omni, Bidirectional, Stereo), zero-latency headphone monitoring, and desk stand.",
+        "price": 10995.0,
+        "discount": 15.0,
+        "rating": 4.7,
+        "review_count": 3890,
+        "specifications": {
+            "capsules": "3x 14mm Condenser Capsules",
+            "patterns": "Cardioid, Bidirectional, Omnidirectional, Stereo",
+            "sample_rate": "48kHz / 16-bit",
+            "controls": "Gain, Mute Button, Headphone Volume"
+        },
+        "features": ["4 Pickup Patterns", "Broadcast Studio Audio", "Zero-Latency Monitoring", "Plug & Play USB"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-008",
+        "product_metadata": {"use_case": ["podcasting", "youtube", "voiceover", "streaming"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-ACC-009",
+        "name": "Keychron M3 Mini 4K Wireless Gaming Mouse",
+        "brand": "Keychron",
+        "category": "Accessories",
+        "description": "55-gram ultralight wireless mouse with PixArt PAW3395 26,000 DPI flagship sensor, 4000Hz polling rate, and tri-mode 2.4GHz / Bluetooth / USB-C connectivity.",
+        "price": 4799.0,
+        "discount": 10.0,
+        "rating": 4.7,
+        "review_count": 490,
+        "specifications": {
+            "sensor": "PixArt PAW3395 (26,000 DPI, 650 IPS)",
+            "weight": "55 g",
+            "polling_rate": "Up to 4000Hz Wireless",
+            "connectivity": "2.4GHz, Bluetooth 5.1, Wired USB-C"
+        },
+        "features": ["55g Ultralight Shell", "PAW3395 26K DPI Sensor", "4KHz Polling Receiver", "70-Hour Battery"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-009",
+        "product_metadata": {"use_case": ["gaming", "esports", "lightweight", "productivity"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-ACC-010",
+        "name": "Nillkin Aluminum Ergonomic Laptop Stand",
+        "brand": "Nillkin",
+        "category": "Accessories",
+        "description": "Foldable CNC-machined aluminum alloy laptop riser with 7-level height adjustment, open-back airflow cooling, and anti-slip silicone pads for 11–17 inch laptops.",
+        "price": 1799.0,
+        "discount": 30.0,
+        "rating": 4.6,
+        "review_count": 2740,
+        "specifications": {
+            "material": "CNC Aluminum Alloy + Silicone Pads",
+            "compatibility": "11-inch to 17-inch Laptops & Tablets",
+            "levels": "7 Ergonomic Angle Adjustments",
+            "load_capacity": "Up to 20 kg"
+        },
+        "features": ["7-Level Ergonomic Lift", "Open-Air Passive Cooling", "20kg Sturdy Support", "Portable Folding Design"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-ACC-010",
+        "product_metadata": {"use_case": ["ergonomics", "desk setup", "cooling", "budget"], "tier": "budget"}
+    },
+    # --- EXPANDED SHOES (4 More -> 10 Total) ---
+    {
+        "product_id": "PROD-SHO-007",
+        "name": "ASICS Gel-Nimbus 26 Marathon Running Shoes",
+        "brand": "ASICS",
+        "category": "Shoes",
+        "description": "Max-cushion neutral running shoes with FF BLAST PLUS ECO foam, PureGEL rearfoot technology, and Hybrid ASICSGRIP outsole for long-distance road comfort.",
+        "price": 13499.0,
+        "discount": 16.0,
+        "rating": 4.8,
+        "review_count": 1120,
+        "specifications": {
+            "cushioning": "FF BLAST PLUS ECO + PureGEL",
+            "upper": "Engineered Knit Breathable Upper",
+            "outsole": "Hybrid ASICSGRIP Rubber",
+            "drop": "8 mm Heel-to-Toe Drop"
+        },
+        "features": ["PureGEL Impact Absorption", "Max-Cushion Marathon Fit", "Hybrid ASICSGRIP", "Eco-Friendly Foam"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-SHO-007",
+        "product_metadata": {"use_case": ["marathon", "running", "cushioning", "recovery"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-SHO-008",
+        "name": "New Balance 574 Classic Suede Sneakers",
+        "brand": "New Balance",
+        "category": "Shoes",
+        "description": "Iconic retro lifestyle sneakers crafted with suede and mesh upper, ENCAP midsole cushioning, and durable rubber outsole for all-day casual wear.",
+        "price": 7999.0,
+        "discount": 20.0,
+        "rating": 4.7,
+        "review_count": 2840,
+        "specifications": {
+            "upper": "Suede & Breathable Mesh",
+            "midsole": "ENCAP EVA Foam + Polyurethane Rim",
+            "outsole": "Durable Treaded Rubber",
+            "fit": "Standard / Wide-Friendly Toe Box"
+        },
+        "features": ["Classic Retro Silhouette", "ENCAP All-Day Support", "Breathable Suede-Mesh", "Versatile Streetwear"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-SHO-008",
+        "product_metadata": {"use_case": ["casual", "walking", "streetwear", "daily"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-SHO-009",
+        "name": "Salomon X Ultra 4 Gore-Tex Hiking Shoes",
+        "brand": "Salomon",
+        "category": "Shoes",
+        "description": "Waterproof Gore-Tex trail and mountain hiking shoes with ADV-C Chassis ankle stability, Quicklace system, and Contagrip MA wet-rock traction.",
+        "price": 14999.0,
+        "discount": 12.0,
+        "rating": 4.8,
+        "review_count": 870,
+        "specifications": {
+            "membrane": "GORE-TEX Waterproof Breathable",
+            "outsole": "All Terrain Contagrip MA",
+            "chassis": "ADV-C Lateral Stability Chassis",
+            "lacing": "Quicklace One-Pull System"
+        },
+        "features": ["100% GORE-TEX Waterproof", "Contagrip Wet-Rock Grip", "Quicklace One-Pull", "Protective Toe Cap"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1520639888713-7851133b1ed0?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-SHO-009",
+        "product_metadata": {"use_case": ["trekking", "hiking", "monsoon", "trail"], "tier": "high"}
+    },
+    {
+        "product_id": "PROD-SHO-010",
+        "name": "Reebok Nano X4 Cross-Training Gym Shoes",
+        "brand": "Reebok",
+        "category": "Shoes",
+        "description": "Stable weightlifting and HIIT gym shoes featuring Flexweave woven upper, Lift and Run Chassis System, and Floatride Energy Foam forefoot.",
+        "price": 9499.0,
+        "discount": 24.0,
+        "rating": 4.6,
+        "review_count": 960,
+        "specifications": {
+            "upper": "Flexweave Breathable Woven Textile",
+            "midsole": "Floatride Energy Foam + L.A.R Chassis",
+            "heel_clip": "TPU Stability Heel Clip",
+            "drop": "7 mm"
+        },
+        "features": ["Flat Stable Lifting Base", "Floatride Forefoot Cushion", "Flexweave Ventilation", "RopePro Traction"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-SHO-010",
+        "product_metadata": {"use_case": ["gym", "crossfit", "weightlifting", "hiit"], "tier": "mid"}
+    },
+    # --- EXPANDED CLOTHING (4 More -> 10 Total) ---
+    {
+        "product_id": "PROD-CLO-007",
+        "name": "Marks & Spencer Pure Linen Summer Blazer",
+        "brand": "Marks & Spencer",
+        "category": "Clothing",
+        "description": "Tailored-fit breathable 100% European flax linen single-breasted blazer with half-lined interior, notch lapels, and two-button closure for smart-casual and summer events.",
+        "price": 6999.0,
+        "discount": 20.0,
+        "rating": 4.6,
+        "review_count": 530,
+        "specifications": {
+            "fabric": "100% European Flax Linen",
+            "fit": "Tailored Fit",
+            "lining": "Lightweight Buggy Half-Lined",
+            "pockets": "2 Flap Pockets + Chest Welt + 2 Internal"
+        },
+        "features": ["100% Breathable Linen", "Tailored Smart-Casual Cut", "Lightweight Summer Lining", "Two-Button Closure"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-CLO-007",
+        "product_metadata": {"use_case": ["formal", "summer", "office", "wedding"], "tier": "mid-high"}
+    },
+    {
+        "product_id": "PROD-CLO-008",
+        "name": "Columbia Watertight II Waterproof Rain Jacket",
+        "brand": "Columbia",
+        "category": "Clothing",
+        "description": "Seam-sealed Omni-Tech waterproof-breathable hooded rain shell that packs into its own hand pocket for monsoon commutes and mountain treks.",
+        "price": 5499.0,
+        "discount": 18.0,
+        "rating": 4.7,
+        "review_count": 1490,
+        "specifications": {
+            "technology": "Omni-Tech Waterproof Breathable Seam-Sealed",
+            "material": "100% Nylon 2L Ripstop",
+            "packability": "Packs into Hand Pocket",
+            "hood": "Adjustable Storm Hood"
+        },
+        "features": ["100% Seam-Sealed Waterproof", "Breathable Omni-Tech", "Packable Travel Shell", "Zippered Pockets"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-CLO-008",
+        "product_metadata": {"use_case": ["monsoon", "trekking", "travel", "outdoor"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-CLO-009",
+        "name": "Allen Solly Slim Chino Stretch Trousers",
+        "brand": "Allen Solly",
+        "category": "Clothing",
+        "description": "Everyday office-to-weekend slim-fit cotton-elastane chinos with enzyme bio-wash softness, coin pocket, and wrinkle-resistant finish.",
+        "price": 1799.0,
+        "discount": 28.0,
+        "rating": 4.4,
+        "review_count": 2380,
+        "specifications": {
+            "fabric": "98% Combed Cotton, 2% Elastane",
+            "fit": "Slim Tapered Fit",
+            "finish": "Enzyme Bio-Wash Softness",
+            "closure": "Zip Fly with Button"
+        },
+        "features": ["2% Comfort Stretch", "Wrinkle-Resistant Finish", "Office & Casual Versatile", "Breathable Cotton Twill"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-CLO-009",
+        "product_metadata": {"use_case": ["office", "casual", "daily wear", "budget"], "tier": "budget"}
+    },
+    {
+        "product_id": "PROD-CLO-010",
+        "name": "Decathlon Quechua Merino Wool Base Layer",
+        "brand": "Decathlon",
+        "category": "Clothing",
+        "description": "Naturally odor-resistant 190gsm Merino wool thermal long-sleeve top engineered for winter layering, Himalayan treks, and cold-weather travel.",
+        "price": 2999.0,
+        "discount": 10.0,
+        "rating": 4.8,
+        "review_count": 1620,
+        "specifications": {
+            "fabric": "89% Merino Wool, 11% Polyamide (190gsm)",
+            "fit": "Athletic Base Layer Fit",
+            "odor_control": "Natural Multi-Day Odor Resistance",
+            "weight": "210 g"
+        },
+        "features": ["190gsm Fine Merino Wool", "Warm Even When Damp", "Natural Odor Control", "Flatlock Anti-Chafe Seams"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-CLO-010",
+        "product_metadata": {"use_case": ["winter", "trekking", "thermal", "travel"], "tier": "mid"}
+    },
+    # --- EXPANDED ROOM DECOR (4 More -> 10 Total) ---
+    {
+        "product_id": "PROD-DEC-007",
+        "name": "Dyson-Style Minimalist Floating Oak Wall Shelves",
+        "brand": "Urban Ladder",
+        "category": "Room Decor",
+        "description": "Set of 3 solid Sheesham & engineered oak floating wall shelves with concealed heavy-duty steel brackets for books, plants, and collectibles.",
+        "price": 3299.0,
+        "discount": 22.0,
+        "rating": 4.6,
+        "review_count": 1140,
+        "specifications": {
+            "material": "Seasoned Sheesham Wood & Concealed Steel Brackets",
+            "dimensions": "60cm / 45cm / 30cm (Set of 3, Depth 15cm)",
+            "load_capacity": "12 kg per Shelf",
+            "finish": "Matte Natural Honey Oak"
+        },
+        "features": ["Concealed Invisible Brackets", "12kg Load Capacity", "Set of 3 Graduated Sizes", "Includes Wall Anchors"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-DEC-007",
+        "product_metadata": {"use_case": ["living room", "bookshelf", "wall decor", "minimalist"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-DEC-008",
+        "name": "Wipro Smart LED Strip Light 5m RGBCW Wi-Fi",
+        "brand": "Wipro",
+        "category": "Room Decor",
+        "description": "Cuttable 5-meter 16-million-color smart ambient LED strip for TV backlighting, desk setups, and cove lighting with Alexa, Google Home, and music sync.",
+        "price": 1499.0,
+        "discount": 35.0,
+        "rating": 4.5,
+        "review_count": 3420,
+        "specifications": {
+            "length": "5 Meters (Cuttable Every 10cm)",
+            "colors": "16 Million RGB + Tunable Warm/Cool White",
+            "connectivity": "2.4GHz Wi-Fi (Alexa & Google Assistant)",
+            "adhesive": "3M Peel-and-Stick Backing"
+        },
+        "features": ["Music Rhythm Sync", "Alexa & Google Voice Control", "3M Strong Adhesive", "App Scene Presets"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-DEC-008",
+        "product_metadata": {"use_case": ["gaming room", "desk setup", "tv backlight", "smart home"], "tier": "budget"}
+    },
+    {
+        "product_id": "PROD-DEC-009",
+        "name": "Casio-Inspired Brass Arch Full-Length Mirror",
+        "brand": "HomeCentre",
+        "category": "Room Decor",
+        "description": "65x24-inch arched brushed-brass aluminum frame floor mirror with shatterproof HD glass and foldable U-stand or wall-mount capability.",
+        "price": 6499.0,
+        "discount": 20.0,
+        "rating": 4.7,
+        "review_count": 690,
+        "specifications": {
+            "dimensions": "165 cm x 60 cm (65 x 24 inches)",
+            "frame": "Brushed Champagne Brass Aluminum Alloy",
+            "glass": "5mm HD Shatterproof Explosion-Membrane",
+            "mounting": "Freestanding Floor Stand or Wall-Hung"
+        },
+        "features": ["Shatterproof Safety Film", "Modern Arched Silhouette", "Floor Stand + Wall Mount", "Distortion-Free HD Glass"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-DEC-009",
+        "product_metadata": {"use_case": ["bedroom", "dressing", "living room", "modern decor"], "tier": "mid-high"}
+    },
+    {
+        "product_id": "PROD-DEC-010",
+        "name": "Fabindia Handwoven Cotton Macrame Cushion Covers (Set of 4)",
+        "brand": "Fabindia",
+        "category": "Room Decor",
+        "description": "Artisan-crafted 16x16-inch heavy slub-cotton cushion covers with geometric tufted macrame texture and concealed brass zippers.",
+        "price": 2199.0,
+        "discount": 15.0,
+        "rating": 4.6,
+        "review_count": 910,
+        "specifications": {
+            "material": "100% Handloom Slub Cotton",
+            "size": "40 x 40 cm (16 x 16 inches) — Set of 4",
+            "closure": "Concealed Metal Zipper",
+            "care": "Gentle Cold Hand Wash"
+        },
+        "features": ["Set of 4 Coordinated Covers", "Handcrafted Tufted Texture", "Breathable Organic Cotton", "Hidden Zipper Closure"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-DEC-010",
+        "product_metadata": {"use_case": ["sofa", "bedroom", "boho decor", "gifting"], "tier": "budget-mid"}
+    },
+    # --- EXPANDED UTENSILS (4 More -> 10 Total) ---
+    {
+        "product_id": "PROD-UTN-007",
+        "name": "Wonderchef Nutri-Blend 500W Mixer Grinder",
+        "brand": "Wonderchef",
+        "category": "Utensils",
+        "description": "Compact 22,000 RPM copper-motor mixer, blender, and chutney grinder with unbreakable polycarbonate jars and surgical-grade stainless steel blades.",
+        "price": 2899.0,
+        "discount": 38.0,
+        "rating": 4.5,
+        "review_count": 6420,
+        "specifications": {
+            "motor": "500W 100% Copper Motor (22,000 RPM)",
+            "jars": "2 Jars (500ml Tall Blending + 300ml Dry/Chutney)",
+            "blades": "Surgical Grade 304 Stainless Steel",
+            "safety": "Overload Protector & Anti-Skid Base"
+        },
+        "features": ["22,000 RPM Fine Grinding", "100% Copper Winding", "Compact Countertop Footprint", "Includes Recipe Book"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-UTN-007",
+        "product_metadata": {"use_case": ["smoothies", "chutney", "spices", "kitchen"], "tier": "budget"}
+    },
+    {
+        "product_id": "PROD-UTN-008",
+        "name": "Stahl Artisan Hybrid Triply Kadai with Lid (26cm)",
+        "brand": "Stahl",
+        "category": "Utensils",
+        "description": "PFOA-free hex-pattern hybrid non-stick & triply stainless steel 3.2L kadai compatible with metal spatulas, gas, and induction cooktops.",
+        "price": 3690.0,
+        "discount": 18.0,
+        "rating": 4.7,
+        "review_count": 1380,
+        "specifications": {
+            "material": "3-Ply Surgical Stainless Steel + Hybrid Hex Coating",
+            "capacity": "3.2 Litres (26 cm Diameter)",
+            "compatibility": "Gas, Induction, Ceramic, Oven Safe",
+            "handles": "Stay-Cool Investment Cast Steel Handles"
+        },
+        "features": ["Metal-Spoon Friendly Hybrid", "Zero PFOA / Zero PTFE", "Induction & Gas Ready", "Even Triply Heat Spread"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1584990347449-a2d4c2c044c9?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-UTN-008",
+        "product_metadata": {"use_case": ["indian cooking", "stir fry", "induction", "healthy"], "tier": "mid"}
+    },
+    {
+        "product_id": "PROD-UTN-009",
+        "name": "Cello Opalware Imperial 35-Piece Dinner Set",
+        "brand": "Cello",
+        "category": "Utensils",
+        "description": "Chip-resistant, lightweight toughened opal glass 35-piece dining set for 6 people — microwave-safe, dishwasher-safe, and 100% bone-ash-free.",
+        "price": 3199.0,
+        "discount": 32.0,
+        "rating": 4.5,
+        "review_count": 4190,
+        "specifications": {
+            "material": "Thermal-Toughened Opal Glass (100% Vegetarian)",
+            "pieces": "35 Pieces (6 Full, 6 Quarter, 6 Soup, 12 Veg Bowls, Serving)",
+            "safety": "Microwave & Dishwasher Safe, Scratch Resistant"
+        },
+        "features": ["35-Piece Family Set (6 Persons)", "Chip & Scratch Resistant", "100% Bone-Ash Free", "Microwave & Dishwasher Safe"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1577106263724-2c8e03bfe9cf?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-UTN-009",
+        "product_metadata": {"use_case": ["dining", "family", "gifting", "kitchen"], "tier": "budget-mid"}
+    },
+    {
+        "product_id": "PROD-UTN-010",
+        "name": "Philips Viva Digital Air Fryer HD9252 4.1L",
+        "brand": "Philips",
+        "category": "Utensils",
+        "description": "Rapid Air starfish-design digital air fryer using up to 90% less fat with 7 touch presets, Keep Warm mode, and dishwasher-safe QuickClean basket.",
+        "price": 7999.0,
+        "discount": 27.0,
+        "rating": 4.7,
+        "review_count": 5340,
+        "specifications": {
+            "capacity": "4.1 Litres (800g Basket)",
+            "power": "1400W Rapid Air Technology",
+            "controls": "Digital Touchscreen (7 Presets + Keep Warm)",
+            "cleaning": "Dishwasher-Safe QuickClean Non-Stick Basket"
+        },
+        "features": ["Up to 90% Less Fat", "7 One-Touch Presets", "Rapid Air Starfish Base", "Auto Shut-Off & Keep Warm"],
+        "availability": "In Stock",
+        "image_url": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80",
+        "product_url": "https://shopmind.example.com/products/PROD-UTN-010",
+        "product_metadata": {"use_case": ["healthy cooking", "air frying", "snacks", "appliances"], "tier": "mid"}
+    },
 ]
 
 
@@ -2295,6 +3574,124 @@ def build_evaluation_questions() -> list:
     return questions
 
 
+_CATEGORY_ENRICHMENT = {
+    "Laptops": {
+        "warranty": "1-Year Onsite Manufacturer Warranty",
+        "in_the_box": "Laptop, Power Adapter, Quick Start Guide, Warranty Card",
+        "return_policy": "7-Day Replacement Guarantee",
+        "support_channel": "Authorized Brand Service Centers Pan-India",
+    },
+    "Smartphones": {
+        "warranty": "1-Year Device & 6-Month Accessories Warranty",
+        "in_the_box": "Smartphone, USB-C Cable, SIM Ejector Pin, Documentation",
+        "return_policy": "7-Day Service Center Replacement",
+        "connectivity": "5G Dual-SIM, Wi-Fi, Bluetooth, GPS",
+    },
+    "Headphones": {
+        "warranty": "1-Year Manufacturer Warranty",
+        "in_the_box": "Headphones, Charging Cable, Carrying Case/Pouch, User Manual",
+        "return_policy": "7-Day Replacement Guarantee",
+        "multipoint_support": "Multi-device Bluetooth Pairing",
+    },
+    "Smartwatches": {
+        "warranty": "1-Year Manufacturer Warranty",
+        "in_the_box": "Smartwatch, Magnetic Charging Dock, Strap, User Manual",
+        "return_policy": "7-Day Replacement Guarantee",
+        "compatibility": "Android & iOS Companion App Sync",
+    },
+    "Tablets": {
+        "warranty": "1-Year Manufacturer Warranty",
+        "in_the_box": "Tablet, USB-C Cable, Power Adapter/Guide",
+        "return_policy": "7-Day Replacement Guarantee",
+        "multi_window": "Split-Screen Multitasking Support",
+    },
+    "Monitors": {
+        "warranty": "3-Year Onsite Brand Warranty",
+        "in_the_box": "Monitor Panel, Stand, Power Cable, Display/HDMI Cable",
+        "return_policy": "7-Day Replacement Guarantee",
+        "ergonomics": "VESA Mount Compatible & Anti-Glare Coating",
+    },
+    "Accessories": {
+        "warranty": "1-Year Manufacturer Warranty",
+        "in_the_box": "Accessory Unit, Quick Start Guide, Warranty Card",
+        "return_policy": "7-Day Replacement Guarantee",
+        "plug_and_play": "Universal Cross-OS Compatibility",
+    },
+    "Shoes": {
+        "warranty": "90-Day Manufacturing Defect Warranty",
+        "in_the_box": "1 Pair of Shoes, Brand Box, Care Instructions",
+        "return_policy": "14-Day Free Size Exchange & Return",
+        "care_guide": "Wipe with clean dry cloth; air dry away from direct heat",
+    },
+    "Clothing": {
+        "warranty": "30-Day Fabric & Stitching Quality Assurance",
+        "in_the_box": "1 Apparel Unit with Brand Tags",
+        "return_policy": "14-Day Free Size Exchange & Return",
+        "care_guide": "Machine wash cold gentle cycle; do not bleach",
+    },
+    "Room Decor": {
+        "warranty": "1-Year Brand Warranty / Craftsmanship Assurance",
+        "in_the_box": "Decor Unit, Mounting/Care Guide, Protective Packaging",
+        "return_policy": "10-Day Damage-Free Replacement",
+        "room_fit": "Living Room, Bedroom & Home Office Ready",
+    },
+    "Utensils": {
+        "warranty": "2-Year to 5-Year Manufacturer Warranty",
+        "in_the_box": "Cookware/Utensil Set, User & Care Manual, Warranty Card",
+        "return_policy": "10-Day Replacement Guarantee",
+        "food_safety": "100% Food-Grade BPA-Free / PFOA-Free Certified",
+    },
+}
+
+
+def _enrich_product_record(prod: dict) -> dict:
+    """Enriches each product with detailed specifications, expanded features, and richer descriptions."""
+    enriched = prod.copy()
+    specs = dict(prod.get("specifications") or {})
+    features = list(prod.get("features") or [])
+    meta = dict(prod.get("product_metadata") or {})
+    category = prod.get("category", "")
+    use_cases = [str(u).title() for u in (meta.get("use_case") or [])]
+    tier = str(meta.get("tier") or "standard").replace("-", " ").title()
+
+    cat_defaults = _CATEGORY_ENRICHMENT.get(category, {
+        "warranty": "1-Year Manufacturer Warranty",
+        "in_the_box": "Main Unit, Documentation, Warranty Card",
+        "return_policy": "7-Day Replacement Guarantee",
+    })
+    for k, v in cat_defaults.items():
+        specs.setdefault(k, v)
+
+    if use_cases:
+        specs.setdefault("ideal_for", ", ".join(use_cases))
+    specs.setdefault("segment_tier", tier)
+    specs.setdefault("emi_option", "No-Cost EMI Available")
+
+    extra_features = []
+    if use_cases:
+        extra_features.append(f"Ideal for {use_cases[0]}")
+    if prod.get("rating", 0) >= 4.5:
+        extra_features.append(f"Top-Rated {prod['rating']}/5 Customer Score")
+    if prod.get("discount", 0) >= 15:
+        extra_features.append(f"Save {int(prod['discount'])}% Limited Deal")
+    extra_features.append(cat_defaults.get("return_policy", "Easy Returns"))
+    extra_features.append("No-Cost EMI Eligible")
+
+    for feat in extra_features:
+        if feat not in features and len(features) < 8:
+            features.append(feat)
+
+    base_desc = prod.get("description", "").strip()
+    use_case_phrase = f" Designed for {', '.join(use_cases)}." if use_cases else ""
+    warranty_phrase = f" Backed by {specs['warranty']} and {specs['return_policy']}."
+    if "Warranty" not in base_desc:
+        enriched["description"] = f"{base_desc}{use_case_phrase}{warranty_phrase}".strip()
+
+    enriched["specifications"] = specs
+    enriched["features"] = features
+    return enriched
+
+
 def generate_datasets() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
@@ -2321,10 +3718,10 @@ def generate_datasets() -> None:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         for prod in PRODUCTS:
-            row = prod.copy()
-            row["specifications"] = json.dumps(prod["specifications"], ensure_ascii=False)
-            row["features"] = json.dumps(prod["features"], ensure_ascii=False)
-            row["product_metadata"] = json.dumps(prod["product_metadata"], ensure_ascii=False)
+            row = _enrich_product_record(prod)
+            row["specifications"] = json.dumps(row["specifications"], ensure_ascii=False)
+            row["features"] = json.dumps(row["features"], ensure_ascii=False)
+            row["product_metadata"] = json.dumps(row["product_metadata"], ensure_ascii=False)
             writer.writerow(row)
 
     questions = build_evaluation_questions()
