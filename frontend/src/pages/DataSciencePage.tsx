@@ -85,7 +85,7 @@ export const DataSciencePage: React.FC = () => {
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Quantitative analysis of the 384-D vector embedding space, hybrid RRF ablation gains, Bayesian rating shrinkage, and price outlier detection
+              Catalog pricing trends, best-value deals, category distributions, and search accuracy insights
             </p>
           </div>
         </div>
@@ -121,7 +121,7 @@ export const DataSciencePage: React.FC = () => {
 
         <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
-            <span>RRF + Reranker Lift</span>
+            <span>Search Accuracy Lift</span>
             <TrendingUp className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 text-2xl font-extrabold text-emerald-400">
@@ -130,7 +130,7 @@ export const DataSciencePage: React.FC = () => {
               : '98.3% MRR'}
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Outperforms standalone BM25 and standalone Dense Vector baselines
+            Outperforms single-mode keyword and semantic search baselines
           </p>
         </div>
 
@@ -225,7 +225,7 @@ export const DataSciencePage: React.FC = () => {
         <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
           <div className="mb-3">
             <h2 className="text-sm font-bold text-white">
-              Retrieval Architecture Ablation Study (BM25 vs Dense vs RRF vs Reranker)
+              Search Accuracy Comparison Across Methods
             </h2>
             <p className="text-[11px] text-slate-400">
               Empirical comparison across 5 retrieval weight and fusion configurations (%)
