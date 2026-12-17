@@ -10,6 +10,7 @@ interface ProductCardProps {
   isSaved?: boolean;
   onViewDetails?: (product: Product) => void;
   compact?: boolean;
+  showAllDetails?: boolean;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -20,8 +21,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   isSaved = false,
   onViewDetails,
   compact = false,
+  showAllDetails = false,
 }) => {
-  const specEntries = Object.entries(product.specifications || {}).slice(0, compact ? 4 : 6);
+  const specEntries = showAllDetails
+    ? Object.entries(product.specifications || {})
+    : Object.entries(product.specifications || {}).slice(0, compact ? 4 : 6);
 
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-[#0B1120]/90 p-4 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-violet-500/10">
@@ -89,21 +93,43 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Key Specifications */}
+        {showAllDetails && product.description && (
+          <p className="mb-3 text-xs leading-relaxed text-slate-300">
+            {product.description}
+          </p>
+        )}
+
         {specEntries.length > 0 && (
           <div className="mb-3 rounded-xl border border-slate-800/80 bg-slate-900/60 p-2.5 text-xs">
             <div className="mb-1.5 font-semibold text-slate-300">Verified Specifications</div>
             <div className="space-y-1">
               {specEntries.map(([key, val]) => (
-                <div key={key} className="flex items-center justify-between gap-2 text-[11px]">
+                <div key={key} className="flex items-start justify-between gap-2 text-[11px]">
                   <span className="shrink-0 whitespace-nowrap font-medium capitalize text-slate-400">
                     {key.replace(/_/g, ' ')}:
                   </span>
-                  <span className="truncate font-semibold text-slate-200 max-w-[60%]" title={String(val)}>
+                  <span
+                    className={`${showAllDetails ? 'text-right' : 'truncate'} font-semibold text-slate-200 max-w-[65%]`}
+                    title={String(val)}
+                  >
                     {String(val)}
                   </span>
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {showAllDetails && product.features && product.features.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {product.features.map((feat) => (
+              <span
+                key={feat}
+                className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
+              >
+                {feat}
+              </span>
+            ))}
           </div>
         )}
 
@@ -114,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <Sparkles className="h-3.5 w-3.5 text-violet-400" />
               Why Recommended
             </div>
-            <p className="line-clamp-3 text-[11px] leading-relaxed text-slate-300">
+            <p className={`${showAllDetails ? '' : 'line-clamp-3'} text-[11px] leading-relaxed text-slate-300`}>
               {product.why_recommended}
             </p>
           </div>
