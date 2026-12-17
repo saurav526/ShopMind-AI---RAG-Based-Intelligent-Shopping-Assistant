@@ -156,40 +156,68 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       role: 'user',
       content: msg,
     };
+    const streamId = `assistant-${Date.now()}`;
+    const toAssistantTurn = (res: Partial<ChatResponseData>, contentText: string): ChatTurn => ({
+      id: streamId,
+      role: 'assistant',
+      content: contentText,
+      recommended_products: res.recommended_products,
+      comparison_table: res.comparison_table,
+      citations: res.citations,
+      intent: res.intent,
+      constraints: res.extracted_constraints,
+      rewritten_query: res.rewritten_query,
+      confidence_score: res.confidence_score,
+      grounding_verified: res.grounding_verified,
+      security_status: res.security_status,
+      latency_ms: res.latency_ms,
+      llm_provider: res.llm_provider,
+    });
+
     setTurns((prev) => [...prev, userTurn]);
     setLoading(true);
 
+    let streamTurnInserted = false;
     try {
-      const res: ChatResponseData = await chatService.sendMessage(msg, activeConversationId);
-      setActiveConversationId(res.conversation_id);
-      setActiveConstraints(res.extracted_constraints || {});
-      const assistantTurn: ChatTurn = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content: res.answer,
-        recommended_products: res.recommended_products,
-        comparison_table: res.comparison_table,
-        citations: res.citations,
-        intent: res.intent,
-        constraints: res.extracted_constraints,
-        rewritten_query: res.rewritten_query,
-        confidence_score: res.confidence_score,
-        grounding_verified: res.grounding_verified,
-        security_status: res.security_status,
-        latency_ms: res.latency_ms,
-        llm_provider: res.llm_provider,
-      };
-      setTurns((prev) => [...prev, assistantTurn]);
-      loadConversationList();
-    } catch (err: any) {
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          role: 'assistant',
-          content: err?.response?.data?.detail || 'Unable to reach the ShopMind AI shopping assistant. Please try again.',
+      await chatService.streamMessage(msg, activeConversationId, {
+        onMetadata: (meta) => {
+          streamTurnInserted = true;
+          setActiveConversationId(meta.conversation_id);
+          setActiveConstraints(meta.extracted_constraints || {});
+          setTurns((prev) => [...prev, toAssistantTurn(meta, '')]);
         },
-      ]);
+        onToken: (tok) => {
+          if (!streamTurnInserted) {
+            streamTurnInserted = true;
+            setTurns((prev) => [...prev, { id: streamId, role: 'assistant', content: tok }]);
+          } else {
+            setTurns((prev) =>
+              prev.map((t) => (t.id === streamId ? { ...t, content: t.content + tok } : t)),
+            );
+          }
+        },
+      });
+      loadConversationList();
+    } catch {
+      if (streamTurnInserted) {
+        setTurns((prev) => prev.filter((t) => t.id !== streamId));
+      }
+      try {
+        const res: ChatResponseData = await chatService.sendMessage(msg, activeConversationId);
+        setActiveConversationId(res.conversation_id);
+        setActiveConstraints(res.extracted_constraints || {});
+        setTurns((prev) => [...prev, toAssistantTurn(res, res.answer)]);
+        loadConversationList();
+      } catch (err: any) {
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            content: err?.response?.data?.detail || 'Unable to reach the ShopMind AI shopping assistant. Please try again.',
+          },
+        ]);
+      }
     } finally {
       setLoading(false);
     }

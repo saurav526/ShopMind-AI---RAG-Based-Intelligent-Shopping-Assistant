@@ -549,6 +549,23 @@ def test_out_of_scope_and_insufficient_evidence_hallucination_guard():
         assert ins_metrics["faithfulness"] == 1.0
 
 
+def test_streaming_chat_sse_endpoint(client):
+    """Verify POST /api/chat/stream emits metadata, token chunks, and done events in text/event-stream format."""
+    with client.stream(
+        "POST",
+        "/api/chat/stream",
+        json={"message": "Recommend headphones for noise cancellation under 10000"},
+    ) as resp:
+        assert resp.status_code == 200
+        assert "text/event-stream" in resp.headers.get("content-type", "")
+        raw_stream = "".join(resp.iter_text())
+    assert "event: metadata" in raw_stream
+    assert "event: token" in raw_stream
+    assert "event: done" in raw_stream
+    assert "PROD-AUD-" in raw_stream
+
+
+
 
 
 

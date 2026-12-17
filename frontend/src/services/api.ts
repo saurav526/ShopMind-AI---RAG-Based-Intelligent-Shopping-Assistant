@@ -45,6 +45,52 @@ export const chatService = {
     const res = await api.post('/chat', { message, conversation_id });
     return res.data;
   },
+  streamMessage: async (
+    message: string,
+    conversation_id: string | null | undefined,
+    handlers: {
+      onMetadata?: (meta: any) => void;
+      onToken?: (token: string) => void;
+      onDone?: (payload: any) => void;
+    },
+  ) => {
+    const token = localStorage.getItem('shopmind_token');
+    const resp = await fetch(`${API_BASE_URL}/chat/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ message, conversation_id }),
+    });
+    if (!resp.ok || !resp.body) {
+      throw new Error(`SSE stream failed with HTTP ${resp.status}`);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() || '';
+      for (const block of blocks) {
+        if (!block.trim()) continue;
+        let eventName = 'message';
+        let dataLine = '';
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        const parsed = JSON.parse(dataLine);
+        if (eventName === 'metadata') handlers.onMetadata?.(parsed);
+        else if (eventName === 'token') handlers.onToken?.(parsed.token || '');
+        else if (eventName === 'done') handlers.onDone?.(parsed);
+      }
+    }
+  },
   getHistory: async (conversation_id?: string) => {
     const res = await api.get('/chat/history', { params: conversation_id ? { conversation_id } : {} });
     return res.data;

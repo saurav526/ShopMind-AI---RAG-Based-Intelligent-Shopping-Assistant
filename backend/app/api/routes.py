@@ -1,10 +1,12 @@
 """Complete FastAPI REST API routers for ShopMind AI."""
 # This module defines the complete set of FastAPI API routes for the ShopMind AI application, including endpoints for user authentication, shopping assistant interactions, product management, retrieval-augmented generation (RAG) operations, evaluation framework, AI security monitoring, and administrative functions. Each route is implemented with appropriate request validation, database interactions, and security checks to ensure safe and efficient operation of the application.
 import json
+import re
 import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -108,27 +110,27 @@ def get_me(current_user: User = Depends(get_current_user)):
 # =====================================================================
 # 2. SHOPPING ASSISTANT & CONVERSATION ENDPOINTS (/api/chat*)
 # =====================================================================
-@api_router.post("/chat", response_model=ChatResponse, tags=["Shopping Assistant"])
-def chat_with_assistant(
+def _process_chat_turn(
     payload: ChatRequest,
     request: Request,
-    db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_optional_user),
-):
+    db: Session,
+    current_user: Optional[User],
+    endpoint: str = "/api/chat",
+) -> ChatResponse:
+    """Execute one authenticated/isolated RAG chat turn and persist conversation messages."""
     client_ip = request.client.host if request.client else "127.0.0.1"
     user_id = current_user.id if current_user else None
 
     conv: Optional[Conversation] = None
     if payload.conversation_id:
         conv = db.query(Conversation).filter(Conversation.conversation_id == payload.conversation_id).first()
-        # Cross-user data isolation check
         if conv and conv.user_id is not None and conv.user_id != user_id:
             AISecurityGuard.log_security_event(
                 db=db,
                 event_type="CROSS_USER_CONVERSATION_ACCESS_BLOCKED",
                 severity="HIGH",
                 risk_category="OWASP LLM02: Cross-User Privacy Isolation",
-                endpoint="/api/chat",
+                endpoint=endpoint,
                 user_id=user_id,
                 ip_address=client_ip,
                 payload_excerpt=f"User {user_id} tried to access conversation {payload.conversation_id}",
@@ -148,7 +150,6 @@ def chat_with_assistant(
         db.add(conv)
         db.flush()
 
-    # Load last recommended product IDs from conversation history for contextual follow-ups
     last_recommended_ids: List[str] = []
     if conv.messages:
         for m in reversed(conv.messages):
@@ -157,7 +158,6 @@ def chat_with_assistant(
                 if last_recommended_ids:
                     break
 
-    # Redact any accidental user secrets before saving to memory
     safe_user_message = AISecurityGuard.redact_conversation_secrets(payload.message)
     user_msg = Message(
         conversation_id=conv.id,
@@ -166,7 +166,6 @@ def chat_with_assistant(
     )
     db.add(user_msg)
 
-    # Merge user stored preferences if available
     prior_constraints = dict(conv.active_constraints or {})
     if payload.preferences:
         prior_constraints.update(payload.preferences)
@@ -178,10 +177,9 @@ def chat_with_assistant(
         last_recommended_ids=last_recommended_ids,
         user_id=user_id,
         ip_address=client_ip,
-        endpoint="/api/chat",
+        endpoint=endpoint,
     )
 
-    # Update conversation state constraints
     if agent_result["security_status"]["safe"]:
         conv.active_constraints = agent_result["extracted_constraints"]
         if current_user and agent_result["extracted_constraints"]:
@@ -236,6 +234,68 @@ def chat_with_assistant(
         security_status=agent_result["security_status"],
         latency_ms=agent_result["latency_ms"],
         llm_provider=agent_result["llm_provider"],
+    )
+
+
+@api_router.post("/chat", response_model=ChatResponse, tags=["Shopping Assistant"])
+def chat_with_assistant(
+    payload: ChatRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    return _process_chat_turn(payload=payload, request=request, db=db, current_user=current_user, endpoint="/api/chat")
+
+
+@api_router.post("/chat/stream", tags=["Shopping Assistant"])
+def stream_chat_with_assistant(
+    payload: ChatRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Server-Sent Events (SSE) endpoint streaming verified, grounded assistant tokens in real time."""
+    chat_resp = _process_chat_turn(
+        payload=payload,
+        request=request,
+        db=db,
+        current_user=current_user,
+        endpoint="/api/chat/stream",
+    )
+
+    def _event_stream():
+        meta_payload = {
+            "conversation_id": chat_resp.conversation_id,
+            "intent": chat_resp.intent,
+            "extracted_constraints": chat_resp.extracted_constraints,
+            "rewritten_query": chat_resp.rewritten_query,
+            "recommended_products": [p.model_dump() for p in chat_resp.recommended_products],
+            "comparison_table": [c.model_dump() for c in chat_resp.comparison_table] if chat_resp.comparison_table else None,
+            "citations": chat_resp.citations,
+            "confidence_score": chat_resp.confidence_score,
+            "grounding_verified": chat_resp.grounding_verified,
+            "security_status": chat_resp.security_status,
+            "latency_ms": chat_resp.latency_ms,
+            "llm_provider": chat_resp.llm_provider,
+        }
+        yield f"event: metadata\ndata: {json.dumps(meta_payload)}\n\n"
+
+        # Emit clean 2-word chunks preserving Markdown line breaks and formatting
+        raw_pieces = re.findall(r"\S+\s*|\n+", chat_resp.answer)
+        for i in range(0, len(raw_pieces), 2):
+            chunk = "".join(raw_pieces[i : i + 2])
+            yield f"event: token\ndata: {json.dumps({'token': chunk})}\n\n"
+
+        yield f"event: done\ndata: {json.dumps({'done': True, 'conversation_id': chat_resp.conversation_id})}\n\n"
+
+    return StreamingResponse(
+        _event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
