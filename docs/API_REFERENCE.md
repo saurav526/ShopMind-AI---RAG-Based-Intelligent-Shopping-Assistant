@@ -79,6 +79,18 @@ Returns full product details (`404` if not found).
 - **Request Body (`ProductCompareRequest`)**: `{"product_ids": ["PROD-LAP-001", "PROD-LAP-002"], "focus_criteria": null}` (`2` to `4` IDs).
 - **Response**: `products`, `comparison_table` (with `pros`, `cons`, `value_for_money_score`), `spec_keys`, `ai_summary`, `llm_provider`, `grounding_verified`.
 
+### `POST /api/products/compare-urls`
+Fetches 2 to 4 external product URLs from any website (with SSRF IP/host protection and indirect prompt injection sanitization), extracts Schema.org JSON-LD, OpenGraph, and HTML spec tables, aligns attributes, and generates a grounded side-by-side matrix and final conclusion.
+- **Request Body (`ExternalCompareRequest`)**:
+  ```json
+  {
+    "urls": ["https://site-a.example/product-1", "https://site-b.example/product-2"],
+    "manual_snippets": null,
+    "focus_criteria": ["camera", "battery", "price"]
+  }
+  ```
+- **Response**: `products`, `comparison_table`, `spec_keys`, `ai_summary`, `conclusion` (`best_overall`, `best_value`, `verdict_headline`, `conclusion_text`, `key_differences`, `caveats`), `llm_provider`, `grounding_verified` (`400` if an SSRF/restricted URL is blocked).
+
 ### `POST /api/products/recommend`
 - **Request Body (`ProductRecommendRequest`)**: `query`, `category`, `brand`, `max_budget`, `min_rating`, `required_specs`, `similar_to_product_id`, `top_k` (`1..20`).
 
