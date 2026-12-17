@@ -401,12 +401,32 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     </div>
                   )}
 
-                  {/* Formatted Text Answer */}
-                  <FormattedMarkdown content={turn.content} />
+                  {/* 1st: Flipkart-Style Product Cards (Image First, All Product Info Below) */}
+                  {turn.recommended_products && turn.recommended_products.length > 0 && (
+                    <div className="mb-5">
+                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
+                        <Layers className="h-3.5 w-3.5 text-violet-400" />
+                        Recommended Products ({turn.recommended_products.length})
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {turn.recommended_products.map((prod) => (
+                          <ProductCard
+                            key={prod.product_id}
+                            product={prod}
+                            showAllDetails
+                            onSelectForCompare={onToggleCompare}
+                            isCompared={compareList.includes(prod.product_id)}
+                            onToggleSave={onToggleSave}
+                            isSaved={savedList.includes(prod.product_id)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                  {/* Inline Comparison Table when intent is product_comparison */}
+                  {/* 2nd: Inline Comparison Table when intent is product_comparison */}
                   {turn.comparison_table && turn.comparison_table.length >= 2 && (
-                    <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800 bg-[#070B14] p-3">
+                    <div className="mb-4 overflow-x-auto rounded-xl border border-slate-800 bg-[#070B14] p-3">
                       <div className="mb-2 text-xs font-bold text-violet-300">
                         Structured Specification & Value Comparison Matrix
                       </div>
@@ -449,27 +469,17 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     </div>
                   )}
 
-                  {/* Retrieved Product Recommendation Cards */}
-                  {turn.recommended_products && turn.recommended_products.length > 0 && (
-                    <div className="mt-5">
-                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
-                        <Layers className="h-3.5 w-3.5 text-violet-400" />
-                        Grounded Product Recommendations ({turn.recommended_products.length})
+                  {/* 3rd: AI Assistant Summary & Recommendation Notes */}
+                  {turn.recommended_products && turn.recommended_products.length > 0 ? (
+                    <div className="rounded-xl border border-slate-800/90 bg-[#070B14]/70 p-4">
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
+                        <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                        AI Shopping Summary & Recommendation Verdict
                       </div>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {turn.recommended_products.map((prod) => (
-                          <ProductCard
-                            key={prod.product_id}
-                            product={prod}
-                            compact
-                            onSelectForCompare={onToggleCompare}
-                            isCompared={compareList.includes(prod.product_id)}
-                            onToggleSave={onToggleSave}
-                            isSaved={savedList.includes(prod.product_id)}
-                          />
-                        ))}
-                      </div>
+                      <FormattedMarkdown content={turn.content} />
                     </div>
+                  ) : (
+                    <FormattedMarkdown content={turn.content} />
                   )}
 
                   {/* Retrieval Evidence & Source Citations */}
