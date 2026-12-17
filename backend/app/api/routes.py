@@ -36,6 +36,7 @@ from app.schemas.schemas import (
     ChatRequest,
     ChatResponse,
     EvaluationRunRequest,
+    ExternalCompareRequest,
     ProductCompareRequest,
     ProductCreateRequest,
     ProductRecommendRequest,
@@ -48,6 +49,7 @@ from app.schemas.schemas import (
 from app.security.guardrails import AISecurityGuard
 from app.security.scanner import SecurityScanner
 from app.services.data_science import DataScienceEngine
+from app.services.url_extractor import compare_external_products
 
 api_router = APIRouter(prefix="/api", dependencies=[Depends(enforce_rate_limit)])
 
@@ -400,6 +402,37 @@ def compare_products_endpoint(payload: ProductCompareRequest, db: Session = Depe
         "llm_provider": agent_summary["llm_provider"],
         "grounding_verified": agent_summary["grounding_verified"],
     }
+
+
+@api_router.post("/products/compare-urls", tags=["Products"])
+def compare_external_urls_endpoint(
+    payload: ExternalCompareRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Fetches 2 to 4 external product URLs from any website (SSRF-protected), extracts specs/price/ratings, and produces a complete comparison & conclusion."""
+    try:
+        result = compare_external_products(
+            urls=payload.urls,
+            db=db,
+            manual_snippets=payload.manual_snippets,
+            focus_criteria=payload.focus_criteria,
+        )
+        return result
+    except ValueError as exc:
+        AISecurityGuard.log_security_event(
+            db=db,
+            event_type="SSRF_OR_INVALID_URL_BLOCKED",
+            severity="HIGH",
+            risk_category="OWASP SSRF / External URL Validation",
+            endpoint="/api/products/compare-urls",
+            user_id=None,
+            ip_address=request.client.host if request.client else "127.0.0.1",
+            payload_excerpt=f"URLs={payload.urls} | Error={exc}",
+            mitigation_action="Blocked restricted/invalid URL before outbound HTTP request",
+            blocked=True,
+        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
 
 @api_router.post("/products/recommend", tags=["Products"])
