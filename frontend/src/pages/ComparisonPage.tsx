@@ -15,8 +15,9 @@ import {
   Trophy,
   ChevronDown,
   ChevronUp,
+  Bookmark,
 } from 'lucide-react';
-import { productService } from '../services/api';
+import { authService, productService, wishlistService } from '../services/api';
 import { ComparisonRow, ExternalCompareResponse, Product } from '../types';
 import { FormattedMarkdown } from '../components/FormattedMarkdown';
 
@@ -53,6 +54,8 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
   const [llmProvider, setLlmProvider] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedAddId, setSelectedAddId] = useState('');
+  const [saveTitle, setSaveTitle] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
 
   // External Website URL Comparison State
   const [urlInputs, setUrlInputs] = useState<string[]>(['', '']);
@@ -400,6 +403,39 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                 );
               })}
             </div>
+            {compareList.length >= 2 && (
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <input
+                  type="text"
+                  value={saveTitle}
+                  onChange={(e) => setSaveTitle(e.target.value)}
+                  placeholder="Optional comparison title (e.g. Gaming Laptops Shootout)"
+                  className="w-72 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-violet-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!authService.getStoredUser()) {
+                      setSaveMessage('Please sign in first to save comparisons.');
+                      return;
+                    }
+                    try {
+                      const title = saveTitle.trim() || `Comparison (${compareList.join(' vs ')})`;
+                      const saved = await wishlistService.saveComparison(title, compareList);
+                      setSaveMessage(`Saved comparison ${saved.comparison_uid}! View it in Wishlist.`);
+                      setSaveTitle('');
+                    } catch (err: any) {
+                      setSaveMessage(err?.response?.data?.detail || 'Could not save comparison.');
+                    }
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-600/20 px-3.5 py-2 text-xs font-bold text-violet-200 transition hover:bg-violet-600/35"
+                >
+                  <Bookmark className="h-3.5 w-3.5" />
+                  Save Comparison
+                </button>
+                {saveMessage && <span className="text-xs text-emerald-300">{saveMessage}</span>}
+              </div>
+            )}
           </div>
         )}
       </div>
