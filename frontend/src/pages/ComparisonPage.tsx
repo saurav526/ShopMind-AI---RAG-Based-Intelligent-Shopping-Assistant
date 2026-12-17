@@ -8,18 +8,32 @@ import {
   Plus,
   Star,
   Award,
+  Link2,
+  Globe,
+  ExternalLink,
+  ShieldCheck,
+  Trophy,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { productService } from '../services/api';
-import { ComparisonRow, Product } from '../types';
+import { ComparisonRow, ExternalCompareResponse, Product } from '../types';
 import { FormattedMarkdown } from '../components/FormattedMarkdown';
 
-const SPEC_ACRONYMS = new Set(['ram', 'gpu', 'cpu', 'os', 'anc', 'dpi', 'usb', 'hdr', 'ssd', 'hdd', 'led', 'oled', 'ips', 'rgb', 'otg', 'ac', 'dc']);
+const SPEC_ACRONYMS = new Set([
+  'ram', 'gpu', 'cpu', 'os', 'anc', 'dpi', 'usb', 'hdr', 'ssd', 'hdd',
+  'led', 'oled', 'ips', 'rgb', 'otg', 'ac', 'dc', 'sku', 'mpn',
+]);
 
 function formatSpecLabel(key: string): string {
   return key
     .replace(/_/g, ' ')
     .split(' ')
-    .map((word) => (SPEC_ACRONYMS.has(word.toLowerCase()) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)))
+    .map((word) =>
+      SPEC_ACRONYMS.has(word.toLowerCase())
+        ? word.toUpperCase()
+        : word.charAt(0).toUpperCase() + word.slice(1)
+    )
     .join(' ');
 }
 
@@ -29,6 +43,9 @@ interface ComparisonPageProps {
 }
 
 export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, setCompareList }) => {
+  const [mode, setMode] = useState<'catalog' | 'urls'>('urls');
+
+  // Catalog Comparison State
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [comparisonRows, setComparisonRows] = useState<ComparisonRow[]>([]);
   const [specKeys, setSpecKeys] = useState<string[]>([]);
@@ -36,6 +53,15 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
   const [llmProvider, setLlmProvider] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedAddId, setSelectedAddId] = useState('');
+
+  // External Website URL Comparison State
+  const [urlInputs, setUrlInputs] = useState<string[]>(['', '']);
+  const [snippets, setSnippets] = useState<string[]>(['', '']);
+  const [showSnippets, setShowSnippets] = useState(false);
+  const [focusCriteria, setFocusCriteria] = useState('');
+  const [extLoading, setExtLoading] = useState(false);
+  const [extError, setExtError] = useState('');
+  const [extResult, setExtResult] = useState<ExternalCompareResponse | null>(null);
 
   useEffect(() => {
     productService
@@ -77,250 +103,695 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
   };
 
   const loadPresetComparison = (ids: string[]) => {
+    setMode('catalog');
     setCompareList(ids);
+  };
+
+  // External URL handlers
+  const handleUrlChange = (idx: number, val: string) => {
+    setUrlInputs((prev) => prev.map((u, i) => (i === idx ? val : u)));
+  };
+
+  const handleSnippetChange = (idx: number, val: string) => {
+    setSnippets((prev) => prev.map((s, i) => (i === idx ? val : s)));
+  };
+
+  const handleAddUrlSlot = () => {
+    if (urlInputs.length >= 4) return;
+    setUrlInputs((prev) => [...prev, '']);
+    setSnippets((prev) => [...prev, '']);
+  };
+
+  const handleRemoveUrlSlot = (idx: number) => {
+    if (urlInputs.length <= 2) return;
+    setUrlInputs((prev) => prev.filter((_, i) => i !== idx));
+    setSnippets((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleCompareUrls = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedUrls = urlInputs.map((u) => u.trim()).filter(Boolean);
+    if (cleanedUrls.length < 2) {
+      setExtError('Please paste at least 2 valid product website links to compare.');
+      return;
+    }
+    setExtError('');
+    setExtLoading(true);
+    try {
+      const cleanedSnippets = urlInputs
+        .map((u, i) => (u.trim() ? snippets[i]?.trim() || null : null))
+        .filter((_, i) => Boolean(urlInputs[i]?.trim()));
+      const criteriaList = focusCriteria
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean);
+
+      const res: ExternalCompareResponse = await productService.compareExternalUrls(
+        cleanedUrls,
+        cleanedSnippets.some(Boolean) ? cleanedSnippets : undefined,
+        criteriaList.length > 0 ? criteriaList : undefined
+      );
+      setExtResult(res);
+    } catch (err: any) {
+      setExtError(
+        err?.response?.data?.detail ||
+          'Could not extract or compare the pasted URLs. Check the links and try again.'
+      );
+    } finally {
+      setExtLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header & Selector Bar */}
+      {/* Header & Mode Switcher */}
       <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex items-center gap-2">
               <GitCompare className="h-5 w-5 text-violet-400" />
               <h1 className="text-2xl font-extrabold text-white">
-                Multi-Product Grounded Matrix Comparison (Up to 4 Products)
+                Universal Product Comparison & Grounded Conclusion
               </h1>
             </div>
             <p className="mt-1 text-xs text-slate-400">
-              Side-by-side comparison of price, verified specifications, pros & cons, value scores, and an AI-generated grounded summary
+              Paste product links from any website to extract & compare everything side-by-side, or compare verified catalog items
             </p>
           </div>
 
-          {/* Preset Quick Comparisons */}
-          <div className="flex flex-wrap gap-2">
+          {/* Mode Toggle */}
+          <div className="inline-flex rounded-xl border border-slate-700 bg-slate-900 p-1 text-xs">
             <button
-              onClick={() => loadPresetComparison(['PROD-LAP-001', 'PROD-LAP-002', 'PROD-LAP-007'])}
-              className="rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-300 hover:bg-violet-500/20"
+              type="button"
+              onClick={() => setMode('urls')}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-bold transition ${
+                mode === 'urls'
+                  ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
-              Preset: ML Laptops (3)
+              <Link2 className="h-3.5 w-3.5" />
+              Compare by Website Links (Any URL)
             </button>
             <button
-              onClick={() => loadPresetComparison(['PROD-PHN-001', 'PROD-PHN-002', 'PROD-PHN-006', 'PROD-PHN-003'])}
-              className="rounded-xl border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-300 hover:bg-blue-500/20"
+              type="button"
+              onClick={() => setMode('catalog')}
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-bold transition ${
+                mode === 'catalog'
+                  ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
-              Preset: Flagship Phones (4)
-            </button>
-            <button
-              onClick={() => loadPresetComparison(['PROD-AUD-001', 'PROD-AUD-002', 'PROD-AUD-003'])}
-              className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20"
-            >
-              Preset: Premium ANC Headphones (3)
+              <GitCompare className="h-3.5 w-3.5" />
+              Compare from Catalog ({compareList.length})
             </button>
           </div>
         </div>
 
-        {/* Add Product Selector */}
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4">
-          <select
-            value={selectedAddId}
-            onChange={(e) => setSelectedAddId(e.target.value)}
-            className="flex-1 min-w-[260px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-violet-500 focus:outline-none"
-          >
-            <option value="">Select a product from catalog to add to comparison ({compareList.length}/4)...</option>
-            {allProducts.map((p) => (
-              <option key={p.product_id} value={p.product_id} disabled={compareList.includes(p.product_id)}>
-                [{p.category}] {p.name} ({p.product_id}) — ₹{p.price.toLocaleString('en-IN')}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={handleAddProduct}
-            disabled={!selectedAddId || compareList.length >= 4}
-            className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-            Add to Matrix
-          </button>
-
-          {compareList.length > 0 && (
-            <button
-              onClick={() => setCompareList([])}
-              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-rose-400"
-            >
-              Clear All
-            </button>
-          )}
-        </div>
-
-        {/* Selected Chips */}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {compareList.map((id) => {
-            const p = allProducts.find((item) => item.product_id === id);
-            return (
-              <span
-                key={id}
-                className="flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-950/40 px-3 py-1 text-xs font-semibold text-violet-200"
-              >
-                {p ? p.name : id} ({id})
-                <button
-                  onClick={() => setCompareList((prev) => prev.filter((item) => item !== id))}
-                  className="text-slate-400 hover:text-rose-400"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            );
-          })}
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center text-sm text-slate-300">
-          Retrieving specification documents and generating grounded AI comparison summary...
-        </div>
-      ) : comparisonRows.length < 2 ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center">
-          <GitCompare className="mx-auto mb-3 h-10 w-10 text-slate-500" />
-          <h3 className="text-base font-bold text-white">Select at least 2 products (up to 4) to compare</h3>
-          <p className="mt-1 text-xs text-slate-400">
-            Use the dropdown above or click any of the 3 preset comparison bundles to inspect the side-by-side matrix.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* AI-Generated Grounded Comparison Summary */}
-          <div className="rounded-2xl border border-violet-500/40 bg-gradient-to-br from-violet-950/25 via-[#0B1120] to-[#0B1120] p-6">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-violet-400" />
-                <h2 className="text-base font-bold text-white">
-                  AI-Generated Grounded Comparison Summary
-                </h2>
+        {/* MODE 1: PASTE EXTERNAL WEBSITE PRODUCT LINKS */}
+        {mode === 'urls' ? (
+          <form onSubmit={handleCompareUrls} className="mt-5 space-y-4 border-t border-slate-800 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <Globe className="h-4 w-4 text-cyan-400" />
+                <span>
+                  Paste <strong>2 to 4 product URLs</strong> from any website (Schema.org JSON-LD, OpenGraph, and HTML spec tables are extracted automatically).
+                </span>
               </div>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
-                100% Grounded in Catalog Specs • {llmProvider}
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                SSRF & Indirect Injection Protected
               </span>
             </div>
-            <FormattedMarkdown content={aiSummary} />
-          </div>
 
-          {/* Side-by-Side Matrix Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#0B1120]">
-            <table className="w-full min-w-[780px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 bg-slate-900/90">
-                  <th className="w-44 p-4 font-bold uppercase tracking-wider text-slate-400">
-                    Dimension
-                  </th>
-                  {comparisonRows.map((row) => (
-                    <th key={row.product_id} className="p-4 align-top">
-                      <div className="mb-2 h-32 w-full overflow-hidden rounded-xl bg-slate-950">
-                        <img src={row.image_url} alt={row.name} className="h-full w-full object-cover" />
-                      </div>
-                      <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
-                        {row.product_id}
-                      </span>
-                      <div className="mt-1 text-sm font-extrabold text-white">{row.name}</div>
-                      <div className="text-[11px] font-semibold text-cyan-400">{row.brand}</div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80">
-                <tr>
-                  <td className="p-4 font-bold text-slate-300">Price & Discount</td>
-                  {comparisonRows.map((row) => (
-                    <td key={row.product_id} className="p-4">
-                      <span className="text-base font-extrabold text-emerald-400">
-                        ₹{row.price.toLocaleString('en-IN')}
-                      </span>
-                      <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        {row.discount}% OFF
-                      </span>
-                    </td>
-                  ))}
-                </tr>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {urlInputs.map((urlVal, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-violet-300">
+                      Product Link #{idx + 1}
+                    </label>
+                    {urlInputs.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveUrlSlot(idx)}
+                        className="text-slate-400 hover:text-rose-400"
+                        title="Remove link"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 focus-within:border-violet-500">
+                    <Link2 className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <input
+                      type="url"
+                      required={idx < 2}
+                      value={urlVal}
+                      onChange={(e) => handleUrlChange(idx, e.target.value)}
+                      placeholder={`https://example.com/product-${idx + 1}...`}
+                      className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
+                    />
+                  </div>
 
-                <tr>
-                  <td className="p-4 font-bold text-slate-300">Customer Rating</td>
-                  {comparisonRows.map((row) => (
-                    <td key={row.product_id} className="p-4">
-                      <div className="flex items-center gap-1 font-bold text-amber-400">
-                        <Star className="h-3.5 w-3.5 fill-amber-400" />
-                        {row.rating} / 5.0
-                        <span className="text-slate-400 font-normal">
-                          ({row.review_count.toLocaleString()} reviews)
-                        </span>
-                      </div>
-                    </td>
-                  ))}
-                </tr>
+                  {showSnippets && (
+                    <textarea
+                      rows={3}
+                      value={snippets[idx] || ''}
+                      onChange={(e) => handleSnippetChange(idx, e.target.value)}
+                      placeholder="Optional fallback if site blocks bots (403/CAPTCHA): paste product title, price, and key: value specs..."
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-[11px] text-slate-200 placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
 
-                <tr>
-                  <td className="p-4 font-bold text-slate-300">Value for Money Score</td>
-                  {comparisonRows.map((row) => (
-                    <td key={row.product_id} className="p-4">
-                      <div className="flex items-center gap-2">
-                        <Award className="h-4 w-4 text-cyan-400" />
-                        <span className="text-sm font-extrabold text-cyan-300">
-                          {row.value_for_money_score} / 100
-                        </span>
-                      </div>
-                    </td>
-                  ))}
-                </tr>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {urlInputs.length < 4 && (
+                  <button
+                    type="button"
+                    onClick={handleAddUrlSlot}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-violet-500 hover:text-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Another Link ({urlInputs.length}/4)
+                  </button>
+                )}
 
-                {/* Dynamic Specification Rows */}
-                {specKeys.map((specKey) => (
-                  <tr key={specKey}>
-                    <td className="p-4 font-semibold text-slate-400">
-                      {formatSpecLabel(specKey)}
-                    </td>
-                    {comparisonRows.map((row) => (
-                      <td key={row.product_id} className="p-4 font-medium text-slate-200">
-                        {row.specifications?.[specKey] || '—'}
-                      </td>
-                    ))}
-                  </tr>
+                <button
+                  type="button"
+                  onClick={() => setShowSnippets((prev) => !prev)}
+                  className="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-slate-200"
+                >
+                  {showSnippets ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  {showSnippets ? 'Hide Bot-Block Fallback Notes' : 'Optional: Paste Specs if Site Blocks Bots'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={focusCriteria}
+                  onChange={(e) => setFocusCriteria(e.target.value)}
+                  placeholder="Focus criteria (e.g., camera, battery, price)"
+                  className="w-64 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={extLoading}
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 disabled:opacity-50"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {extLoading ? 'Fetching & Comparing Links...' : 'Fetch & Compare Products'}
+                </button>
+              </div>
+            </div>
+
+            {extError && (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-300">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {extError}
+              </div>
+            )}
+          </form>
+        ) : (
+          /* MODE 2: COMPARE FROM INTERNAL CATALOG */
+          <div className="mt-5 border-t border-slate-800 pt-4">
+            <div className="mb-3 flex flex-wrap gap-2">
+              <button
+                onClick={() => loadPresetComparison(['PROD-LAP-001', 'PROD-LAP-002', 'PROD-LAP-007'])}
+                className="rounded-xl border border-violet-500/40 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-300 hover:bg-violet-500/20"
+              >
+                Preset: ML Laptops (3)
+              </button>
+              <button
+                onClick={() => loadPresetComparison(['PROD-PHN-001', 'PROD-PHN-002', 'PROD-PHN-006', 'PROD-PHN-003'])}
+                className="rounded-xl border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-xs font-bold text-blue-300 hover:bg-blue-500/20"
+              >
+                Preset: Flagship Phones (4)
+              </button>
+              <button
+                onClick={() => loadPresetComparison(['PROD-AUD-001', 'PROD-AUD-002', 'PROD-AUD-003'])}
+                className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                Preset: Premium ANC Headphones (3)
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={selectedAddId}
+                onChange={(e) => setSelectedAddId(e.target.value)}
+                className="flex-1 min-w-[260px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-violet-500 focus:outline-none"
+              >
+                <option value="">
+                  Select a product from catalog to add to comparison ({compareList.length}/4)...
+                </option>
+                {allProducts.map((p) => (
+                  <option
+                    key={p.product_id}
+                    value={p.product_id}
+                    disabled={compareList.includes(p.product_id)}
+                  >
+                    [{p.category}] {p.name} ({p.product_id}) — ₹{p.price.toLocaleString('en-IN')}
+                  </option>
                 ))}
+              </select>
+              <button
+                onClick={handleAddProduct}
+                disabled={!selectedAddId || compareList.length >= 4}
+                className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500 disabled:opacity-40"
+              >
+                <Plus className="h-4 w-4" />
+                Add to Matrix
+              </button>
 
-                {/* Pros */}
-                <tr>
-                  <td className="p-4 font-bold text-emerald-400">Advantages (Pros)</td>
-                  {comparisonRows.map((row) => (
-                    <td key={row.product_id} className="p-4 align-top">
-                      <ul className="space-y-1.5">
-                        {row.pros.map((pro, i) => (
-                          <li key={i} className="flex items-start gap-1.5 text-slate-200">
-                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                            <span>{pro}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
-                </tr>
+              {compareList.length > 0 && (
+                <button
+                  onClick={() => setCompareList([])}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-rose-400"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
 
-                {/* Cons */}
-                <tr>
-                  <td className="p-4 font-bold text-amber-400">Trade-offs (Cons)</td>
-                  {comparisonRows.map((row) => (
-                    <td key={row.product_id} className="p-4 align-top">
-                      <ul className="space-y-1.5">
-                        {row.cons.map((con, i) => (
-                          <li key={i} className="flex items-start gap-1.5 text-slate-400">
-                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                            <span>{con}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {compareList.map((id) => {
+                const p = allProducts.find((item) => item.product_id === id);
+                return (
+                  <span
+                    key={id}
+                    className="flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-950/40 px-3 py-1 text-xs font-semibold text-violet-200"
+                  >
+                    {p ? p.name : id} ({id})
+                    <button
+                      onClick={() => setCompareList((prev) => prev.filter((item) => item !== id))}
+                      className="text-slate-400 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
           </div>
+        )}
+      </div>
+
+      {/* RESULTS AREA: EXTERNAL URL COMPARISON */}
+      {mode === 'urls' && (
+        <>
+          {extLoading ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center text-sm text-slate-300">
+              Validating URLs against SSRF guardrails, fetching product pages, extracting specifications, and synthesizing grounded conclusion...
+            </div>
+          ) : !extResult ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center">
+              <Link2 className="mx-auto mb-3 h-10 w-10 text-violet-400" />
+              <h3 className="text-base font-bold text-white">
+                Paste any 2 to 4 product links above to compare everything
+              </h3>
+              <p className="mx-auto mt-1 max-w-lg text-xs text-slate-400">
+                ShopMind AI extracts prices, ratings, descriptions, and specification tables from external websites, aligns every attribute side-by-side, and generates a grounded final buying conclusion.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Final Verdict & Conclusion Banner */}
+              <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/30 via-[#0B1120] to-[#0B1120] p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5 text-emerald-400" />
+                    <h2 className="text-lg font-extrabold text-white">
+                      {extResult.conclusion.verdict_headline}
+                    </h2>
+                  </div>
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    Grounded Web Comparison • {extResult.llm_provider}
+                  </span>
+                </div>
+
+                <div className="mb-4 text-sm leading-relaxed text-slate-200">
+                  <FormattedMarkdown content={extResult.conclusion.conclusion_text} />
+                </div>
+
+                {extResult.conclusion.key_differences.length > 0 && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {extResult.conclusion.key_differences.map((kd, i) => (
+                      <div
+                        key={i}
+                        className="rounded-xl border border-slate-800 bg-slate-900/75 p-3 text-xs"
+                      >
+                        <div className="font-bold text-cyan-300">{kd.dimension}</div>
+                        <div className="mt-1 text-slate-300">{kd.summary}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {extResult.conclusion.caveats.length > 0 && (
+                  <div className="mt-4 space-y-1 rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-300">
+                    {extResult.conclusion.caveats.map((cav, i) => (
+                      <div key={i} className="flex items-center gap-1.5">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>{cav}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* AI Grounded Narrative Summary */}
+              <div className="rounded-2xl border border-violet-500/40 bg-gradient-to-br from-violet-950/25 via-[#0B1120] to-[#0B1120] p-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-violet-400" />
+                  <h2 className="text-base font-bold text-white">
+                    Detailed Comparison Analysis
+                  </h2>
+                </div>
+                <FormattedMarkdown content={extResult.ai_summary} />
+              </div>
+
+              {/* External Products Side-by-Side Matrix */}
+              <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#0B1120]">
+                <table className="w-full min-w-[780px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-slate-900/90">
+                      <th className="w-44 p-4 font-bold uppercase tracking-wider text-slate-400">
+                        Dimension
+                      </th>
+                      {extResult.comparison_table.map((row) => (
+                        <th key={row.product_id} className="p-4 align-top">
+                          <div className="mb-2 flex h-32 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-950">
+                            {row.image_url ? (
+                              <img
+                                src={row.image_url}
+                                alt={row.name}
+                                className="h-full w-full object-contain"
+                              />
+                            ) : (
+                              <Globe className="h-10 w-10 text-slate-700" />
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
+                              {row.source_domain}
+                            </span>
+                            <a
+                              href={row.source_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] text-cyan-400 hover:underline"
+                            >
+                              Open Link <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                          <div className="mt-1 text-sm font-extrabold text-white">{row.name}</div>
+                          <div className="text-[11px] font-semibold text-cyan-400">{row.brand}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80">
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Price</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          {row.price !== null ? (
+                            <span className="text-base font-extrabold text-emerald-400">
+                              {row.currency_symbol}
+                              {row.price.toLocaleString('en-IN')}
+                            </span>
+                          ) : (
+                            <span className="text-slate-500">Not exposed on page</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Rating</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          {row.rating !== null ? (
+                            <div className="flex items-center gap-1 font-bold text-amber-400">
+                              <Star className="h-3.5 w-3.5 fill-amber-400" />
+                              {row.rating} / 5.0
+                              {row.review_count > 0 && (
+                                <span className="font-normal text-slate-400">
+                                  ({row.review_count.toLocaleString()} reviews)
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-500">Not listed</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Value Score</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          <div className="flex items-center gap-2">
+                            <Award className="h-4 w-4 text-cyan-400" />
+                            <span className="text-sm font-extrabold text-cyan-300">
+                              {row.value_for_money_score} / 100
+                            </span>
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Extraction Status</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4 text-[11px] text-slate-300">
+                          <span
+                            className={`rounded px-2 py-0.5 font-bold ${
+                              row.fetch_status === 'FETCHED_LIVE'
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : row.fetch_status === 'SNIPPET_FALLBACK'
+                                ? 'bg-blue-500/15 text-blue-300'
+                                : 'bg-amber-500/15 text-amber-300'
+                            }`}
+                          >
+                            {row.fetch_status}
+                          </span>
+                          <div className="mt-1 text-slate-400">{row.extraction_method}</div>
+                        </td>
+                      ))}
+                    </tr>
+
+                    {extResult.spec_keys.map((specKey) => (
+                      <tr key={specKey}>
+                        <td className="p-4 font-semibold text-slate-400">
+                          {formatSpecLabel(specKey)}
+                        </td>
+                        {extResult.comparison_table.map((row) => (
+                          <td key={row.product_id} className="p-4 font-medium text-slate-200">
+                            {row.specifications?.[specKey] || '—'}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+
+                    <tr>
+                      <td className="p-4 font-bold text-emerald-400">Advantages (Pros)</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4 align-top">
+                          <ul className="space-y-1.5">
+                            {row.pros.map((pro, i) => (
+                              <li key={i} className="flex items-start gap-1.5 text-slate-200">
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                <span>{pro}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-amber-400">Trade-offs (Cons)</td>
+                      {extResult.comparison_table.map((row) => (
+                        <td key={row.product_id} className="p-4 align-top">
+                          <ul className="space-y-1.5">
+                            {row.cons.map((con, i) => (
+                              <li key={i} className="flex items-start gap-1.5 text-slate-400">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                                <span>{con}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* RESULTS AREA: INTERNAL CATALOG COMPARISON */}
+      {mode === 'catalog' && (
+        <>
+          {loading ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center text-sm text-slate-300">
+              Retrieving specification documents and generating grounded AI comparison summary...
+            </div>
+          ) : comparisonRows.length < 2 ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-12 text-center">
+              <GitCompare className="mx-auto mb-3 h-10 w-10 text-slate-500" />
+              <h3 className="text-base font-bold text-white">
+                Select at least 2 products (up to 4) to compare
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                Use the dropdown above or click any of the 3 preset comparison bundles to inspect the side-by-side matrix.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* AI-Generated Grounded Comparison Summary */}
+              <div className="rounded-2xl border border-violet-500/40 bg-gradient-to-br from-violet-950/25 via-[#0B1120] to-[#0B1120] p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-violet-400" />
+                    <h2 className="text-base font-bold text-white">
+                      AI-Generated Grounded Comparison Summary
+                    </h2>
+                  </div>
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    100% Grounded in Catalog Specs • {llmProvider}
+                  </span>
+                </div>
+                <FormattedMarkdown content={aiSummary} />
+              </div>
+
+              {/* Side-by-Side Matrix Table */}
+              <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#0B1120]">
+                <table className="w-full min-w-[780px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-slate-900/90">
+                      <th className="w-44 p-4 font-bold uppercase tracking-wider text-slate-400">
+                        Dimension
+                      </th>
+                      {comparisonRows.map((row) => (
+                        <th key={row.product_id} className="p-4 align-top">
+                          <div className="mb-2 h-32 w-full overflow-hidden rounded-xl bg-slate-950">
+                            <img src={row.image_url} alt={row.name} className="h-full w-full object-cover" />
+                          </div>
+                          <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
+                            {row.product_id}
+                          </span>
+                          <div className="mt-1 text-sm font-extrabold text-white">{row.name}</div>
+                          <div className="text-[11px] font-semibold text-cyan-400">{row.brand}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/80">
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Price & Discount</td>
+                      {comparisonRows.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          <span className="text-base font-extrabold text-emerald-400">
+                            ₹{row.price.toLocaleString('en-IN')}
+                          </span>
+                          <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                            {row.discount}% OFF
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Customer Rating</td>
+                      {comparisonRows.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          <div className="flex items-center gap-1 font-bold text-amber-400">
+                            <Star className="h-3.5 w-3.5 fill-amber-400" />
+                            {row.rating} / 5.0
+                            <span className="font-normal text-slate-400">
+                              ({row.review_count.toLocaleString()} reviews)
+                            </span>
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-slate-300">Value for Money Score</td>
+                      {comparisonRows.map((row) => (
+                        <td key={row.product_id} className="p-4">
+                          <div className="flex items-center gap-2">
+                            <Award className="h-4 w-4 text-cyan-400" />
+                            <span className="text-sm font-extrabold text-cyan-300">
+                              {row.value_for_money_score} / 100
+                            </span>
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+
+                    {specKeys.map((specKey) => (
+                      <tr key={specKey}>
+                        <td className="p-4 font-semibold text-slate-400">
+                          {formatSpecLabel(specKey)}
+                        </td>
+                        {comparisonRows.map((row) => (
+                          <td key={row.product_id} className="p-4 font-medium text-slate-200">
+                            {row.specifications?.[specKey] || '—'}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+
+                    <tr>
+                      <td className="p-4 font-bold text-emerald-400">Advantages (Pros)</td>
+                      {comparisonRows.map((row) => (
+                        <td key={row.product_id} className="p-4 align-top">
+                          <ul className="space-y-1.5">
+                            {row.pros.map((pro, i) => (
+                              <li key={i} className="flex items-start gap-1.5 text-slate-200">
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                                <span>{pro}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr>
+                      <td className="p-4 font-bold text-amber-400">Trade-offs (Cons)</td>
+                      {comparisonRows.map((row) => (
+                        <td key={row.product_id} className="p-4 align-top">
+                          <ul className="space-y-1.5">
+                            {row.cons.map((con, i) => (
+                              <li key={i} className="flex items-start gap-1.5 text-slate-400">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                                <span>{con}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
