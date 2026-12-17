@@ -27,9 +27,11 @@ from app.models.models import (
     Message,
     Product,
     ProductCategory,
+    SavedComparison,
     SecurityEvent,
     User,
     UserPreference,
+    WishlistItem,
 )
 from app.rag.ingestion import ingest_product_records, validate_and_parse_upload
 from app.rag.pipeline import rag_engine
@@ -44,13 +46,17 @@ from app.schemas.schemas import (
     ProductRecommendRequest,
     ProductResponse,
     RAGSearchRequest,
+    SavedComparisonCreateRequest,
     UserLoginRequest,
     UserRegisterRequest,
     UserResponse,
+    WishlistAddRequest,
+    WishlistTargetPriceRequest,
 )
 from app.security.guardrails import AISecurityGuard
 from app.security.scanner import SecurityScanner
 from app.services.data_science import DataScienceEngine
+from app.services.price_alerts import check_price_drop_alerts
 from app.services.url_extractor import compare_external_products
 
 api_router = APIRouter(prefix="/api", dependencies=[Depends(enforce_rate_limit)])
@@ -1001,3 +1007,225 @@ def get_data_science_insights(db: Session = Depends(get_db)):
         "ablation_study": ablation_study,
         "bootstrap_ci": bootstrap_ci,
     }
+
+
+# =====================================================================
+# 9. WISHLIST & SAVED COMPARISONS ENDPOINTS (/api/wishlist*, /api/comparisons/saved*)
+# =====================================================================
+def _serialize_wishlist_item(item: WishlistItem) -> Dict[str, Any]:
+    p = item.product
+    return {
+        "id": item.id,
+        "product_id": item.product_id,
+        "notes": item.notes,
+        "target_price": item.target_price,
+        "alert_triggered": bool(item.alert_triggered),
+        "triggered_price": item.triggered_price,
+        "alert_triggered_at": item.alert_triggered_at.isoformat() if item.alert_triggered_at else None,
+        "last_checked_at": item.last_checked_at.isoformat() if item.last_checked_at else None,
+        "created_at": item.created_at.isoformat() if item.created_at else None,
+        "product": ProductResponse.model_validate(p).model_dump() if p else None,
+    }
+
+
+@api_router.get("/wishlist", tags=["Wishlist & Saved Comparisons"])
+def list_wishlist_items(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    items = (
+        db.query(WishlistItem)
+        .filter(WishlistItem.user_id == current_user.id)
+        .order_by(WishlistItem.created_at.desc())
+        .all()
+    )
+    return {
+        "items": [_serialize_wishlist_item(item) for item in items],
+        "count": len(items),
+    }
+
+
+@api_router.post("/wishlist", tags=["Wishlist & Saved Comparisons"])
+def add_wishlist_item(
+    payload: WishlistAddRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    product = db.query(Product).filter(Product.product_id == payload.product_id).first()
+    if not product:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Product '{payload.product_id}' not found.")
+
+    item = (
+        db.query(WishlistItem)
+        .filter(WishlistItem.user_id == current_user.id, WishlistItem.product_id == payload.product_id)
+        .first()
+    )
+    if not item:
+        item = WishlistItem(
+            user_id=current_user.id,
+            product_id=payload.product_id,
+            notes=payload.notes,
+            target_price=payload.target_price,
+        )
+        db.add(item)
+    else:
+        if payload.notes is not None:
+            item.notes = payload.notes
+        if payload.target_price is not None:
+            item.target_price = payload.target_price
+            item.alert_triggered = float(product.price) <= float(payload.target_price)
+            if item.alert_triggered:
+                item.triggered_price = float(product.price)
+
+    if item.target_price is not None and float(product.price) <= float(item.target_price):
+        item.alert_triggered = True
+        item.triggered_price = float(product.price)
+    db.commit()
+    db.refresh(item)
+    return _serialize_wishlist_item(item)
+
+
+@api_router.delete("/wishlist/{product_id}", tags=["Wishlist & Saved Comparisons"])
+def remove_wishlist_item(
+    product_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    item = (
+        db.query(WishlistItem)
+        .filter(WishlistItem.user_id == current_user.id, WishlistItem.product_id == product_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wishlist item not found.")
+    db.delete(item)
+    db.commit()
+    return {"status": "removed", "product_id": product_id}
+
+
+@api_router.patch("/wishlist/{product_id}/target-price", tags=["Wishlist & Saved Comparisons"])
+def set_wishlist_target_price(
+    product_id: str,
+    payload: WishlistTargetPriceRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    item = (
+        db.query(WishlistItem)
+        .filter(WishlistItem.user_id == current_user.id, WishlistItem.product_id == product_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Wishlist item not found.")
+
+    item.target_price = payload.target_price
+    if payload.target_price is None:
+        item.alert_triggered = False
+        item.triggered_price = None
+        item.alert_triggered_at = None
+        db.commit()
+    else:
+        db.commit()
+        check_price_drop_alerts(db, user_id=current_user.id)
+    db.refresh(item)
+    return _serialize_wishlist_item(item)
+
+
+@api_router.get("/wishlist/alerts", tags=["Wishlist & Saved Comparisons"])
+def get_wishlist_price_alerts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return check_price_drop_alerts(db, user_id=current_user.id)
+
+
+@api_router.post("/wishlist/alerts/check", tags=["Wishlist & Saved Comparisons"])
+def run_wishlist_price_alert_check(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return check_price_drop_alerts(db, user_id=current_user.id)
+
+
+@api_router.get("/comparisons/saved", tags=["Wishlist & Saved Comparisons"])
+def list_saved_comparisons(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = (
+        db.query(SavedComparison)
+        .filter(SavedComparison.user_id == current_user.id)
+        .order_by(SavedComparison.created_at.desc())
+        .all()
+    )
+    return {
+        "comparisons": [
+            {
+                "comparison_uid": r.comparison_uid,
+                "title": r.title,
+                "product_ids": r.product_ids,
+                "notes": r.notes,
+                "comparison_snapshot": r.comparison_snapshot,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+        "count": len(rows),
+    }
+
+
+@api_router.post("/comparisons/saved", tags=["Wishlist & Saved Comparisons"])
+def create_saved_comparison(
+    payload: SavedComparisonCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    unique_ids = list(dict.fromkeys(payload.product_ids))[:4]
+    if len(unique_ids) < 2:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least 2 distinct product_ids are required.")
+
+    cmp_data = ShoppingTools.compare_products(db, unique_ids)
+    if len(cmp_data["products"]) < 2:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fewer than 2 valid catalog products found.")
+
+    rec = SavedComparison(
+        comparison_uid=f"CMP-{uuid.uuid4().hex[:8].upper()}",
+        user_id=current_user.id,
+        title=payload.title.strip(),
+        product_ids=[p["product_id"] for p in cmp_data["products"]],
+        notes=payload.notes,
+        comparison_snapshot={
+            "comparison_table": cmp_data["comparison_table"],
+            "spec_keys": cmp_data["spec_keys"],
+        },
+    )
+    db.add(rec)
+    db.commit()
+    db.refresh(rec)
+    return {
+        "comparison_uid": rec.comparison_uid,
+        "title": rec.title,
+        "product_ids": rec.product_ids,
+        "notes": rec.notes,
+        "comparison_snapshot": rec.comparison_snapshot,
+        "created_at": rec.created_at.isoformat() if rec.created_at else None,
+    }
+
+
+@api_router.delete("/comparisons/saved/{comparison_uid}", tags=["Wishlist & Saved Comparisons"])
+def delete_saved_comparison(
+    comparison_uid: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rec = (
+        db.query(SavedComparison)
+        .filter(SavedComparison.comparison_uid == comparison_uid, SavedComparison.user_id == current_user.id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved comparison not found.")
+    db.delete(rec)
+    db.commit()
+    return {"status": "deleted", "comparison_uid": comparison_uid}
+
