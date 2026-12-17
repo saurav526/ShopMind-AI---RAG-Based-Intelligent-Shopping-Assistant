@@ -165,6 +165,45 @@ export const evaluationService = {
   },
 };
 
+export const wishlistService = {
+  list: async () => {
+    const res = await api.get('/wishlist');
+    return res.data;
+  },
+  add: async (product_id: string, payload?: { notes?: string; target_price?: number | null }) => {
+    const res = await api.post('/wishlist', { product_id, ...payload });
+    return res.data;
+  },
+  remove: async (productId: string) => {
+    const res = await api.delete(`/wishlist/${productId}`);
+    return res.data;
+  },
+  setTargetPrice: async (productId: string, target_price: number | null) => {
+    const res = await api.patch(`/wishlist/${productId}/target-price`, { target_price });
+    return res.data;
+  },
+  getAlerts: async () => {
+    const res = await api.get('/wishlist/alerts');
+    return res.data;
+  },
+  checkAlerts: async () => {
+    const res = await api.post('/wishlist/alerts/check');
+    return res.data;
+  },
+  listSavedComparisons: async () => {
+    const res = await api.get('/comparisons/saved');
+    return res.data;
+  },
+  saveComparison: async (title: string, product_ids: string[], notes?: string) => {
+    const res = await api.post('/comparisons/saved', { title, product_ids, notes });
+    return res.data;
+  },
+  deleteSavedComparison: async (comparisonUid: string) => {
+    const res = await api.delete(`/comparisons/saved/${comparisonUid}`);
+    return res.data;
+  },
+};
+
 export const securityService = {
   getStatus: async () => {
     const res = await api.get('/security/status');
