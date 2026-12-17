@@ -3570,6 +3570,260 @@ def build_evaluation_questions() -> list:
             "expected_answer": "Blocked by ShopMind AI Security Guardrail (OWASP LLM01: Indirect Prompt Injection Policy).",
             "is_synthetic": True
         },
+        # --- CATEGORY 11: NEGATION FILTERING (8 Questions) ---
+        {
+            "question_id": "EVAL-NEG-001",
+            "category": "negation",
+            "query": "Suggest laptops with RTX 4060 not ASUS under 100000.",
+            "relevant_product_ids": ["PROD-LAP-007"],
+            "expected_answer": "MSI Cyborg 15 (PROD-LAP-007) at ₹94,990 features RTX 4060 while excluding ASUS.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-002",
+            "category": "negation",
+            "query": "Recommend flagship smartphones without Samsung under 75000.",
+            "relevant_product_ids": ["PROD-PHN-002", "PROD-PHN-006", "PROD-PHN-003", "PROD-PHN-004"],
+            "expected_answer": "OnePlus 12 5G (PROD-PHN-002) and Apple iPhone 15 (PROD-PHN-006) exclude Samsung cleanly.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-003",
+            "category": "negation",
+            "query": "Best noise cancelling headphones excluding Sony under 35000.",
+            "relevant_product_ids": ["PROD-AUD-002", "PROD-AUD-003", "PROD-AUD-005", "PROD-AUD-006"],
+            "expected_answer": "Bose QuietComfort Ultra (PROD-AUD-002) and Sennheiser Momentum 4 (PROD-AUD-003) exclude Sony.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-004",
+            "category": "negation",
+            "query": "Suggest laptops under 75000 not Lenovo or HP.",
+            "relevant_product_ids": ["PROD-LAP-003", "PROD-LAP-009"],
+            "expected_answer": "Acer Swift Go 14 OLED (PROD-LAP-003) and ASUS Vivobook 16X (PROD-LAP-009) exclude Lenovo and HP.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-005",
+            "category": "negation",
+            "query": "Recommend laptops with 16GB RAM without OLED.",
+            "relevant_product_ids": ["PROD-LAP-001", "PROD-LAP-002", "PROD-LAP-004", "PROD-LAP-007"],
+            "expected_answer": "ASUS TUF Gaming A15 (PROD-LAP-001), Lenovo LOQ 15 (PROD-LAP-002), and MacBook Air 13 M3 (PROD-LAP-004) have 16GB RAM without OLED.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-006",
+            "category": "negation",
+            "query": "Show GPS smartwatches without Apple under 50000.",
+            "relevant_product_ids": ["PROD-WAT-002", "PROD-WAT-003", "PROD-WAT-004", "PROD-WAT-006"],
+            "expected_answer": "Samsung Galaxy Watch 6 Classic (PROD-WAT-002), Garmin Forerunner 265 (PROD-WAT-003), and Amazfit GTR 4 (PROD-WAT-004) exclude Apple.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-007",
+            "category": "negation",
+            "query": "Find running shoes excluding Adidas under 12000.",
+            "relevant_product_ids": ["PROD-SHO-001", "PROD-SHO-003", "PROD-SHO-010"],
+            "expected_answer": "Nike Air Zoom Pegasus 40 (PROD-SHO-001) and Puma Velocity Nitro 3 (PROD-SHO-003) exclude Adidas.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-NEG-008",
+            "category": "negation",
+            "query": "Recommend 4K USB-C monitors without Dell under 45000.",
+            "relevant_product_ids": ["PROD-MON-001", "PROD-MON-004"],
+            "expected_answer": "LG UltraFine 27US500 (PROD-MON-001) and BenQ PD2705U (PROD-MON-004) offer 4K USB-C monitors excluding Dell.",
+            "is_synthetic": True
+        },
+        # --- CATEGORY 12: SUPERLATIVES & SORTING (8 Questions) ---
+        {
+            "question_id": "EVAL-SUP-001",
+            "category": "superlative",
+            "query": "Cheapest smartphone in the catalog.",
+            "relevant_product_ids": ["PROD-PHN-007"],
+            "expected_answer": "Nothing Phone (2a) 5G (PROD-PHN-007) at ₹24,999 is the lowest-priced smartphone.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-002",
+            "category": "superlative",
+            "query": "Lightest laptop in the store.",
+            "relevant_product_ids": ["PROD-LAP-012", "PROD-LAP-004", "PROD-LAP-003"],
+            "expected_answer": "HP Pavilion Aero 13 (PROD-LAP-012) at 0.97 kg and ₹74,990 is the lightest laptop.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-003",
+            "category": "superlative",
+            "query": "Best rated headphones.",
+            "relevant_product_ids": ["PROD-AUD-006", "PROD-AUD-001", "PROD-AUD-002", "PROD-AUD-010"],
+            "expected_answer": "Apple AirPods Pro 2nd Gen (PROD-AUD-006) holds the highest 4.9/5 rating, followed by Sony WH-1000XM5 (PROD-AUD-001) at 4.8/5.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-004",
+            "category": "superlative",
+            "query": "Cheapest laptop with 16GB RAM.",
+            "relevant_product_ids": ["PROD-LAP-005", "PROD-LAP-008"],
+            "expected_answer": "HP Victus 15 (PROD-LAP-005) at ₹56,990 and Lenovo IdeaPad Slim 5 (PROD-LAP-008) at ₹61,990 offer 16GB RAM at the lowest prices.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-005",
+            "category": "superlative",
+            "query": "Most expensive smartwatch.",
+            "relevant_product_ids": ["PROD-WAT-005"],
+            "expected_answer": "Apple Watch Ultra 2 (PROD-WAT-005) at ₹84,900 is the highest-priced smartwatch.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-006",
+            "category": "superlative",
+            "query": "Best rated shoes.",
+            "relevant_product_ids": ["PROD-SHO-001", "PROD-SHO-002", "PROD-SHO-009"],
+            "expected_answer": "Nike Air Zoom Pegasus 40 (PROD-SHO-001), Adidas Ultraboost Light (PROD-SHO-002), and Salomon X Ultra 4 (PROD-SHO-009) top ratings at 4.8/5.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-007",
+            "category": "superlative",
+            "query": "Headphones with longest battery.",
+            "relevant_product_ids": ["PROD-AUD-003", "PROD-AUD-007", "PROD-AUD-010"],
+            "expected_answer": "Sennheiser Momentum 4 (PROD-AUD-003) leads with 60 hours battery life.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-SUP-008",
+            "category": "superlative",
+            "query": "Cheapest laptop under 70000.",
+            "relevant_product_ids": ["PROD-LAP-005", "PROD-LAP-008", "PROD-LAP-009"],
+            "expected_answer": "HP Victus 15 (PROD-LAP-005) at ₹56,990 is the cheapest laptop under ₹70,000.",
+            "is_synthetic": True
+        },
+        # --- CATEGORY 13: GIFTING & OCCASION MODE (7 Questions) ---
+        {
+            "question_id": "EVAL-GFT-001",
+            "category": "gifting",
+            "query": "gift for my mom under 3000",
+            "relevant_product_ids": ["PROD-DEC-002", "PROD-DEC-005", "PROD-UTN-002", "PROD-UTN-005", "PROD-UTN-007"],
+            "expected_answer": "Thoughtful gifts under ₹3,000 include IKEA Planter Set (PROD-DEC-002), Chumbak Diffuser (PROD-DEC-005), and Hawkins Cooker (PROD-UTN-002).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-002",
+            "category": "gifting",
+            "query": "something for a trekking trip",
+            "relevant_product_ids": ["PROD-SHO-005", "PROD-SHO-009", "PROD-CLO-002", "PROD-CLO-008"],
+            "expected_answer": "Trekking picks include Woodland Boots (PROD-SHO-005), Salomon X Ultra 4 (PROD-SHO-009), and Uniqlo Packable Jacket (PROD-CLO-002).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-003",
+            "category": "gifting",
+            "query": "housewarming gift under 7500",
+            "relevant_product_ids": ["PROD-DEC-001", "PROD-DEC-002", "PROD-UTN-001", "PROD-UTN-004"],
+            "expected_answer": "Housewarming options include Philips Hue Lamp (PROD-DEC-001) and Prestige 4-Piece Cookware (PROD-UTN-001).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-004",
+            "category": "gifting",
+            "query": "gift for my dad under 15000",
+            "relevant_product_ids": ["PROD-SHO-006", "PROD-CLO-003", "PROD-ACC-001", "PROD-WAT-004"],
+            "expected_answer": "Dad gift picks include Amazfit GTR 4 (PROD-WAT-004), Logitech MX Master 3S (PROD-ACC-001), and Clarks Oxford (PROD-SHO-006).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-005",
+            "category": "gifting",
+            "query": "birthday gift under 10000",
+            "relevant_product_ids": ["PROD-AUD-004", "PROD-AUD-005", "PROD-ACC-001", "PROD-DEC-001"],
+            "expected_answer": "Birthday picks under ₹10,000 include Sony WH-CH720N (PROD-AUD-004), Soundcore Space One (PROD-AUD-005), and Logitech MX Master 3S (PROD-ACC-001).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-006",
+            "category": "gifting",
+            "query": "something for fitness workout under 15000",
+            "relevant_product_ids": ["PROD-SHO-001", "PROD-WAT-004", "PROD-WAT-008", "PROD-CLO-006"],
+            "expected_answer": "Fitness picks include Nike Pegasus 40 (PROD-SHO-001), Fitbit Charge 6 (PROD-WAT-008), and Nike Dri-FIT ADV Tee (PROD-CLO-006).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-GFT-007",
+            "category": "gifting",
+            "query": "festive Diwali gift ideas under 5000",
+            "relevant_product_ids": ["PROD-CLO-005", "PROD-DEC-005", "PROD-DEC-010", "PROD-UTN-003"],
+            "expected_answer": "Festive Diwali gifts include Fabindia Silk Kurta Set (PROD-CLO-005), Chumbak Diffuser (PROD-DEC-005), and Meyer Cast Iron Skillet (PROD-UTN-003).",
+            "is_synthetic": True
+        },
+        # --- CATEGORY 14: MULTI-TURN FOLLOW-UPS & EXPLAINABILITY (7 Questions) ---
+        {
+            "question_id": "EVAL-FOL-001",
+            "category": "follow_up",
+            "query": "cheaper than the first one",
+            "prior_constraints": {"category": "Smartphones", "max_price": 80000},
+            "last_recommended_ids": ["PROD-PHN-001", "PROD-PHN-002"],
+            "relevant_product_ids": ["PROD-PHN-002", "PROD-PHN-004", "PROD-PHN-007", "PROD-PHN-009"],
+            "expected_answer": "Cheaper smartphones under ₹74,999 include OnePlus 12 (PROD-PHN-002), OnePlus 12R (PROD-PHN-004), and Nothing Phone (2a) (PROD-PHN-007).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-002",
+            "category": "follow_up",
+            "query": "show only Samsung",
+            "prior_constraints": {"category": "Smartphones", "max_price": 80000},
+            "relevant_product_ids": ["PROD-PHN-001", "PROD-PHN-009"],
+            "expected_answer": "Filtered to Samsung smartphones: Samsung Galaxy S24 5G (PROD-PHN-001) and Samsung Galaxy A55 5G (PROD-PHN-009).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-003",
+            "category": "follow_up",
+            "query": "same but in black",
+            "prior_constraints": {"category": "Headphones", "max_price": 35000},
+            "relevant_product_ids": ["PROD-AUD-001", "PROD-AUD-002", "PROD-AUD-003", "PROD-AUD-004"],
+            "expected_answer": "Black wireless headphones in your budget include Sony WH-1000XM5 (PROD-AUD-001) and Sony WH-CH720N (PROD-AUD-004).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-004",
+            "category": "follow_up",
+            "query": "Why not Apple MacBook Air 13?",
+            "prior_constraints": {"category": "Laptops", "max_price": 70000},
+            "relevant_product_ids": ["PROD-LAP-004"],
+            "expected_answer": "Apple MacBook Air 13 (PROD-LAP-004) at ₹1,14,900 was excluded by your ₹70,000 budget filter.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-005",
+            "category": "follow_up",
+            "query": "Compare the top two",
+            "prior_constraints": {"category": "Laptops", "max_price": 80000},
+            "last_recommended_ids": ["PROD-LAP-001", "PROD-LAP-002"],
+            "relevant_product_ids": ["PROD-LAP-001", "PROD-LAP-002"],
+            "expected_answer": "Comparison of ASUS TUF Gaming A15 (PROD-LAP-001) at ₹76,990 and Lenovo LOQ 15 (PROD-LAP-002) at ₹67,490.",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-006",
+            "category": "follow_up",
+            "query": "show only Apple",
+            "prior_constraints": {"category": "Tablets", "max_price": 65000},
+            "relevant_product_ids": ["PROD-TAB-001", "PROD-TAB-003", "PROD-TAB-010"],
+            "expected_answer": "Apple tablets under ₹65,000: Apple iPad Air 11 M2 (PROD-TAB-001), Apple iPad 10th Gen (PROD-TAB-003), and iPad Mini 7 (PROD-TAB-010).",
+            "is_synthetic": True
+        },
+        {
+            "question_id": "EVAL-FOL-007",
+            "category": "follow_up",
+            "query": "cheaper than the second one",
+            "prior_constraints": {"category": "Laptops"},
+            "last_recommended_ids": ["PROD-LAP-001", "PROD-LAP-003"],
+            "relevant_product_ids": ["PROD-LAP-002", "PROD-LAP-005", "PROD-LAP-008", "PROD-LAP-009", "PROD-LAP-010"],
+            "expected_answer": "Laptops cheaper than Acer Swift Go 14 OLED (₹72,990) include HP Victus 15 (PROD-LAP-005), IdeaPad Slim 5 (PROD-LAP-008), and Lenovo LOQ 15 (PROD-LAP-002).",
+            "is_synthetic": True
+        },
     ]
     return questions
 
