@@ -55,9 +55,39 @@ Implemented in `compute_retrieval_metrics()`, `compute_generation_metrics()`, an
 
 ---
 
-## 3. Baseline vs. Upgraded Benchmark Comparison
+## 3. Baseline & Phase 0 Fresh Benchmark Diagnosis
 
-Two full 106-question evaluation runs were executed and persisted in SQLite (`evaluation_runs` / `evaluation_results`):
+### Phase 0 Current Local Baseline (`EVAL-C7DE57B1`)
+
+A fresh 106-question evaluation run on the 115-product catalog (deterministic grounded synthesis mode) produced the following baseline:
+
+| Metric | Phase 0 Baseline (`EVAL-C7DE57B1`) | Threshold | Status |
+| :--- | :---: | :---: | :---: |
+| **Questions Passed** | `87 / 106` (`82.08%`) | — | **NEEDS FIX** |
+| **Overall RAG Score** | `90.80%` | `>= 80.0%` | **PASS** |
+| **Precision@5** | `89.20%` | `>= 65.0%` | **PASS** |
+| **Recall@5** | `96.53%` | `>= 75.0%` | **PASS** |
+| **MRR** | `93.87%` | `>= 75.0%` | **PASS** |
+| **Hit Rate@5** | `99.06%` | — | **PASS** |
+| **NDCG@5** | `93.81%` | `>= 75.0%` | **PASS** |
+| **Context Precision** | `94.16%` | — | — |
+| **Faithfulness** | `89.81%` | `>= 85.0%` | **PASS** |
+| **Answer Relevancy** | `80.22%` | `>= 80.0%` | **PASS** |
+| **Context Recall** | `87.02%` | — | — |
+| **Response Correctness** | `86.50%` | `>= 80.0%` | **PASS** |
+| **Hallucination Rate** | `10.19%` (`10.2%`) | `<= 10.0%` | **FAIL (BREACHED)** |
+| **Avg Latency** | `746.46 ms` (Retrieval `12.52 ms`, Gen `727.85 ms`) | — | — |
+| **Total Tokens** | `89,628` | — | — |
+
+#### Top Failure Categories (`19 / 106` failed)
+
+1. **`out_of_scope` (`10 / 10` failed — `faithfulness=0.40`, `hallucination_rate=0.60`)**: `EVAL-OOS-001` through `EVAL-OOS-010`. The deterministic refusal response in `ShopMindAgent._build_deterministic_grounded_synthesis()` omits canonical boundary phrases checked by `compute_generation_metrics()` (`"outside the scope"`, `"do not have sufficient"`, etc.), causing all 10 non-shopping queries to score as unverified refusals.
+2. **`insufficient_evidence` (`8 / 10` failed — `faithfulness=0.40`, `hallucination_rate=0.60`)**: `EVAL-INS-001`–`004`, `006`–`008`, `010` failed because the generic insufficient-evidence template used `"never fabricated"` instead of explicit catalog-boundary/insufficiency statements checked by the evaluator (only `EVAL-INS-005` and `EVAL-INS-009` passed via the sub-metric branch).
+3. **`feature_explanation` (`1 / 10` failed — retrieval miss)**: `EVAL-FEA-003` (*"Why is the Dell UltraSharp U2723QE ideal for a single-cable MacBook programming desk?"*) missed `PROD-MON-002` and returned `['PROD-LAP-011', 'PROD-LAP-006']` because `QueryAnalyzer` matched `"macbook"`/`"programming"` to `Laptops` rather than prioritizing `"Dell UltraSharp U2723QE"` in `Monitors`.
+
+### Historical Catalog Comparison (`EVAL-E6E8C61C` vs `EVAL-BBFC01D3`)
+
+Earlier 106-question runs recorded before expanding the catalog to 115 products and updating deterministic templates:
 
 | Metric | Baseline Run (`EVAL-E6E8C61C`) | Upgraded Run (`EVAL-BBFC01D3`) | Delta | Threshold | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -71,10 +101,6 @@ Two full 106-question evaluation runs were executed and persisted in SQLite (`ev
 | **Answer Relevancy** | `93.31%` | **`93.31%`** | `0.00%` | `>= 80.0%` | **PASS** |
 | **Response Correctness** | `98.27%` | **`98.27%`** | `0.00%` | `>= 80.0%` | **PASS** |
 | **Hallucination Rate** | `0.00%` | **`0.00%`** | `0.00%` | `<= 10.0%` | **PASS** |
-
-*What changed between Baseline and Upgraded runs?*
-1. Added core model phrase matching for `insufficient_evidence` queries that reference an existing catalog item while asking for unrecorded sub-metrics (`EVAL-INS-005`: HP Victus 15 Geekbench 6 / PCB layer count; `EVAL-INS-009`: Nothing Phone (2a) SAR value).
-2. Replaced linear rating tie-breaking with **Empirical Bayes Shrinkage** in `HybridRAGEngine.hybrid_retrieve()`.
 
 ---
 
