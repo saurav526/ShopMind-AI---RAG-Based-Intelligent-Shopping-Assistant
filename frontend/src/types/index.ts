@@ -180,3 +180,40 @@ export interface EvaluationRunData {
   question_results?: EvaluationQuestionResult[];
   failed_cases?: EvaluationQuestionResult[];
 }
+
+export interface WishlistItemData {
+  id: number;
+  product_id: string;
+  notes?: string | null;
+  target_price?: number | null;
+  alert_triggered: boolean;
+  triggered_price?: number | null;
+  alert_triggered_at?: string | null;
+  last_checked_at?: string | null;
+  created_at?: string | null;
+  product: Product | null;
+}
+
+export interface SavedComparisonData {
+  comparison_uid: string;
+  title: string;
+  product_ids: string[];
+  notes?: string | null;
+  comparison_snapshot?: {
+    comparison_table?: ComparisonRow[];
+    spec_keys?: string[];
+  } | null;
+  created_at?: string | null;
+}
+
+export interface PriceDropAlertData {
+  wishlist_item_id: number;
+  product_id: string;
+  product_name: string;
+  current_price: number;
+  target_price: number;
+  savings: number;
+  triggered_at: string;
+}
+
+
