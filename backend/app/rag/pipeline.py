@@ -471,6 +471,21 @@ class QueryAnalyzer:
         return excluded_brands, excluded_specs, masked
 
     @classmethod
+    def _extract_sort_intent(cls, q_lower: str) -> Optional[str]:
+        """Detect superlative/sorting intent without misclassifying comparative 'cheaper than' follow-ups."""
+        if re.search(r"\b(?:cheapest|lowest\s+price|most\s+affordable|least\s+expensive|budget[-\s]+friendly)\b", q_lower):
+            return "price_asc"
+        if re.search(r"\b(?:most\s+expensive|priciest|highest\s+price|costliest)\b", q_lower):
+            return "price_desc"
+        if re.search(r"\b(?:best[-\s]+rated|highest[-\s]+rated|top[-\s]+rated|most\s+reviewed|best\s+reviewed)\b", q_lower):
+            return "rating_desc"
+        if re.search(r"\b(?:lightest|lowest\s+weight|most\s+portable|ultra[-\s]?lightweight)\b", q_lower):
+            return "weight_asc"
+        if re.search(r"\b(?:longest\s+battery|best\s+battery|biggest\s+battery|highest\s+battery)\b", q_lower):
+            return "battery_desc"
+        return None
+
+    @classmethod
     def analyze(cls, query: str, prior_constraints: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         q_lower = query.lower()
         constraints: Dict[str, Any] = dict(prior_constraints or {})
@@ -581,6 +596,12 @@ class QueryAnalyzer:
         if spec_keywords:
             constraints["spec_keywords"] = spec_keywords
 
+        sort_by = cls._extract_sort_intent(q_lower)
+        if sort_by:
+            constraints["sort_by"] = sort_by
+        else:
+            constraints.pop("sort_by", None)
+
         # Detect Intent strictly from the current query (never inherit shopping intent from prior_constraints)
         intent = "product_discovery"
         cleaned_tokens = re.findall(r"[a-z]+", q_lower)
@@ -601,6 +622,7 @@ class QueryAnalyzer:
             or rating_match
             or explicit_ids
             or current_spec_keywords
+            or sort_by
         )
         is_pure_greeting = (
             not current_query_has_constraints
@@ -1020,6 +1042,13 @@ class HybridRAGEngine:
             )
 
         candidates.sort(key=lambda x: x["rerank_score"], reverse=True)
+        sort_by = constraints.get("sort_by")
+        if sort_by and candidates and intent != "insufficient_evidence":
+            candidates = self._apply_superlative_sort(
+                candidates=candidates,
+                sort_by=sort_by,
+                spec_keywords=constraints.get("spec_keywords", []),
+            )
 
         # If insufficient_evidence intent and no specific product ID was queried, return empty or matched base product
         if intent == "insufficient_evidence":
@@ -1062,6 +1091,68 @@ class HybridRAGEngine:
             "confidence_score": confidence,
             "retrieval_latency_ms": elapsed_ms,
         }
+
+    @staticmethod
+    def _parse_weight_grams(prod: Dict[str, Any]) -> float:
+        """Parse product weight specification into grams for sorting ('lightest laptop')."""
+        specs = prod.get("specifications") or {}
+        w_raw = str(specs.get("weight", "")).lower()
+        if not w_raw:
+            w_raw = str(prod.get("description", "")).lower()
+        kg_match = re.search(r"(\d+(?:\.\d+)?)\s*kg\b", w_raw)
+        if kg_match:
+            return float(kg_match.group(1)) * 1000.0
+        g_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:g|grams?)\b", w_raw)
+        if g_match:
+            return float(g_match.group(1))
+        return float("inf")
+
+    @staticmethod
+    def _parse_battery_score(prod: Dict[str, Any]) -> float:
+        """Parse battery specification into comparable capacity/duration score."""
+        specs = prod.get("specifications") or {}
+        b_raw = str(specs.get("battery") or specs.get("battery_life") or "").lower()
+        if not b_raw:
+            return -1.0
+        days_m = re.search(r"(\d+(?:\.\d+)?)\s*days?", b_raw)
+        if days_m:
+            return float(days_m.group(1)) * 24.0
+        hr_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|hr)\b", b_raw)
+        if hr_m:
+            return float(hr_m.group(1))
+        wh_m = re.search(r"(\d+(?:\.\d+)?)\s*wh\b", b_raw)
+        if wh_m:
+            return float(wh_m.group(1))
+        mah_m = re.search(r"(\d{3,5})\s*mah\b", b_raw)
+        if mah_m:
+            return float(mah_m.group(1))
+        return -1.0
+
+    @classmethod
+    def _apply_superlative_sort(
+        cls,
+        candidates: List[Dict[str, Any]],
+        sort_by: str,
+        spec_keywords: List[str],
+    ) -> List[Dict[str, Any]]:
+        """Sort retrieved candidates deterministically when query expresses a superlative intent."""
+        def _spec_miss(cand: Dict[str, Any]) -> int:
+            if not spec_keywords:
+                return 0
+            chunk_low = cand["document_chunk"].lower()
+            return 0 if all(kw in chunk_low for kw in spec_keywords) else 1
+
+        sort_keys = {
+            "price_asc": lambda c: (_spec_miss(c), float(c["price"]), -float(c["rerank_score"])),
+            "price_desc": lambda c: (_spec_miss(c), -float(c["price"]), -float(c["rerank_score"])),
+            "rating_desc": lambda c: (_spec_miss(c), -float(c["rating"]), -int(c.get("review_count", 0)), -float(c["rerank_score"])),
+            "weight_asc": lambda c: (_spec_miss(c), math.isinf(cls._parse_weight_grams(c)), cls._parse_weight_grams(c), -float(c["rerank_score"])),
+            "battery_desc": lambda c: (_spec_miss(c), cls._parse_battery_score(c) <= 0, -cls._parse_battery_score(c), -float(c["rerank_score"])),
+        }
+        key_fn = sort_keys.get(sort_by)
+        if not key_fn:
+            return candidates
+        return sorted(candidates, key=key_fn)
 
     def find_similar_products(
         self,

@@ -469,4 +469,29 @@ def test_negation_filtering():
         assert all("oled" not in p["document_chunk"].lower() for p in r3["results"])
 
 
+def test_superlative_sorting():
+    """Verify superlative queries ('cheapest phone', 'best rated headphones', 'lightest laptop') sort deterministically."""
+    from app.rag.pipeline import HybridRAGEngine, rag_engine
+
+    with SessionLocal() as db:
+        cheap_res = rag_engine.hybrid_retrieve(db, query="cheapest phone", top_k=5)
+        assert cheap_res["constraints"].get("sort_by") == "price_asc"
+        prices = [p["price"] for p in cheap_res["results"]]
+        assert len(prices) >= 2
+        assert prices == sorted(prices)
+
+        rated_res = rag_engine.hybrid_retrieve(db, query="best rated headphones", top_k=5)
+        assert rated_res["constraints"].get("sort_by") == "rating_desc"
+        ratings = [(p["rating"], p["review_count"]) for p in rated_res["results"]]
+        assert len(ratings) >= 2
+        assert ratings == sorted(ratings, reverse=True)
+
+        light_res = rag_engine.hybrid_retrieve(db, query="lightest laptop", top_k=5)
+        assert light_res["constraints"].get("sort_by") == "weight_asc"
+        weights = [HybridRAGEngine._parse_weight_grams(p) for p in light_res["results"]]
+        assert len(weights) >= 2
+        assert weights == sorted(weights)
+
+
+
 
