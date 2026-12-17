@@ -288,6 +288,8 @@ class RAGEvaluator:
             agent_out = shopping_agent.run(
                 db=db,
                 query=query_text,
+                prior_constraints=q_item.get("prior_constraints"),
+                last_recommended_ids=q_item.get("last_recommended_ids"),
                 endpoint="/api/evaluation/run",
             )
             elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
