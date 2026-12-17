@@ -68,6 +68,18 @@ export const productService = {
     const res = await api.post('/products/compare', { product_ids, focus_criteria });
     return res.data;
   },
+  compareExternalUrls: async (
+    urls: string[],
+    manual_snippets?: (string | null)[],
+    focus_criteria?: string[],
+  ) => {
+    const res = await api.post('/products/compare-urls', {
+      urls,
+      manual_snippets,
+      focus_criteria,
+    });
+    return res.data;
+  },
   recommendProducts: async (payload: Record<string, any>) => {
     const res = await api.post('/products/recommend', payload);
     return res.data;
