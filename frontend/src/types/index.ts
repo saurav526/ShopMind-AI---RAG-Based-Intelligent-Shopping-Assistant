@@ -47,6 +47,51 @@ export interface ComparisonRow extends Product {
   value_for_money_score: number;
 }
 
+export interface ExternalComparisonRow {
+  product_id: string;
+  name: string;
+  brand: string;
+  category: string;
+  description: string;
+  price: number | null;
+  currency: string;
+  currency_symbol: string;
+  rating: number | null;
+  review_count: number;
+  availability: string;
+  image_url: string;
+  source_url: string;
+  source_domain: string;
+  specifications: Record<string, string>;
+  features: string[];
+  pros: string[];
+  cons: string[];
+  value_for_money_score: number;
+  fetch_status: string;
+  extraction_method: string;
+  warning?: string | null;
+}
+
+export interface ExternalComparisonConclusion {
+  best_overall: string | null;
+  best_value: string | null;
+  best_rated?: string | null;
+  verdict_headline: string;
+  conclusion_text: string;
+  key_differences: Array<{ dimension: string; summary: string }>;
+  caveats: string[];
+}
+
+export interface ExternalCompareResponse {
+  products: any[];
+  comparison_table: ExternalComparisonRow[];
+  spec_keys: string[];
+  ai_summary: string;
+  conclusion: ExternalComparisonConclusion;
+  llm_provider: string;
+  grounding_verified: boolean;
+}
+
 export interface ChatResponseData {
   conversation_id: string;
   answer: string;
