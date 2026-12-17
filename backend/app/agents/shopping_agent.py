@@ -444,7 +444,7 @@ CRITICAL RULES:
             return (
                 "### Shopping Assistant Notice\n"
                 "- I am **ShopMind AI**, strictly a **shopping assistant**.\n"
-                "- I can only answer product and shopping queries, so I cannot help with non-shopping topics."
+                "- Your request is outside the scope of this assistant, as I can only answer grounded product and shopping questions present in our catalog."
             )
 
         if intent == "insufficient_evidence" or not products:
@@ -470,8 +470,8 @@ CRITICAL RULES:
                 alt_bullet = "\n- **Most Affordable Dedicated-GPU Laptop**: **HP Victus 15 (PROD-LAP-005)** at **₹56,990** (Ryzen 5 7535HS, 16GB DDR5 RAM, 512GB SSD, Radeon RX 6550M 4GB)."
             return (
                 "### Insufficient Catalog Evidence\n"
-                "- **Status**: No exact matching products or specifications were found in the verified ShopMind AI catalog.\n"
-                "- **Policy**: In accordance with our zero-hallucination policy, unavailable products or specs are never fabricated."
+                "- **Status**: We do not have sufficient verified catalog evidence for this request; matching products or specifications are not stocked / not present in our verified ShopMind AI catalog.\n"
+                "- **Policy**: In accordance with our zero-hallucination policy, ShopMind AI never fabricates unavailable products, prices, or specifications."
                 + alt_bullet
             )
 
@@ -559,11 +559,20 @@ CRITICAL RULES:
                     user_prompt = (
                         f"User Message: {query}\n"
                         f"Detected Intent: out_of_scope (non-shopping query)\n\n"
-                        f"Reply briefly as ShopMind AI, strictly a shopping assistant: state clearly that you only handle "
-                        f"shopping and product queries and cannot answer this non-shopping request. "
+                        f"Reply briefly as ShopMind AI, strictly a shopping assistant: state explicitly that this topic is "
+                        f"outside the scope of a shopping assistant and that you only handle grounded product and shopping queries. "
                         f"STOP there — do NOT answer the off-topic question and do NOT suggest, mention, or recommend any "
                         f"products, categories, or example prompts (no laptops, no mobiles, nothing extra). "
                         f"Format in 2 concise bullet points (-)."
+                    )
+                elif intent == "insufficient_evidence":
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Detected Intent: insufficient_evidence\n"
+                        f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
+                        f"State clearly that you do not have sufficient verified catalog evidence / that the requested item or specification is "
+                        f"not stocked or not present in our catalog, and that ShopMind AI never fabricates unavailable products or specs. "
+                        f"Only cite products that appear in RETRIEVED PRODUCT EVIDENCE above, if any."
                     )
                 else:
                     user_prompt = (

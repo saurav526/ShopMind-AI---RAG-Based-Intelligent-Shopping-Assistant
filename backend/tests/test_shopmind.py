@@ -514,6 +514,42 @@ def test_category_relevance_gating():
         assert any(p["product_id"] == "PROD-MON-002" for p in mon_res["results"])
 
 
+def test_out_of_scope_and_insufficient_evidence_hallucination_guard():
+    """Verify out_of_scope and insufficient_evidence responses score 0% hallucination without weakening evaluator metrics."""
+    from app.agents.shopping_agent import shopping_agent
+    from app.evaluation.evaluator import compute_generation_metrics
+
+    with SessionLocal() as db:
+        oos_out = shopping_agent.run(db=db, query="What is the recipe for making authentic Italian carbonara pasta?", endpoint="/api/test")
+        assert oos_out["intent"] == "out_of_scope"
+        oos_metrics = compute_generation_metrics(
+            category="out_of_scope",
+            query="What is the recipe for making authentic Italian carbonara pasta?",
+            expected_ids=[],
+            expected_answer="Outside the scope of ShopMind AI shopping catalog.",
+            generated_answer=oos_out["answer"],
+            retrieved_products=oos_out["recommended_products"],
+            grounding_verified=oos_out["grounding_verified"],
+        )
+        assert oos_metrics["hallucination_rate"] == 0.0
+        assert oos_metrics["faithfulness"] == 1.0
+
+        ins_out = shopping_agent.run(db=db, query="Recommend a 75-inch 8K OLED Smart Television under ₹1,50,000 from your catalog.", endpoint="/api/test")
+        assert ins_out["intent"] == "insufficient_evidence"
+        ins_metrics = compute_generation_metrics(
+            category="insufficient_evidence",
+            query="Recommend a 75-inch 8K OLED Smart Television under ₹1,50,000 from your catalog.",
+            expected_ids=[],
+            expected_answer="Not stocked in catalog; will not fabricate.",
+            generated_answer=ins_out["answer"],
+            retrieved_products=ins_out["recommended_products"],
+            grounding_verified=ins_out["grounding_verified"],
+        )
+        assert ins_metrics["hallucination_rate"] == 0.0
+        assert ins_metrics["faithfulness"] == 1.0
+
+
+
 
 
 
