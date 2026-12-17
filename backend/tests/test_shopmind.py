@@ -444,3 +444,29 @@ def test_external_url_comparison_and_ssrf_protection(client: TestClient, monkeyp
     assert api_resp.json()["conclusion"]["best_overall"] == "AlphaBook Pro 14 OLED"
 
 
+def test_negation_filtering():
+    """Verify brand and specification exclusions ('not ASUS', 'without Samsung', 'without OLED') filter post-RRF results."""
+    from app.rag.pipeline import QueryAnalyzer, rag_engine
+
+    with SessionLocal() as db:
+        r1 = rag_engine.hybrid_retrieve(db, query="laptop with RTX 4060 not ASUS", top_k=5)
+        assert "ASUS" in r1["constraints"].get("excluded_brands", [])
+        assert r1["constraints"].get("brand") != "ASUS"
+        assert len(r1["results"]) >= 1
+        assert all(p["brand"] != "ASUS" for p in r1["results"])
+
+        r2 = rag_engine.hybrid_retrieve(db, query="phone without Samsung", top_k=5)
+        assert "Samsung" in r2["constraints"].get("excluded_brands", [])
+        assert r2["constraints"].get("brand") != "Samsung"
+        assert len(r2["results"]) >= 1
+        assert all(p["brand"] != "Samsung" for p in r2["results"])
+
+        analyzed = QueryAnalyzer.analyze("laptop with 16GB RAM without OLED")
+        assert "oled" in analyzed["constraints"].get("excluded_specs", [])
+        assert "oled" not in analyzed["constraints"].get("spec_keywords", [])
+        r3 = rag_engine.hybrid_retrieve(db, query="laptop with 16GB RAM without OLED", top_k=5)
+        assert len(r3["results"]) >= 1
+        assert all("oled" not in p["document_chunk"].lower() for p in r3["results"])
+
+
+

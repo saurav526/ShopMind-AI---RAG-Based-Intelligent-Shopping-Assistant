@@ -343,35 +343,202 @@ class QueryAnalyzer:
         "mirrorless camera",
     ]
 
+    SPEC_KEYWORDS = [
+        "16gb",
+        "128gb ram",
+        "512gb",
+        "1tb",
+        "256gb",
+        "ssd",
+        "rtx 4050",
+        "rtx 4060",
+        "rtx 4090",
+        "rtx 3050",
+        "rtx",
+        "snapdragon 8 gen 3",
+        "snapdragon 8 gen 2",
+        "oled",
+        "4k",
+        "ips black",
+        "90w usb-c",
+        "ldac",
+        "qmk",
+        "via",
+        "8000 dpi",
+        "60 hours",
+        "60-hour",
+        "ufs 4.0",
+        "ip68",
+        "thunderbolt 4",
+        "windows 11 pro",
+        "linux",
+        "40gb",
+        "s-pen",
+        "telephoto",
+        "dual-band gps",
+        "core ultra",
+        "7 years",
+        "software update",
+    ]
+
+    EXTRA_NEGATABLE_SPECS = [
+        "8gb",
+        "ips",
+        "lcd",
+        "tn panel",
+        "leather",
+        "plastic",
+        "rgb",
+        "wired",
+        "wireless",
+        "anc",
+        "hdd",
+        "snapdragon",
+        "intel",
+        "amd",
+        "ryzen",
+        "exynos",
+        "mediatek",
+        "dimensity",
+        "amoled",
+    ]
+
+    @classmethod
+    def _extract_exclusions(cls, q_lower: str) -> Tuple[List[str], List[str], str]:
+        """Extract negated brands and specs (e.g. 'not ASUS', 'without Samsung', 'no OLED') and return masked positive text."""
+        excluded_brands: List[str] = []
+        excluded_specs: List[str] = []
+        masked = q_lower
+
+        neg_trigger_re = re.compile(
+            r"\b(?:not|no|without|exclude|excluding|except|avoid|other\s+than)\b"
+            r"(?:\s+(?:from|any|the|brand|brands|made\s+by|by))?\s+([^\n.;!?]+)"
+        )
+        positive_break_re = re.compile(
+            r"\b(?:with|for|under|below|less\s+than|within|above|having|priced|rated|that\s+has|that\s+have|but)\b"
+        )
+
+        spans_to_mask: List[Tuple[int, int]] = []
+        for match in neg_trigger_re.finditer(q_lower):
+            tail = match.group(1)
+            brk = positive_break_re.search(tail)
+            seg_len = brk.start() if brk else len(tail)
+            seg = tail[:seg_len].strip(" ,")
+            span_end = match.start(1) + seg_len
+            if not seg:
+                continue
+
+            matched_something = False
+            for brand in cls.BRANDS:
+                if re.search(rf"\b{re.escape(brand.lower())}\b", seg):
+                    if brand not in excluded_brands:
+                        excluded_brands.append(brand)
+                    matched_something = True
+
+            for spec in sorted(cls.SPEC_KEYWORDS + cls.EXTRA_NEGATABLE_SPECS, key=len, reverse=True):
+                if re.search(rf"\b{re.escape(spec)}\b", seg):
+                    if spec not in excluded_specs:
+                        excluded_specs.append(spec)
+                    matched_something = True
+
+            if matched_something:
+                spans_to_mask.append((match.start(), span_end))
+
+        # Also catch hyphenated/non-prefixed forms like "non-ASUS" or "non-OLED"
+        for m_non in re.finditer(r"\bnon[-\s]+([a-z0-9']+(?:\s+[a-z0-9]+)?)", q_lower):
+            seg = m_non.group(1)
+            matched_non = False
+            for brand in cls.BRANDS:
+                if re.search(rf"\b{re.escape(brand.lower())}\b", seg):
+                    if brand not in excluded_brands:
+                        excluded_brands.append(brand)
+                    matched_non = True
+            for spec in sorted(cls.SPEC_KEYWORDS + cls.EXTRA_NEGATABLE_SPECS, key=len, reverse=True):
+                if re.search(rf"\b{re.escape(spec)}\b", seg):
+                    if spec not in excluded_specs:
+                        excluded_specs.append(spec)
+                    matched_non = True
+            if matched_non:
+                spans_to_mask.append((m_non.start(), m_non.end()))
+
+        if spans_to_mask:
+            chars = list(masked)
+            for s_idx, e_idx in spans_to_mask:
+                for pos in range(s_idx, min(e_idx, len(chars))):
+                    chars[pos] = " "
+            masked = "".join(chars)
+
+        return excluded_brands, excluded_specs, masked
+
     @classmethod
     def analyze(cls, query: str, prior_constraints: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         q_lower = query.lower()
         constraints: Dict[str, Any] = dict(prior_constraints or {})
 
+        # Extract negative exclusions first and mask negation clauses before positive matching
+        excluded_brands, excluded_specs, q_positive = cls._extract_exclusions(q_lower)
+        if excluded_brands:
+            existing_ex_brands = list(constraints.get("excluded_brands", []))
+            for eb in excluded_brands:
+                if eb not in existing_ex_brands:
+                    existing_ex_brands.append(eb)
+            constraints["excluded_brands"] = existing_ex_brands
+            if constraints.get("brand") and constraints["brand"].lower() in {b.lower() for b in existing_ex_brands}:
+                constraints.pop("brand", None)
+            if constraints.get("brands"):
+                filtered_pos = [b for b in constraints["brands"] if b.lower() not in {x.lower() for x in existing_ex_brands}]
+                if filtered_pos:
+                    constraints["brands"] = filtered_pos
+                else:
+                    constraints.pop("brands", None)
+
+        if excluded_specs:
+            existing_ex_specs = list(constraints.get("excluded_specs", []))
+            for es in excluded_specs:
+                if es not in existing_ex_specs:
+                    existing_ex_specs.append(es)
+            constraints["excluded_specs"] = existing_ex_specs
+            if constraints.get("spec_keywords"):
+                constraints["spec_keywords"] = [
+                    sk for sk in constraints["spec_keywords"] if sk not in existing_ex_specs
+                ]
+
         # Reset constraints if user clearly switches category
         detected_categories = []
         for token, canonical in cls.CATEGORIES.items():
-            if re.search(rf"\b{re.escape(token)}\b", q_lower):
+            if re.search(rf"\b{re.escape(token)}\b", q_positive):
                 if canonical not in detected_categories:
                     detected_categories.append(canonical)
 
         if len(detected_categories) == 1:
             if constraints.get("category") and constraints.get("category") != detected_categories[0]:
-                # Category switched: clear previous category-specific constraints
+                # Category switched: clear previous category-specific constraints (preserve new exclusions)
+                new_ex_b = constraints.get("excluded_brands")
+                new_ex_s = constraints.get("excluded_specs")
                 constraints = {"category": detected_categories[0]}
+                if new_ex_b:
+                    constraints["excluded_brands"] = new_ex_b
+                if new_ex_s:
+                    constraints["excluded_specs"] = new_ex_s
             else:
                 constraints["category"] = detected_categories[0]
         elif len(detected_categories) > 1:
             constraints["categories"] = detected_categories
             constraints.pop("category", None)
 
-        # Detect brands
+        # Detect brands on positive query text only
         detected_brands = []
         for brand in cls.BRANDS:
-            if re.search(rf"\b{re.escape(brand.lower())}\b", q_lower):
+            if re.search(rf"\b{re.escape(brand.lower())}\b", q_positive):
                 detected_brands.append(brand)
         if len(detected_brands) == 1:
             constraints["brand"] = detected_brands[0]
+            if constraints.get("excluded_brands"):
+                constraints["excluded_brands"] = [
+                    eb for eb in constraints["excluded_brands"] if eb.lower() != detected_brands[0].lower()
+                ] or []
+                if not constraints["excluded_brands"]:
+                    constraints.pop("excluded_brands", None)
         elif len(detected_brands) > 1:
             constraints["brands"] = detected_brands
             constraints.pop("brand", None)
@@ -402,47 +569,11 @@ class QueryAnalyzer:
         if explicit_ids:
             constraints["product_ids"] = list(dict.fromkeys(explicit_ids))
 
-        # Detect RAM / Storage / GPU / Spec keywords in current query
+        # Detect RAM / Storage / GPU / Spec keywords in current positive query
         current_spec_keywords: List[str] = []
         spec_keywords: List[str] = list(constraints.get("spec_keywords", []))
-        for kw in [
-            "16gb",
-            "128gb ram",
-            "512gb",
-            "1tb",
-            "256gb",
-            "ssd",
-            "rtx 4050",
-            "rtx 4060",
-            "rtx 4090",
-            "rtx 3050",
-            "rtx",
-            "snapdragon 8 gen 3",
-            "snapdragon 8 gen 2",
-            "oled",
-            "4k",
-            "ips black",
-            "90w usb-c",
-            "ldac",
-            "qmk",
-            "via",
-            "8000 dpi",
-            "60 hours",
-            "60-hour",
-            "ufs 4.0",
-            "ip68",
-            "thunderbolt 4",
-            "windows 11 pro",
-            "linux",
-            "40gb",
-            "s-pen",
-            "telephoto",
-            "dual-band gps",
-            "core ultra",
-            "7 years",
-            "software update",
-        ]:
-            if kw in q_lower:
+        for kw in cls.SPEC_KEYWORDS:
+            if kw in q_positive:
                 if kw not in current_spec_keywords:
                     current_spec_keywords.append(kw)
                 if kw not in spec_keywords:
@@ -753,6 +884,14 @@ class HybridRAGEngine:
         bm25_ranks = {int(doc_id): r + 1 for r, doc_id in enumerate(bm25_order)}
 
         rrf_k = 20.0
+        # Compute RRF fusion scores across the corpus before hard metadata and negation filters
+        rrf_scores = np.array(
+            [(1.0 / (rrf_k + dense_ranks[i])) + (1.0 / (rrf_k + bm25_ranks[i])) for i in range(num_docs)],
+            dtype=np.float32,
+        )
+        excluded_brands_lower = {b.lower() for b in constraints.get("excluded_brands", [])}
+        excluded_specs_lower = [s.lower() for s in constraints.get("excluded_specs", [])]
+
         candidates: List[Dict[str, Any]] = []
         q_lower = query.lower()
 
@@ -761,7 +900,16 @@ class HybridRAGEngine:
             if reference_product and prod["product_id"] == reference_product["product_id"]:
                 continue
 
-            # Hard metadata filters
+            # Post-RRF hard metadata & negation exclusion filters
+            if excluded_brands_lower and prod["brand"].lower() in excluded_brands_lower:
+                continue
+            doc_text_lower = self.document_chunks[idx].lower()
+            if excluded_specs_lower and any(
+                re.search(rf"\b{re.escape(es)}\b", doc_text_lower)
+                for es in excluded_specs_lower
+            ):
+                continue
+
             if "category" in constraints and prod["category"].lower() != str(constraints["category"]).lower():
                 continue
             if "categories" in constraints and prod["category"] not in constraints["categories"]:
@@ -779,13 +927,12 @@ class HybridRAGEngine:
             if "min_rating" in constraints and prod["rating"] < float(constraints["min_rating"]):
                 continue
 
-            rrf_score = (1.0 / (rrf_k + dense_ranks[idx])) + (1.0 / (rrf_k + bm25_ranks[idx]))
+            rrf_score = float(rrf_scores[idx])
             hybrid_score = 0.55 * float(dense_scores[idx]) + 0.45 * float(bm25_scores[idx]) + (rrf_score * 5.0)
 
             # 4. Cross-Encoder / Domain Feature Reranker
             rerank_boost = 0.0
             if use_reranker:
-                doc_text_lower = self.document_chunks[idx].lower()
                 # Exact product ID or product name match boost
                 if prod["product_id"].lower() in q_lower:
                     rerank_boost += 1.5
