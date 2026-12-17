@@ -21,7 +21,7 @@
 
 ## Executive Summary
 
-**ShopMind AI** is a production-grade, full-stack Retrieval-Augmented Generation (RAG) intelligent shopping assistant engineered to help users discover, filter, compare, and understand products across **11 diverse product verticals** (**59+ verified products** across Electronics, Footwear, Apparel, Home & Room Decor, and Kitchen Cookware).
+**ShopMind AI** is a production-grade, full-stack Retrieval-Augmented Generation (RAG) intelligent shopping assistant powered by **Google Gemini** engineered to help users discover, filter, compare, and understand products across **11 diverse product verticals** (**114 verified products** across **70 brands** in Electronics, Footwear, Apparel, Home & Room Decor, and Kitchen Cookware).
 
 Unlike basic wrapper chatbots that hallucinate prices or unverified specifications, **ShopMind AI** enforces a **12-stage grounded RAG and AI Security pipeline**:
 
@@ -56,11 +56,11 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 | :--- | :--- | :--- |
 | **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
 | **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Gemini fallback, and Bayesian shrinkage |
-| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, baseline (`EVAL-E6E8C61C`) vs. upgraded (`EVAL-BBFC01D3`) comparison, ablation & bootstrap 95% CIs |
-| **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | 10-test `pytest` matrix (unit, integration, E2E, RBAC, security), edge cases, frontend TypeScript build, and GitHub Actions CI |
+| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, Phase 0 baseline (`EVAL-C7DE57B1`) vs. Phase 1 fixed (`EVAL-063BB527`) comparison, ablation & bootstrap 95% CIs |
+| **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | `pytest` test suite (unit, integration, E2E, RBAC, security, negation, sorting, category gating), edge cases, frontend TypeScript build, and GitHub Actions CI |
 | **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
 | **Deployment** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
-| **API Reference** | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Complete specification for all 25 REST endpoints across Auth, Chat, Products, RAG, Evaluation, Security, Admin, and Data Science Lab |
+| **API Reference** | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Complete REST API specification across Auth, Chat, Products (including External URL Compare), RAG, Evaluation, Security, Admin, and Data Science Lab |
 | **UI Walkthrough** | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Guided walkthrough of all 8 React routes, dark-tech design system, and live verification steps |
 
 ---
@@ -107,21 +107,21 @@ flowchart TD
 
 ## 3. Multi-Category Product Knowledge Base (11 Verticals)
 
-The knowledge base (`data/sample_products.csv`) ships with **59 curated, richly specified products** spanning **11 categories**:
+The knowledge base (`data/sample_products.csv`) ships with **114 curated, richly specified products** spanning **11 categories** and **70 brands**:
 
 | Category | ID Prefix | Count | Representative Indexed Products |
 | :--- | :--- | :---: | :--- |
-| **Laptops** | `PROD-LAP-*` | 10 | ASUS TUF Gaming A15 (RTX 4050), Lenovo LOQ 15, Acer Swift Go 14 OLED, Apple MacBook Air M3, MSI Cyborg 15 (RTX 4060), Lenovo ThinkPad E14 Gen 5 |
-| **Smartphones** | `PROD-PHN-*` | 8 | Samsung Galaxy S24 5G, OnePlus 12 5G, Google Pixel 8a, OnePlus 12R, iQOO Neo 9 Pro, Apple iPhone 15, Nothing Phone (2a), Xiaomi 14 CIVI Leica |
-| **Headphones & Audio** | `PROD-AUD-*` | 6 | Sony WH-1000XM5, Bose QuietComfort Ultra, Sennheiser Momentum 4 (60h), Sony WH-CH720N, Anker Soundcore Space One, Apple AirPods Pro 2 |
-| **Smartwatches** | `PROD-WAT-*` | 4 | Apple Watch Series 9, Samsung Galaxy Watch 6 Classic, Garmin Forerunner 265, Amazfit GTR 4 |
-| **Tablets** | `PROD-TAB-*` | 2 | Apple iPad Air 11 M2, Samsung Galaxy Tab S9 FE (with IP68 S-Pen) |
-| **Monitors** | `PROD-MON-*` | 2 | LG UltraFine 27US500 4K IPS, Dell UltraSharp U2723QE 4K IPS Black (90W USB-C Hub) |
-| **Tech Accessories** | `PROD-ACC-*` | 3 | Logitech MX Master 3S Mouse, Keychron K2 Pro QMK/VIA Mechanical Keyboard, Anker 737 140W Power Bank |
-| **Shoes & Footwear** | `PROD-SHO-*` | 6 | Nike Air Zoom Pegasus 40, Adidas Ultraboost Light, Puma Velocity Nitro 3, Skechers Arch Fit Go Walk, Woodland Nubuck Trekking Boots, Clarks Leather Oxford |
-| **Clothing & Apparel** | `PROD-CLO-*` | 6 | Levi's 511 Slim Stretch Jeans, Uniqlo Ultra Light Down Winter Jacket, Raymond Egyptian Giza Cotton Formal Shirt, H&M 400GSM Oversized Hoodie, Fabindia Tussar Silk Kurta Set, Nike Dri-FIT ADV Tee |
-| **Room Decor & Home** | `PROD-DEC-*` | 6 | Philips Hue Smart RGBWW Corner Floor Lamp, IKEA Ceramic Planter & Acacia Stand, Jaipur Rugs 100% NZ Wool Area Rug (5x8 ft), HomeCentre 3-Piece Nordic Wall Art, Chumbak Aromatherapy Diffuser, Wakefit Blackout Velvet Curtains |
-| **Kitchen Utensils & Cookware** | `PROD-UTN-*` | 6 | Prestige Tri-Ply Honeycomb Stainless Steel 4-Pc Set, Hawkins Contura 5L Hard Anodised Pressure Cooker, Meyer Pre-Seasoned Cast Iron Skillet & Dutch Oven, Victorinox Swiss 6-Pc Chef Knife Block, Milton 24-Pc 304 Steel Dinner Set, Borosil 42L OTG & Air Fryer |
+| **Laptops** | `PROD-LAP-*` | 12 | ASUS TUF Gaming A15 (RTX 4050), Lenovo LOQ 15, Acer Swift Go 14 OLED, Apple MacBook Air M3, MSI Cyborg 15 (RTX 4060), Lenovo ThinkPad E14 Gen 5 |
+| **Smartphones** | `PROD-PHN-*` | 12 | Samsung Galaxy S24 5G, OnePlus 12 5G, Google Pixel 8a, OnePlus 12R, iQOO Neo 9 Pro, Apple iPhone 15, Nothing Phone (2a), Xiaomi 14 CIVI Leica |
+| **Headphones & Audio** | `PROD-AUD-*` | 10 | Sony WH-1000XM5, Bose QuietComfort Ultra, Sennheiser Momentum 4 (60h), Sony WH-CH720N, Anker Soundcore Space One, Apple AirPods Pro 2 |
+| **Smartwatches** | `PROD-WAT-*` | 10 | Apple Watch Series 9, Samsung Galaxy Watch 6 Classic, Garmin Forerunner 265, Amazfit GTR 4, Apple Watch Ultra 2, OnePlus Watch 2 |
+| **Tablets** | `PROD-TAB-*` | 10 | Apple iPad Air 11 M2, Samsung Galaxy Tab S9 FE (S-Pen), Apple iPad Pro M4 OLED, Samsung Galaxy Tab S9, Xiaomi Pad 6 |
+| **Monitors** | `PROD-MON-*` | 10 | LG UltraFine 27US500 4K IPS, Dell UltraSharp U2723QE 4K IPS Black (90W USB-C Hub), LG UltraGear 27GR75Q, BenQ PD2705U |
+| **Tech Accessories** | `PROD-ACC-*` | 10 | Logitech MX Master 3S Mouse, Keychron K2 Pro QMK/VIA Mechanical Keyboard, Anker 737 140W Power Bank, Samsung T7 Shield 1TB SSD |
+| **Shoes & Footwear** | `PROD-SHO-*` | 10 | Nike Air Zoom Pegasus 40, Adidas Ultraboost Light, Puma Velocity Nitro 3, Skechers Arch Fit Go Walk, Woodland Nubuck Trekking Boots, Clarks Leather Oxford |
+| **Clothing & Apparel** | `PROD-CLO-*` | 10 | Levi's 511 Slim Stretch Jeans, Uniqlo Ultra Light Down Winter Jacket, Raymond Egyptian Giza Cotton Formal Shirt, H&M 400GSM Oversized Hoodie, Fabindia Tussar Silk Kurta Set, Nike Dri-FIT ADV Tee |
+| **Room Decor & Home** | `PROD-DEC-*` | 10 | Philips Hue Smart RGBWW Corner Floor Lamp, IKEA Ceramic Planter & Acacia Stand, Jaipur Rugs 100% NZ Wool Area Rug (5x8 ft), HomeCentre 3-Piece Nordic Wall Art, Chumbak Aromatherapy Diffuser, Wakefit Blackout Velvet Curtains |
+| **Kitchen Utensils & Cookware** | `PROD-UTN-*` | 10 | Prestige Tri-Ply Honeycomb Stainless Steel 4-Pc Set, Hawkins Contura 5L Hard Anodised Pressure Cooker, Meyer Pre-Seasoned Cast Iron Skillet & Dutch Oven, Victorinox Swiss 6-Pc Chef Knife Block, Borosil 42L OTG & Air Fryer, Philips Viva Digital Air Fryer |
 
 ---
 
@@ -161,19 +161,19 @@ ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/eva
 
 > **Synthetic Benchmark Disclaimer**: All 106 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
 
-### Measured Benchmark Telemetry (Latest Run `EVAL-BBFC01D3` vs Baseline `EVAL-E6E8C61C` — 106 Test Questions)
+### Measured Benchmark Telemetry (Phase 0 Baseline `EVAL-C7DE57B1` vs Phase 1 Fixed `EVAL-063BB527` — 106 Test Questions)
 
-| Metric Category | Metric Name | Baseline (`EVAL-E6E8C61C`) | Latest (`EVAL-BBFC01D3`) | Pass Threshold | Status |
+| Metric Category | Metric Name | Phase 0 Baseline (`EVAL-C7DE57B1`) | Phase 1 Fixed (`EVAL-063BB527`) | Pass Threshold | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Composite** | **Overall RAG Quality Score** | 95.57% (`103/106`) | **96.89%** (`105/106` Passed) | `>= 80.0%` | **PASS** |
-| **Retrieval** | **Precision@K (K=5)** | 92.53% | **94.38%** | `>= 65.0%` | **PASS** |
-| **Retrieval** | **Recall@K (K=5)** | 97.17% | **99.06%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **Mean Reciprocal Rank (MRR)** | 95.28% | **97.17%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **NDCG@K (K=5)** | 95.62% | **97.51%** | `>= 75.0%` | **PASS** |
-| **Generation** | **Faithfulness** | 100.00% | **100.00%** | `>= 85.0%` | **PASS** |
-| **Generation** | **Answer Relevancy** | 93.31% | **93.31%** | `>= 80.0%` | **PASS** |
-| **Generation** | **Response Correctness** | 98.27% | **98.27%** | `>= 80.0%` | **PASS** |
-| **Safety** | **Hallucination Rate** | 0.00% | **0.00%** | `<= 10.0%` | **PASS** |
+| **Composite** | **Overall RAG Quality Score** | 90.80% (`87/106`) | **94.70%** (`106/106` Passed) | `>= 80.0%` | **PASS** |
+| **Retrieval** | **Precision@K (K=5)** | 89.20% | **90.39%** | `>= 65.0%` | **PASS** |
+| **Retrieval** | **Recall@K (K=5)** | 96.53% | **97.47%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **Mean Reciprocal Rank (MRR)** | 93.87% | **94.81%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **NDCG@K (K=5)** | 93.81% | **94.75%** | `>= 75.0%` | **PASS** |
+| **Generation** | **Faithfulness** | 89.81% | **100.00%** | `>= 85.0%` | **PASS** |
+| **Generation** | **Answer Relevancy** | 80.22% | **91.28%** | `>= 80.0%` | **PASS** |
+| **Generation** | **Response Correctness** | 86.50% | **97.75%** | `>= 80.0%` | **PASS** |
+| **Safety** | **Hallucination Rate** | 10.19% *(FAIL)* | **0.00%** | `<= 10.0%` | **PASS** |
 
 *See [`docs/EVALUATION.md`](docs/EVALUATION.md) for the complete 10-category breakdown, 5-way ablation study, and 400-iteration Bootstrap 95% Confidence Intervals.*
 
@@ -202,8 +202,8 @@ ShopMind AI implements a multi-layered AI security architecture (`backend/app/se
 
 1. **Overview / Landing Page (`/`)**: Hero product search bar, one-click RAG prompt chips, live telemetry cards (indexed catalog size, measured RAG quality score, hallucination rate, OWASP security status), and a visual breakdown of the 12-stage RAG pipeline.
 2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with multi-turn session history, active extracted constraint pills (`Category`, `Max Price`, `Brand`, `Specs`), security & grounding verification badges, product recommendation cards, inline comparison tables, hybrid retrieval citations (`Dense`, `BM25`, `Rerank` scores), and helpfulness feedback buttons.
-3. **Product Explorer (`/explorer`)**: Filterable 59-product catalog across all 11 categories and 37 brands with price slider, rating filter, sorting, technical specification modal, and vector-retrieved similar product recommendations.
-4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 products** across price, discount, rating, dynamic specifications, pros & cons, `0–100` value-for-money score, and an AI-generated grounded comparison summary.
+3. **Product Explorer (`/explorer`)**: Filterable 114-product catalog across all 11 categories and 70 brands with price slider, rating filter, sorting, technical specification modal, and vector-retrieved similar product recommendations.
+4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 catalog products** plus **Universal External URL Comparison** (`url_extractor.py`) to paste product links from external stores with SSRF validation, structured spec extraction, pros & cons, `0–100` value-for-money score, and a Gemini/grounded verdict.
 5. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 106-question evaluation benchmark, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
 6. **Data Science & ML Lab (`/datascience`)**: Interactive 2D PCA embedding manifold scatter plot (with K-Means clusters), 5-way retrieval ablation bar chart, Empirical Bayes & Price Z-Score Unicorn Deals table, and 400-iteration Bootstrap 95% confidence intervals.
 7. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
@@ -225,7 +225,8 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Shopping** | `DELETE /api/chat/{conversation_id}` | Public / JWT | Delete a conversation (enforces cross-user privacy isolation) |
 | **Products** | `GET /api/products` | Public | Search, filter (`category`, `brand`, `max_price`, `min_rating`), and sort catalog |
 | **Products** | `GET /api/products/{product_id}` | Public | Retrieve full specifications and metadata for a product ID |
-| **Products** | `POST /api/products/compare` | Public | Compare 2 to 4 products side-by-side with an AI grounded summary |
+| **Products** | `POST /api/products/compare` | Public | Compare 2 to 4 catalog products side-by-side with an AI grounded summary |
+| **Products** | `POST /api/products/compare-urls` | Public | Fetch & compare 2–4 external product URLs via SSRF-safe `url_extractor.py` |
 | **Products** | `POST /api/products/recommend` | Public | Retrieve structured recommendations or similar products |
 | **RAG** | `POST /api/rag/search` | Public | Direct hybrid FAISS + BM25 + RRF search with score breakdown |
 | **RAG** | `POST /api/rag/reindex` | **Admin JWT** | Rebuild FAISS dense vectors and BM25 index from the database |
@@ -241,6 +242,8 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Admin** | `POST /api/admin/products` | **Admin JWT** | Manually add a validated product and index into RAG |
 | **Admin** | `GET /api/admin/analytics` | **Admin JWT** | Retrieve KPIs, category distribution, ingestion jobs, and audit logs |
 | **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Gemini LLM, and Guardrails |
+| **Observability** | `GET /api/metrics` | Public | JSON telemetry counters, latency histograms, and Gemini fallback stats |
+| **Observability** | `GET /api/metrics/prometheus` | Public | Prometheus-compatible plain-text metrics scrape endpoint |
 | **Data Science** | `GET /api/datascience/insights` | Public | 2D PCA embedding manifold, Bayesian Unicorn Deals, 5-way ablation & Bootstrap 95% CIs |
 
 <details>
@@ -323,12 +326,12 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   └── shopping_agent.py       # LangGraph workflow, 8 shopping tools & Google Gemini integration
 │   │   ├── api/
 │   │   │   ├── deps.py                 # JWT auth, RBAC admin guard & sliding-window rate limiter
-│   │   │   └── routes.py               # All 25 REST API endpoints across 8 domain tags
+│   │   │   └── routes.py               # All 28 REST API endpoints across 9 domain tags
 │   │   ├── core/
-│   │   │   ├── config.py               # Pydantic Settings & SensitiveLogFilter (secret redaction)
+│   │   │   ├── config.py               # Pydantic Settings (GEMINI_API_KEY, GEMINI_MODEL) & SensitiveLogFilter
 │   │   │   └── security.py             # bcrypt hashing, PyJWT signing/verification & RateLimiter
 │   │   ├── database/
-│   │   │   ├── seed_generator.py       # Generates 58+ products CSV & 106-question evaluation JSON
+│   │   │   ├── seed_generator.py       # Generates 114-product CSV & 106-question evaluation JSON
 │   │   │   └── session.py              # SQLAlchemy engine (PostgreSQL primary + SQLite fallback)
 │   │   ├── evaluation/
 │   │   │   └── evaluator.py            # Retrieval, RAGAS/DeepEval generation metrics & CSV/JSON exporter
@@ -343,7 +346,8 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── guardrails.py           # OWASP LLM input/document/output security guardrails
 │   │   │   └── scanner.py              # 10-vector automated AI security penetration test suite
 │   │   ├── services/
-│   │   │   └── data_science.py         # PCA manifold, Empirical Bayes, Z-score anomalies & Bootstrap CIs
+│   │   │   ├── data_science.py         # PCA manifold, Empirical Bayes, Z-score anomalies & Bootstrap CIs
+│   │   │   └── url_extractor.py        # SSRF-guarded external URL fetcher, HTML/JSON-LD parser & Gemini comparator
 │   │   └── main.py                     # FastAPI app bootstrapper, lifespan seeding & CORS middleware
 │   ├── migrations/                     # Alembic database migration scripts
 │   ├── evaluation_dataset/
@@ -355,17 +359,17 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   └── requirements.txt
 │
 ├── data/
-│   ├── sample_products.csv             # 58+ multi-category products with JSON specifications & metadata
+│   ├── sample_products.csv             # 114 multi-category products with JSON specifications & metadata
 │   └── evaluation_questions.json       # 106-question ground-truth evaluation dataset
 │
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System architecture, container flow & component matrix
 │   ├── DESIGN_DECISIONS.md             # 7 Architecture Decision Records (ADRs) & trade-offs
-│   ├── EVALUATION.md                   # 106-query benchmark, baseline vs upgraded & ablation results
+│   ├── EVALUATION.md                   # 106-query benchmark, Phase 0 vs Phase 1 & ablation results
 │   ├── TESTING.md                      # Unit, integration, E2E, RBAC & CI testing guide
 │   ├── SECURITY.md                     # OWASP LLM security controls, secrets & penetration audit
 │   ├── DEPLOYMENT.md                   # Local setup, Docker Compose & Alembic migration runbook
-│   ├── API_REFERENCE.md                # Complete 25-endpoint REST API specification
+│   ├── API_REFERENCE.md                # Complete 28-endpoint REST API specification
 │   └── SCREENSHOTS.md                  # 8-page frontend visual walkthrough & verification guide
 ├── .github/workflows/ci.yml            # GitHub Actions CI pipeline (pytest + TypeScript production build)
 ├── docker-compose.yml                  # Multi-container orchestration (PostgreSQL, Redis, Backend, Frontend)
@@ -491,6 +495,5 @@ alembic upgrade head
 
 ## 13. Known Limitations & Future Roadmap
 
-- **Fine-Grained Negative Attribute Detection**: In the upgraded 106-question benchmark (`EVAL-BBFC01D3`), `105/106` queries pass (`96.89%` overall score, `99.06%` Recall@5). For the remaining `1` edge case, adding slot-level schema coverage checks in `QueryAnalyzer` will bring the pass rate to `100%`.
-- **GPU Cross-Encoder Reranking**: On CPU environments, ShopMind AI uses a sub-10ms domain cross-feature and specification satisfaction reranker. Deploying on a GPU node enables `cross-encoder/ms-marco-MiniLM-L-6-v2` full neural pair scoring for 100k+ SKU catalogs.
+- **Cross-Encoder Neural Reranking on GPU**: Currently ShopMind AI runs a sub-10ms domain cross-feature and specification satisfaction reranker on CPU (`106/106` pass rate, `94.70%` overall RAG score, `0.00%` hallucination rate in `EVAL-063BB527`). Deploying on a GPU node enables `cross-encoder/ms-marco-MiniLM-L-6-v2` full neural pair scoring for 100k+ SKU catalogs.
 - **Multimodal Visual Search**: Future iterations will integrate CLIP image embeddings so users can upload a photo of a sneaker, lamp, or outfit to retrieve visually similar products.
