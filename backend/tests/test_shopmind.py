@@ -565,6 +565,164 @@ def test_streaming_chat_sse_endpoint(client):
     assert "PROD-AUD-" in raw_stream
 
 
+def test_gift_and_occasion_mode(client):
+    """Verify gift & occasion queries map to categories/features and return grouped picks with one-line reasons."""
+    r1 = client.post("/api/chat", json={"message": "gift for my mom under 3000"})
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["intent"] == "gift_occasion"
+    assert d1["extracted_constraints"].get("occasion") == "gift_for_mom"
+    assert len(d1["recommended_products"]) >= 1
+    assert all(p["price"] <= 3000 for p in d1["recommended_products"])
+    assert "#### " in d1["answer"]
+
+    r2 = client.post("/api/chat", json={"message": "something for a trekking trip"})
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["intent"] == "gift_occasion"
+    assert d2["extracted_constraints"].get("occasion") == "trekking_trip"
+    assert len(d2["recommended_products"]) >= 1
+    assert any(p["category"] in ("Shoes", "Clothing", "Accessories", "Smartwatches") for p in d2["recommended_products"])
+
+
+def test_wishlist_and_saved_comparisons(client):
+    """Verify authenticated wishlist CRUD, saved comparisons CRUD, and cross-user isolation."""
+    # Anonymous requests are rejected
+    assert client.get("/api/wishlist").status_code in (401, 403)
+    assert client.get("/api/comparisons/saved").status_code in (401, 403)
+
+    login1 = client.post("/api/auth/login", json={"email": "demo@shopmind.ai", "password": "Shopper@2026!"})
+    assert login1.status_code == 200
+    hdr1 = {"Authorization": f"Bearer {login1.json()['access_token']}"}
+
+    # Add & list wishlist item
+    add_r = client.post("/api/wishlist", json={"product_id": "PROD-LAP-001", "notes": "Top pick"}, headers=hdr1)
+    assert add_r.status_code == 200
+    assert add_r.json()["product_id"] == "PROD-LAP-001"
+    list_r = client.get("/api/wishlist", headers=hdr1)
+    assert list_r.status_code == 200
+    assert any(i["product_id"] == "PROD-LAP-001" for i in list_r.json()["items"])
+
+    # Save & list comparison
+    cmp_r = client.post(
+        "/api/comparisons/saved",
+        json={"title": "Gaming Laptop Pair", "product_ids": ["PROD-LAP-001", "PROD-LAP-002"]},
+        headers=hdr1,
+    )
+    assert cmp_r.status_code == 200
+    cmp_uid = cmp_r.json()["comparison_uid"]
+    assert cmp_uid.startswith("CMP-")
+
+    # Admin user cannot see or delete shopper's saved comparison
+    login2 = client.post("/api/auth/login", json={"email": "admin@shopmind.ai", "password": "Admin@ShopMind2026!"})
+    hdr2 = {"Authorization": f"Bearer {login2.json()['access_token']}"}
+    assert client.delete(f"/api/comparisons/saved/{cmp_uid}", headers=hdr2).status_code == 404
+
+    # Cleanup as owner
+    assert client.delete(f"/api/comparisons/saved/{cmp_uid}", headers=hdr1).status_code == 200
+    assert client.delete("/api/wishlist/PROD-LAP-001", headers=hdr1).status_code == 200
+
+
+def test_price_drop_alerts_and_background_check(client):
+    """Verify setting wishlist target price triggers price-drop alerts when catalog price <= target."""
+    from app.models.models import Product
+    from app.services.price_alerts import check_price_drop_alerts
+
+    login_r = client.post("/api/auth/login", json={"email": "demo@shopmind.ai", "password": "Shopper@2026!"})
+    assert login_r.status_code == 200
+    hdr = {"Authorization": f"Bearer {login_r.json()['access_token']}"}
+
+    # Add product and set an unreachable target price first (price = 1)
+    client.post("/api/wishlist", json={"product_id": "PROD-LAP-002"}, headers=hdr)
+    r_low = client.patch("/api/wishlist/PROD-LAP-002/target-price", json={"target_price": 1.0}, headers=hdr)
+    assert r_low.status_code == 200
+    assert r_low.json()["alert_triggered"] is False
+
+    # Set target price above current price to trigger background alert evaluator
+    with SessionLocal() as db:
+        prod = db.query(Product).filter(Product.product_id == "PROD-LAP-002").first()
+        cur_price = float(prod.price)
+    r_hit = client.patch(
+        "/api/wishlist/PROD-LAP-002/target-price",
+        json={"target_price": cur_price + 500.0},
+        headers=hdr,
+    )
+    assert r_hit.status_code == 200
+    assert r_hit.json()["alert_triggered"] is True
+
+    with SessionLocal() as db:
+        bg_summary = check_price_drop_alerts(db)
+        assert bg_summary["triggered_count"] >= 1
+
+    alerts_resp = client.get("/api/wishlist/alerts", headers=hdr)
+    assert alerts_resp.status_code == 200
+    assert any(a["product_id"] == "PROD-LAP-002" for a in alerts_resp.json()["alerts"])
+
+    # Cleanup
+    assert client.delete("/api/wishlist/PROD-LAP-002", headers=hdr).status_code == 200
+
+
+def test_why_not_this_explainability(client):
+    """Verify 'Why not <product>?' explains real budget/brand/spec exclusion reasons from active constraints."""
+    t1 = client.post("/api/chat", json={"message": "Recommend laptops under 70000"})
+    assert t1.status_code == 200
+    cid = t1.json()["conversation_id"]
+
+    t2 = client.post(
+        "/api/chat",
+        json={"message": "Why not Apple MacBook Air 13?", "conversation_id": cid},
+    )
+    assert t2.status_code == 200
+    d2 = t2.json()
+    assert d2["intent"] == "why_not_product"
+    assert "PROD-LAP-004" in d2["answer"]
+    assert "70,000" in d2["answer"] or "Budget constraint" in d2["answer"]
+    assert d2["extracted_constraints"].get("max_price") == 70000.0
+
+
+def test_multi_turn_followups(client):
+    """Verify multi-turn follow-ups ('cheaper than the first one', 'show only Samsung', 'same but in black')."""
+    # 1. Start smartphone discovery & narrow with "cheaper than the first one"
+    s1 = client.post("/api/chat", json={"message": "Recommend Samsung smartphones under 80000"})
+    assert s1.status_code == 200
+    cid1 = s1.json()["conversation_id"]
+    first_prod = s1.json()["recommended_products"][0]
+
+    s2 = client.post("/api/chat", json={"message": "cheaper than the first one", "conversation_id": cid1})
+    assert s2.status_code == 200
+    d2 = s2.json()
+    assert len(d2["recommended_products"]) >= 1
+    assert all(p["price"] < first_prod["price"] for p in d2["recommended_products"])
+    assert all(p["product_id"] != first_prod["product_id"] for p in d2["recommended_products"])
+
+    # 2. "show only Samsung" preserves category/context and locks brand to Samsung
+    s3 = client.post("/api/chat", json={"message": "show only Samsung", "conversation_id": cid1})
+    assert s3.status_code == 200
+    d3 = s3.json()
+    assert d3["extracted_constraints"].get("brand") == "Samsung"
+    assert d3["extracted_constraints"].get("category") == "Smartphones"
+    assert len(d3["recommended_products"]) >= 1
+    assert all(p["brand"] == "Samsung" for p in d3["recommended_products"])
+
+    # 3. "same but in black" preserves category/budget and surfaces black color variants
+    h1 = client.post("/api/chat", json={"message": "Recommend headphones under 35000"})
+    assert h1.status_code == 200
+    cid2 = h1.json()["conversation_id"]
+
+    h2 = client.post("/api/chat", json={"message": "same but in black", "conversation_id": cid2})
+    assert h2.status_code == 200
+    dh2 = h2.json()
+    assert dh2["extracted_constraints"].get("category") == "Headphones"
+    assert dh2["extracted_constraints"].get("variant_color") == "black"
+    assert len(dh2["recommended_products"]) >= 1
+    assert all(p["category"] == "Headphones" and p["price"] <= 35000 for p in dh2["recommended_products"])
+
+
+
+
+
+
+
 
 
 
