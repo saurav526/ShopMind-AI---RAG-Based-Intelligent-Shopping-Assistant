@@ -80,6 +80,12 @@ class ProductCompareRequest(BaseModel):
     focus_criteria: Optional[List[str]] = None
 
 
+class ExternalCompareRequest(BaseModel):
+    urls: List[str] = Field(..., min_length=2, max_length=4)
+    manual_snippets: Optional[List[Optional[str]]] = None
+    focus_criteria: Optional[List[str]] = None
+
+
 class ProductRecommendRequest(BaseModel):
     query: Optional[str] = None
     category: Optional[str] = None
