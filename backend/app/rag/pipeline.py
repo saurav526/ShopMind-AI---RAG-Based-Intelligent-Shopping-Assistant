@@ -254,6 +254,27 @@ class QueryAnalyzer:
         "knives": "Utensils",
         "dinner set": "Utensils",
         "otg": "Utensils",
+        "air fryer": "Utensils",
+        "airfryer": "Utensils",
+        "fryer": "Utensils",
+        "mixer": "Utensils",
+        "mixer grinder": "Utensils",
+        "blender": "Utensils",
+        "kitchen": "Utensils",
+        "power bank": "Accessories",
+        "webcam": "Accessories",
+        "charger": "Accessories",
+        "running shoes": "Shoes",
+        "trekking boots": "Shoes",
+        "hiking boots": "Shoes",
+        "loafers": "Shoes",
+        "blazer": "Clothing",
+        "chinos": "Clothing",
+        "mirror": "Room Decor",
+        "cushion": "Room Decor",
+        "bookshelf": "Room Decor",
+        "fitness band": "Smartwatches",
+        "fitness tracker": "Smartwatches",
     }
 
     BRANDS = [
@@ -865,6 +886,22 @@ class HybridRAGEngine:
                 "retrieval_latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
 
+        # Anchor category when a specific catalog product is named directly (e.g. "Dell UltraSharp U2723QE ... for MacBook")
+        q_lower_raw = query.lower()
+        named_product_categories: List[str] = []
+        for p in self.products_cache:
+            p_name_low = p["name"].lower()
+            short_name = " ".join(p_name_low.split()[:3])
+            if p_name_low in q_lower_raw or (len(short_name) >= 8 and short_name in q_lower_raw):
+                if p["category"] not in named_product_categories:
+                    named_product_categories.append(p["category"])
+        if len(named_product_categories) == 1 and intent != "similar_product":
+            constraints["category"] = named_product_categories[0]
+            constraints.pop("categories", None)
+        elif len(named_product_categories) > 1 and intent != "similar_product":
+            constraints["categories"] = named_product_categories
+            constraints.pop("category", None)
+
         # Handle similar_product queries where a specific reference product is named
         reference_product: Optional[Dict[str, Any]] = None
         if intent == "similar_product":
@@ -1042,6 +1079,22 @@ class HybridRAGEngine:
             )
 
         candidates.sort(key=lambda x: x["rerank_score"], reverse=True)
+        # Category & relevance threshold gating: drop low-relevance cross-category / unrelated tail results
+        if candidates and intent not in ("insufficient_evidence",) and not constraints.get("product_ids"):
+            has_target_cat = bool(constraints.get("category") or constraints.get("categories"))
+            if not has_target_cat and not constraints.get("sort_by"):
+                gated = [
+                    c for c in candidates
+                    if c["relevance_score"] >= 0.35 and (c["dense_score"] >= 0.25 or c["bm25_score"] >= 0.15)
+                ]
+                if gated:
+                    candidates = gated
+            elif has_target_cat and not constraints.get("sort_by"):
+                # Within an explicitly detected category, drop candidates with zero semantic AND zero keyword relevance when strong matches exist
+                strong = [c for c in candidates if c["dense_score"] >= 0.22 or c["bm25_score"] >= 0.15]
+                if strong:
+                    candidates = strong
+
         sort_by = constraints.get("sort_by")
         if sort_by and candidates and intent != "insufficient_evidence":
             candidates = self._apply_superlative_sort(

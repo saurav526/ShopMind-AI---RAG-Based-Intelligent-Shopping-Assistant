@@ -493,5 +493,27 @@ def test_superlative_sorting():
         assert weights == sorted(weights)
 
 
+def test_category_relevance_gating():
+    """Verify category detection & relevance gating ('best air fryer' returns Utensils/Air Fryers, never Shoes)."""
+    from app.rag.pipeline import rag_engine
+
+    with SessionLocal() as db:
+        res = rag_engine.hybrid_retrieve(db, query="best air fryer", top_k=5)
+        assert res["constraints"].get("category") == "Utensils"
+        assert len(res["results"]) >= 1
+        assert all(p["category"] == "Utensils" for p in res["results"])
+        assert all(p["category"] != "Shoes" for p in res["results"])
+        assert any("air fryer" in p["name"].lower() for p in res["results"])
+
+        # Named-product anchor should resolve Dell UltraSharp U2723QE even when 'MacBook' appears in context
+        mon_res = rag_engine.hybrid_retrieve(
+            db,
+            query="Why is the Dell UltraSharp U2723QE ideal for a single-cable MacBook programming desk?",
+            top_k=5,
+        )
+        assert any(p["product_id"] == "PROD-MON-002" for p in mon_res["results"])
+
+
+
 
 
