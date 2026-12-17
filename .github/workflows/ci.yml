@@ -29,7 +29,16 @@ jobs:
       - name: Run Automated Pytest Suite (RAG, Tools, Evaluation & OWASP Security)
         env:
           PYTHONPATH: backend
-        run: pytest backend/tests/test_shopmind.py -v
+          DATABASE_URL: sqlite:///./data/shopmind.db
+          GEMINI_API_KEY: ""
+        run: pytest backend/tests -v
+
+      - name: Enforce RAG Evaluation Quality Thresholds
+        env:
+          PYTHONPATH: backend
+          DATABASE_URL: sqlite:///./data/shopmind.db
+          GEMINI_API_KEY: ""
+        run: python -m app.evaluation.ci_gate
 
   frontend-typecheck-and-build:
     runs-on: ubuntu-latest
