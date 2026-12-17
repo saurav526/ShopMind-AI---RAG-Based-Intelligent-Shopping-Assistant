@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 # --- Auth Schemas ---
@@ -107,11 +107,27 @@ class RAGSearchRequest(BaseModel):
     min_rating: Optional[float] = None
     use_reranker: bool = True
 
+    @field_validator("query")
+    @classmethod
+    def query_must_not_be_blank(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Query must not be empty or whitespace.")
+        return stripped
+
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     conversation_id: Optional[str] = None
     preferences: Optional[Dict[str, Any]] = None
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Message must not be empty or whitespace.")
+        return stripped
 
 
 class RecommendedProductCard(BaseModel):
@@ -154,3 +170,20 @@ class EvaluationRunRequest(BaseModel):
     sample_size: Optional[int] = Field(default=None, ge=5, le=200)
     top_k: int = Field(default=5, ge=1, le=10)
     thresholds: Optional[Dict[str, float]] = None
+
+
+class WishlistAddRequest(BaseModel):
+    product_id: str = Field(..., min_length=3, max_length=64)
+    notes: Optional[str] = Field(default=None, max_length=500)
+    target_price: Optional[float] = Field(default=None, ge=0)
+
+
+class WishlistTargetPriceRequest(BaseModel):
+    target_price: Optional[float] = Field(default=None, ge=0)
+
+
+class SavedComparisonCreateRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    product_ids: List[str] = Field(..., min_length=2, max_length=4)
+    notes: Optional[str] = Field(default=None, max_length=500)
+
