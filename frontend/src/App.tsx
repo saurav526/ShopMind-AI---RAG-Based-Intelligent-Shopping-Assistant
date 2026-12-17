@@ -1,13 +1,14 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
-import { authService } from './services/api';
+import { authService, wishlistService } from './services/api';
 import { User } from './types';
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })));
 const ExplorerPage = lazy(() => import('./pages/ExplorerPage').then((m) => ({ default: m.ExplorerPage })));
 const ComparisonPage = lazy(() => import('./pages/ComparisonPage').then((m) => ({ default: m.ComparisonPage })));
+const WishlistPage = lazy(() => import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage })));
 const EvaluationPage = lazy(() => import('./pages/EvaluationPage').then((m) => ({ default: m.EvaluationPage })));
 const DataSciencePage = lazy(() => import('./pages/DataSciencePage').then((m) => ({ default: m.DataSciencePage })));
 const SecurityPage = lazy(() => import('./pages/SecurityPage').then((m) => ({ default: m.SecurityPage })));
@@ -31,9 +32,10 @@ export const App: React.FC = () => {
     }
   });
 
-  const handleToggleSave = (productId: string) => {
+  const handleToggleSave = async (productId: string) => {
+    const alreadySaved = savedList.includes(productId);
     setSavedList((prev) => {
-      const next = prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId];
+      const next = alreadySaved ? prev.filter((id) => id !== productId) : [...prev, productId];
       try {
         localStorage.setItem('shopmind_saved', JSON.stringify(next));
       } catch {
@@ -41,7 +43,30 @@ export const App: React.FC = () => {
       }
       return next;
     });
+    if (user) {
+      try {
+        if (alreadySaved) {
+          await wishlistService.remove(productId);
+        } else {
+          await wishlistService.add(productId);
+        }
+      } catch {
+        // preserve local state even if backend call fails transiently
+      }
+    }
   };
+
+  useEffect(() => {
+    if (!user) return;
+    wishlistService
+      .list()
+      .then((res) => {
+        const remoteIds: string[] = (res.items || []).map((i: any) => i.product_id);
+        setSavedList(remoteIds);
+        localStorage.setItem('shopmind_saved', JSON.stringify(remoteIds));
+      })
+      .catch(() => {});
+  }, [user]);
 
   const handleToggleCompare = (productId: string) => {
     setCompareList((prev) => {
@@ -58,7 +83,7 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-[#070B14] text-slate-100">
-        <Navbar user={user} setUser={setUser} compareList={compareList} />
+        <Navbar user={user} setUser={setUser} compareList={compareList} savedCount={savedList.length} />
         <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -94,6 +119,19 @@ export const App: React.FC = () => {
                 element={
                   <ComparisonPage
                     compareList={compareList}
+                    setCompareList={setCompareList}
+                  />
+                }
+              />
+              <Route
+                path="/wishlist"
+                element={
+                  <WishlistPage
+                    user={user}
+                    savedList={savedList}
+                    onToggleSave={handleToggleSave}
+                    compareList={compareList}
+                    onToggleCompare={handleToggleCompare}
                     setCompareList={setCompareList}
                   />
                 }
