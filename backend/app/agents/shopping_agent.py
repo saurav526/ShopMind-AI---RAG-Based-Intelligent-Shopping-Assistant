@@ -1,6 +1,7 @@
 """Agentic Shopping Assistant with 8 structured tools, LangGraph controlled workflow, and Google Gemini LLM integration."""
 # this module defines the ShopMindAgent, which orchestrates product discovery, comparison, and recommendation tasks using a combination of retrieval-augmented generation (RAG), structured tools, and security guardrails.
 import os
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple, TypedDict
 
@@ -251,6 +252,7 @@ class AgentState(TypedDict):
     rewritten_query: str
     retrieved_products: List[Dict[str, Any]]
     comparison_table: Optional[List[Dict[str, Any]]]
+    exclusion_audit: Optional[Dict[str, Any]]
     confidence_score: float
     retrieval_latency_ms: float
     generation_latency_ms: float
@@ -379,13 +381,49 @@ CRITICAL RULES:
                 "retrieval_latency_ms": 2.5,
             }
 
+        # Handle conversational ordinal price follow-up like "cheaper than the first one"
+        ord_map = {"first": 0, "1st": 0, "#1": 0, "second": 1, "2nd": 1, "#2": 1, "third": 2, "3rd": 2, "#3": 2}
+        ord_match = re.search(
+            r"\b(?:cheaper|more\s+affordable|lower\s+price)\s+than\s+(?:the\s+)?(first|1st|#1|second|2nd|#2|third|3rd|#3)(?:\s+(?:one|option|product|pick))?\b",
+            q_lower,
+        )
+        effective_query = query
+        effective_prior = dict(prior)
+        if ord_match and last_ids:
+            ord_idx = ord_map.get(ord_match.group(1), 0)
+            if 0 <= ord_idx < len(last_ids):
+                ref_id = last_ids[ord_idx]
+                if ref_id in rag_engine.product_id_to_idx:
+                    ref_prod = rag_engine.products_cache[rag_engine.product_id_to_idx[ref_id]]
+                    effective_prior["category"] = ref_prod["category"]
+                    effective_prior["max_price"] = max(100.0, float(ref_prod["price"]) - 1.0)
+                    effective_prior["reference_product_id"] = ref_prod["product_id"]
+                    effective_prior.pop("brand", None)
+                    effective_prior.pop("brands", None)
+                    effective_query = f"cheaper alternative {ref_prod['category']} under ₹{int(effective_prior['max_price'])}"
+
         retrieval = ShoppingTools.search_products(
             db=db,
-            query=query,
+            query=effective_query,
             top_k=5,
-            prior_constraints=prior,
+            prior_constraints=effective_prior,
         )
         intent = retrieval["intent"]
+        if intent == "why_not_product":
+            eval_constraints = retrieval["constraints"]
+            audit = rag_engine.explain_product_exclusion(db=db, query=query, active_constraints=eval_constraints, top_k=5)
+            target_prods = [audit["target_product"]] if audit.get("target_product") else []
+            return {
+                "intent": "why_not_product",
+                "constraints": eval_constraints,
+                "rewritten_query": f"Explain why product was excluded under {eval_constraints}",
+                "retrieved_products": target_prods,
+                "comparison_table": None,
+                "exclusion_audit": audit,
+                "confidence_score": 0.92 if audit.get("found") else 0.55,
+                "retrieval_latency_ms": retrieval["retrieval_latency_ms"],
+            }
+
         results = retrieval["results"]
         comparison_table = None
 
@@ -429,6 +467,7 @@ CRITICAL RULES:
         constraints: Dict[str, Any],
         products: List[Dict[str, Any]],
         comparison_table: Optional[List[Dict[str, Any]]],
+        exclusion_audit: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Builds a 100% evidence-grounded synthesis citing exact Product IDs, prices, and specifications."""
         q_lower = query.lower()
@@ -496,6 +535,43 @@ CRITICAL RULES:
             )
             return "\n".join(lines)
 
+        if intent == "why_not_product":
+            audit = exclusion_audit or {}
+            target_p = audit.get("target_product") or (products[0] if products else None)
+            reasons = audit.get("reasons") or []
+            if not target_p:
+                return (
+                    "### Why Product Was Not Recommended\n"
+                    "- **Status**: We do not have sufficient verified catalog evidence matching that product name or ID in our catalog.\n"
+                    "- **Policy**: ShopMind AI never fabricates unlisted products or filter reasons."
+                )
+            reason_bullets = "\n".join(f"- **Constraint Check**: {r}" for r in reasons)
+            return (
+                f"### Why Not {target_p['name']} ({target_p['product_id']})?\n"
+                f"- **Catalog Item**: **{target_p['name']} ({target_p['product_id']})** — **₹{target_p['price']:,.0f}** "
+                f"(Brand: **{target_p['brand']}**, Category: **{target_p['category']}**, Rating: **{target_p['rating']}/5**)\n"
+                f"- **Active Filter State**: `{constraints}`\n"
+                f"{reason_bullets}"
+            )
+
+        if intent == "gift_occasion":
+            label = constraints.get("gift_label") or "Gift & Occasion Picks"
+            grouped: Dict[str, List[Dict[str, Any]]] = {}
+            for p in products[:6]:
+                grouped.setdefault(p["category"], []).append(p)
+            lines = [f"### {label} ({len(products[:6])} Grounded Catalog Picks)"]
+            for cat_name, items in grouped.items():
+                lines.append(f"\n#### {cat_name}")
+                for p in items:
+                    feat_hint = ", ".join((p.get("features") or [])[:2])
+                    why = ShoppingTools.explain_recommendation(p, constraints, query)
+                    reason = feat_hint if feat_hint else why
+                    lines.append(
+                        f"- **{p['name']} ({p['product_id']})** — **₹{p['price']:,.0f}** "
+                        f"(★{p['rating']}/5): Ideal for {label.lower()} — {reason} ({why})."
+                    )
+            return "\n".join(lines)
+
         # Standard recommendation / technical spec / feature explanation / similar product
         top = products[0]
         lines = [
@@ -527,6 +603,7 @@ CRITICAL RULES:
         constraints = state["constraints"]
         products = state["retrieved_products"]
         comparison_table = state.get("comparison_table")
+        exclusion_audit = state.get("exclusion_audit")
 
         # Build context block with untrusted data boundary tags
         context_blocks: List[str] = []
@@ -574,6 +651,26 @@ CRITICAL RULES:
                         f"not stocked or not present in our catalog, and that ShopMind AI never fabricates unavailable products or specs. "
                         f"Only cite products that appear in RETRIEVED PRODUCT EVIDENCE above, if any."
                     )
+                elif intent == "gift_occasion":
+                    label = constraints.get("gift_label") or "Gift & Occasion"
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Detected Occasion/Mode: {label}\n"
+                        f"Extracted Constraints: {constraints}\n\n"
+                        f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
+                        f"Return a concise category-grouped list (using #### Category headings and bullet points '-') "
+                        f"citing exact Product IDs and ₹ prices with a short one-line grounded reason explaining why each item fits '{label}'."
+                    )
+                elif intent == "why_not_product":
+                    reasons = (exclusion_audit or {}).get("reasons", [])
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Active Filter Constraints: {constraints}\n"
+                        f"Real Filter Audit Reasons: {reasons}\n\n"
+                        f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
+                        f"Explain clearly using headings (###) and bullet points (-) why this product was or was not recommended, "
+                        f"citing the exact Product ID, ₹ price, and only the verified filter audit reasons above."
+                    )
                 else:
                     user_prompt = (
                         f"User Query: {query}\n"
@@ -602,6 +699,7 @@ CRITICAL RULES:
             constraints=constraints,
             products=products,
             comparison_table=comparison_table,
+            exclusion_audit=exclusion_audit,
         )
         gen_ms = round((time.perf_counter() - t0) * 1000, 2)
         provider_label = (
@@ -656,6 +754,7 @@ CRITICAL RULES:
             "rewritten_query": query,
             "retrieved_products": [],
             "comparison_table": None,
+            "exclusion_audit": None,
             "confidence_score": 0.0,
             "retrieval_latency_ms": 0.0,
             "generation_latency_ms": 0.0,
