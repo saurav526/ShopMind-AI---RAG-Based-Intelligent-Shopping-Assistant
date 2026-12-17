@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sparkles,
@@ -15,17 +15,20 @@ import {
   X,
   Lock,
   Menu,
+  Heart,
+  Bell,
 } from 'lucide-react';
-import { authService } from '../services/api';
-import { User } from '../types';
+import { authService, wishlistService } from '../services/api';
+import { PriceDropAlertData, User } from '../types';
 
 interface NavbarProps {
   user: User | null;
   setUser: (u: User | null) => void;
   compareList: string[];
+  savedCount?: number;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) => {
+export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, savedCount = 0 }) => {
   const location = useLocation();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
@@ -35,6 +38,33 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [alerts, setAlerts] = useState<PriceDropAlertData[]>([]);
+  const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
+
+  const loadPriceAlerts = async () => {
+    if (!user) {
+      setAlerts([]);
+      return;
+    }
+    try {
+      const res = await wishlistService.getAlerts();
+      setAlerts(res.alerts || []);
+    } catch {
+      // ignore transient errors
+    }
+  };
+
+  useEffect(() => {
+    loadPriceAlerts();
+    if (!user) return;
+    const onRefresh = () => loadPriceAlerts();
+    window.addEventListener('shopmind-alerts-updated', onRefresh);
+    const timer = window.setInterval(loadPriceAlerts, 60000);
+    return () => {
+      window.removeEventListener('shopmind-alerts-updated', onRefresh);
+      window.clearInterval(timer);
+    };
+  }, [user]);
 
   const navItems = [
     { path: '/', label: 'Overview', icon: Sparkles },
@@ -45,6 +75,12 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
       label: 'Compare',
       icon: GitCompare,
       badge: compareList.length > 0 ? compareList.length : undefined,
+    },
+    {
+      path: '/wishlist',
+      label: 'Wishlist',
+      icon: Heart,
+      badge: savedCount > 0 ? savedCount : undefined,
     },
     { path: '/evaluation', label: 'Evaluation', icon: BarChart3 },
     { path: '/datascience', label: 'Data Lab', icon: FlaskConical },
@@ -131,8 +167,61 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList }) =>
             })}
           </nav>
 
-          {/* Auth Status & Mobile Toggle */}
+          {/* Auth Status, Notifications & Mobile Toggle */}
           <div className="flex shrink-0 items-center gap-2">
+            {user && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowAlertsDropdown((prev) => !prev)}
+                  title="Price-Drop Notifications"
+                  className="relative flex items-center justify-center rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300"
+                >
+                  <Bell className="h-4 w-4" />
+                  {alerts.length > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-extrabold text-slate-950">
+                      {alerts.length}
+                    </span>
+                  )}
+                </button>
+                {showAlertsDropdown && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-800 bg-[#0B1120] p-3 shadow-2xl z-50">
+                    <div className="mb-2 flex items-center justify-between text-xs font-bold text-white">
+                      <span>Price-Drop Alerts ({alerts.length})</span>
+                      <Link
+                        to="/wishlist"
+                        onClick={() => setShowAlertsDropdown(false)}
+                        className="text-[11px] font-semibold text-violet-400 hover:text-violet-300"
+                      >
+                        Manage
+                      </Link>
+                    </div>
+                    {alerts.length === 0 ? (
+                      <p className="py-3 text-center text-[11px] text-slate-400">
+                        No triggered price drops yet. Set target prices in Wishlist.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-60 overflow-y-auto">
+                        {alerts.map((a) => (
+                          <Link
+                            key={a.product_id}
+                            to="/wishlist"
+                            onClick={() => setShowAlertsDropdown(false)}
+                            className="block rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-2.5 text-[11px] hover:border-emerald-400/60"
+                          >
+                            <div className="font-bold text-emerald-300 truncate">{a.product_name}</div>
+                            <div className="mt-0.5 text-slate-300">
+                              Now <strong>₹{a.current_price.toLocaleString('en-IN')}</strong> (Target: ₹
+                              {a.target_price.toLocaleString('en-IN')})
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {user ? (
               <div className="flex items-center gap-2.5">
                 <div className="hidden sm:flex flex-col items-end">
