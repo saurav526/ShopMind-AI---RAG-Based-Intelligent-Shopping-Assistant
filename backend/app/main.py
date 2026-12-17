@@ -2,6 +2,7 @@
 
 # This is the main entry point for the ShopMind AI backend application. It initializes the FastAPI app, sets up the database, seeds default users and products, builds the FAISS+BM25 hybrid vector index, and runs baseline evaluations and security tests.
 
+import asyncio
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
@@ -18,6 +19,7 @@ from app.models.models import AuditLog, EvaluationRun, Product, User
 from app.rag.ingestion import ingest_from_csv_path
 from app.rag.pipeline import rag_engine
 from app.security.scanner import SecurityScanner
+from app.services.price_alerts import check_price_drop_alerts
 
 
 def initialize_system(db: Session) -> None:
@@ -82,14 +84,36 @@ def initialize_system(db: Session) -> None:
         SecurityScanner.run_security_test_suite(db=db)
 
 
+async def _price_drop_background_loop() -> None:
+    """Periodic background task checking wishlist target prices against current catalog prices."""
+    while True:
+        try:
+            await asyncio.sleep(300)
+            with SessionLocal() as bg_db:
+                check_price_drop_alerts(bg_db)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            logger.warning(f"Background price-drop check skipped due to error: {exc}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         initialize_system(db)
+        check_price_drop_alerts(db)
     finally:
         db.close()
-    yield
+    bg_task = asyncio.create_task(_price_drop_background_loop())
+    try:
+        yield
+    finally:
+        bg_task.cancel()
+        try:
+            await bg_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(
