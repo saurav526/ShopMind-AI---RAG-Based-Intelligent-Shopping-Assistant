@@ -441,6 +441,9 @@ class QueryAnalyzer:
 
         spans_to_mask: List[Tuple[int, int]] = []
         for match in neg_trigger_re.finditer(q_lower):
+            # Never treat "why not <product>?" questions as a negative filter exclusion
+            if re.search(r"\bwhy\s+$", q_lower[: match.start()]):
+                continue
             tail = match.group(1)
             brk = positive_break_re.search(tail)
             seg_len = brk.start() if brk else len(tail)
@@ -491,6 +494,76 @@ class QueryAnalyzer:
 
         return excluded_brands, excluded_specs, masked
 
+    GIFT_OCCASION_MAP = [
+        (
+            ["mom", "mother"],
+            "gift_for_mom",
+            "Gift Ideas for Mom",
+            ["Room Decor", "Utensils", "Clothing", "Shoes", "Headphones"],
+            "diffuser lamp planter rug cookware air fryer dinner set kurta slip-on comfortable",
+        ),
+        (
+            ["dad", "father"],
+            "gift_for_dad",
+            "Gift Ideas for Dad",
+            ["Smartwatches", "Accessories", "Shoes", "Clothing", "Utensils"],
+            "smartwatch oxford leather formal shirt ergonomic mouse power bank",
+        ),
+        (
+            ["trekking", "hiking", "camping", "trip", "travel", "outdoors"],
+            "trekking_trip",
+            "Trekking & Outdoor Trip Gear",
+            ["Shoes", "Clothing", "Accessories", "Smartwatches"],
+            "trekking hiking waterproof boots packable down jacket power bank dual-band gps",
+        ),
+        (
+            ["housewarming", "new home"],
+            "housewarming",
+            "Housewarming & Home Setup",
+            ["Room Decor", "Utensils"],
+            "ambient lamp planter wool rug wall art diffuser cookware air fryer dinner set",
+        ),
+        (
+            ["fitness", "workout", "gym", "marathon"],
+            "fitness_occasion",
+            "Fitness & Training Essentials",
+            ["Shoes", "Clothing", "Smartwatches", "Headphones"],
+            "running shoes breathable dri-fit gps smartwatch anc earbuds",
+        ),
+        (
+            ["gift", "gifts", "gifting", "present", "birthday", "anniversary", "diwali", "festive", "friend", "sister", "brother", "wife", "husband", "partner"],
+            "general_gift",
+            "Curated Gift Picks",
+            ["Headphones", "Smartwatches", "Room Decor", "Utensils", "Clothing", "Accessories"],
+            "anc headphones smartwatch diffuser kurta lamp power bank",
+        ),
+    ]
+
+    @classmethod
+    def _extract_gift_occasion(cls, q_lower: str) -> Optional[Dict[str, Any]]:
+        """Detect recipient or occasion gifting intents and map them to candidate categories and feature cues."""
+        gift_cues = (
+            "gift", "gifts", "gifting", "present", "something for", "trekking",
+            "hiking", "camping", "housewarming", "birthday", "anniversary",
+            "diwali", "festive", "trip", "occasion", "for my mom", "for mom",
+            "for mother", "for my dad", "for dad", "for father", "for friend",
+        )
+        if not any(re.search(rf"\b{re.escape(cue)}\b", q_lower) for cue in gift_cues):
+            return None
+        for kws, occ_key, label, cats, exp in cls.GIFT_OCCASION_MAP:
+            if any(re.search(rf"\b{re.escape(kw)}\b", q_lower) for kw in kws):
+                return {"occasion": occ_key, "label": label, "categories": cats, "expansion": exp}
+        return None
+
+    @staticmethod
+    def _is_why_not_query(q_lower: str) -> bool:
+        return bool(
+            re.search(
+                r"\bwhy\s+(?:not|wasn't|was\s+not|isn't|is\s+not|didn't|did\s+not)\b|\bwhy\s+was\s+.*\bexcluded\b|\bnot\s+recommended\b|\bfiltered\s+out\b",
+                q_lower,
+            )
+        )
+
     @classmethod
     def _extract_sort_intent(cls, q_lower: str) -> Optional[str]:
         """Detect superlative/sorting intent without misclassifying comparative 'cheaper than' follow-ups."""
@@ -510,6 +583,10 @@ class QueryAnalyzer:
     def analyze(cls, query: str, prior_constraints: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         q_lower = query.lower()
         constraints: Dict[str, Any] = dict(prior_constraints or {})
+        # Clear single-turn transient reference keys when processing a new turn
+        constraints.pop("compared_product_ids", None)
+        constraints.pop("reference_product_id", None)
+        constraints.pop("target_product_ids", None)
 
         # Extract negative exclusions first and mask negation clauses before positive matching
         excluded_brands, excluded_specs, q_positive = cls._extract_exclusions(q_lower)
@@ -579,18 +656,37 @@ class QueryAnalyzer:
             constraints["brands"] = detected_brands
             constraints.pop("brand", None)
 
-        # Detect budget (e.g., "under ₹80,000", "below 45000", "under ₹10,000")
-        budget_match = re.search(
-            r"(?:under|below|less\s+than|max|budget(?:\s+of)?|within)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)",
+        # Detect budget — check non-INR currencies first so "$1000" converts accurately instead of ₹1000
+        fx_rates = {"usd": 85.0, "$": 85.0, "eur": 92.0, "€": 92.0, "gbp": 108.0, "£": 108.0}
+        fx_match = re.search(
+            r"(?:under|below|less\s+than|max|budget(?:\s+of)?|within)\s*"
+            r"(?:(usd|\$|eur|€|gbp|£)\s*([\d,]+)|([\d,]+)\s*(usd|eur|gbp))\b",
             q_lower,
         )
-        if budget_match:
+        budget_match = None
+        if fx_match:
             try:
-                val = float(budget_match.group(1).replace(",", ""))
-                if val >= 500:
-                    constraints["max_price"] = val
+                cur_sym = (fx_match.group(1) or fx_match.group(4) or "$").lower()
+                raw_amt = float((fx_match.group(2) or fx_match.group(3) or "0").replace(",", ""))
+                if raw_amt > 0:
+                    constraints["max_price"] = round(raw_amt * fx_rates.get(cur_sym, 85.0), 2)
+                    constraints["input_currency"] = {"$": "USD", "usd": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP"}.get(cur_sym, "USD")
+                    budget_match = fx_match
             except Exception:
                 pass
+        else:
+            budget_match = re.search(
+                r"(?:under|below|less\s+than|max|budget(?:\s+of)?|within)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)",
+                q_lower,
+            )
+            if budget_match:
+                try:
+                    val = float(budget_match.group(1).replace(",", ""))
+                    if val >= 500:
+                        constraints["max_price"] = val
+                        constraints.pop("input_currency", None)
+                except Exception:
+                    pass
 
         # Detect rating constraint
         rating_match = re.search(r"rating\s+(?:of\s+)?(?:at\s+least\s+)?(\d\.\d)", q_lower)
@@ -623,6 +719,31 @@ class QueryAnalyzer:
         else:
             constraints.pop("sort_by", None)
 
+        # Follow-up attribute / color refinement (e.g. "same but in black", "in silver")
+        variant_color = None
+        is_same_followup = bool(re.search(r"\b(?:same\s+(?:but|in|with)|like\s+that\s+in|show\s+only|only\s+[a-z0-9]+)\b", q_lower))
+        for color_tok in ("black", "white", "silver", "blue", "grey", "gray", "red", "green", "gold", "pink", "navy", "brown", "beige", "titanium"):
+            if re.search(rf"\b{color_tok}\b", q_lower) and (
+                is_same_followup or bool(re.search(rf"\b(?:in|color|colour)\s+{color_tok}\b", q_lower))
+            ):
+                variant_color = color_tok
+                break
+        if variant_color:
+            constraints["variant_color"] = variant_color
+        elif not is_same_followup:
+            constraints.pop("variant_color", None)
+
+        gift_info = cls._extract_gift_occasion(q_lower)
+        if gift_info:
+            constraints["occasion"] = gift_info["occasion"]
+            constraints["gift_label"] = gift_info["label"]
+            if not detected_categories:
+                constraints["categories"] = gift_info["categories"]
+                constraints.pop("category", None)
+        else:
+            constraints.pop("occasion", None)
+            constraints.pop("gift_label", None)
+
         # Detect Intent strictly from the current query (never inherit shopping intent from prior_constraints)
         intent = "product_discovery"
         cleaned_tokens = re.findall(r"[a-z]+", q_lower)
@@ -636,6 +757,7 @@ class QueryAnalyzer:
             "who are you", "what can you do", "what do you do", "how can you help",
             "how are you", "whats up", "what's up", "help me",
         )
+        is_why_not = cls._is_why_not_query(q_lower)
         current_query_has_constraints = bool(
             detected_categories
             or detected_brands
@@ -644,6 +766,10 @@ class QueryAnalyzer:
             or explicit_ids
             or current_spec_keywords
             or sort_by
+            or gift_info
+            or is_why_not
+            or variant_color
+            or is_same_followup
         )
         is_pure_greeting = (
             not current_query_has_constraints
@@ -686,21 +812,46 @@ class QueryAnalyzer:
             intent = "insufficient_evidence"
         elif any(w in q_lower for w in ["compare", "comparison", "vs", "versus", "advantages and disadvantages"]):
             intent = "product_comparison"
+        elif cls._is_why_not_query(q_lower):
+            intent = "why_not_product"
+            # Preserve prior active constraints when explaining why a named product was excluded
+            constraints = dict(prior_constraints or {})
+            if explicit_ids:
+                constraints["target_product_ids"] = explicit_ids
+            if budget_match:
+                try:
+                    val = float(budget_match.group(1).replace(",", ""))
+                    if val >= 500:
+                        constraints["max_price"] = val
+                except Exception:
+                    pass
+            if excluded_brands:
+                constraints["excluded_brands"] = excluded_brands
+            if excluded_specs:
+                constraints["excluded_specs"] = excluded_specs
         elif any(w in q_lower for w in ["similar to", "alternative to", "cheaper than", "upgrade to", "lower price"]):
             intent = "similar_product"
         elif any(w in q_lower for w in ["why do you recommend", "explain why", "what makes", "how does", "advantages does", "software update policy"]):
             intent = "recommendation_explanation"
+        elif gift_info is not None:
+            intent = "gift_occasion"
         elif any(w in q_lower for w in ["exact", "what processor", "maximum dpi", "which laptop has", "which smartphones", "which monitor"]):
             intent = "technical_specification"
 
         # Query expansion / rewriting
         expansions = [query]
+        if gift_info:
+            expansions.append(gift_info["expansion"])
         if "machine learning" in q_lower or "deep learning" in q_lower:
             expansions.append("NVIDIA GeForce RTX CUDA GPU 16GB DDR5 RAM programming data science")
         if "noise cancellation" in q_lower or "anc" in q_lower:
             expansions.append("Active Noise Cancelling ANC headphones over-ear wireless Sony Bose Sennheiser")
         if "good battery" in q_lower or "battery life" in q_lower:
             expansions.append("90Wh 60-hour 5500mAh 5400mAh 18-hour 14-day 13-day 12-hour battery")
+        if constraints.get("variant_color"):
+            expansions.append(str(constraints["variant_color"]))
+        if is_same_followup and constraints.get("spec_keywords"):
+            expansions.extend(str(sk) for sk in constraints["spec_keywords"])
         if constraints.get("category"):
             expansions.append(str(constraints["category"]))
         if constraints.get("brand"):
@@ -955,8 +1106,10 @@ class HybridRAGEngine:
         q_lower = query.lower()
 
         for idx, prod in enumerate(self.products_cache):
-            # Exclude reference product itself when searching for similar alternatives
+            # Exclude reference product itself when searching for similar or cheaper alternatives
             if reference_product and prod["product_id"] == reference_product["product_id"]:
+                continue
+            if constraints.get("reference_product_id") and prod["product_id"] == constraints["reference_product_id"]:
                 continue
 
             # Post-RRF hard metadata & negation exclusion filters
@@ -1060,6 +1213,14 @@ class HybridRAGEngine:
                     if "machine learning" in use_cases or "deep learning" in use_cases:
                         rerank_boost += 0.55
 
+                # Variant color / attribute boost for multi-turn "same but in <color>" follow-ups
+                v_color = constraints.get("variant_color")
+                if v_color:
+                    if re.search(rf"\b{re.escape(str(v_color).lower())}\b", doc_text_lower):
+                        rerank_boost += 0.90
+                    else:
+                        rerank_boost -= 0.25
+
                 # Bayesian Shrinkage Rating tie-breaker: (v/(v+m))*R + (m/(v+m))*C
                 v_rev = float(prod.get("review_count", 0))
                 r_raw = float(prod["rating"])
@@ -1127,7 +1288,25 @@ class HybridRAGEngine:
                         )
                 candidates = checked_matched
 
-        top_results = candidates[:top_k]
+        if intent == "gift_occasion" and candidates:
+            # Diversify across gift/occasion categories so the grouped list spans helpful verticals
+            by_cat: Dict[str, List[Dict[str, Any]]] = {}
+            for cand in candidates:
+                by_cat.setdefault(cand["category"], []).append(cand)
+            diversified: List[Dict[str, Any]] = []
+            seen_ids = set()
+            for rnd in range(2):
+                for cat_items in by_cat.values():
+                    if rnd < len(cat_items) and cat_items[rnd]["product_id"] not in seen_ids:
+                        diversified.append(cat_items[rnd])
+                        seen_ids.add(cat_items[rnd]["product_id"])
+            for cand in candidates:
+                if cand["product_id"] not in seen_ids:
+                    diversified.append(cand)
+                    seen_ids.add(cand["product_id"])
+            candidates = diversified
+
+        top_results = candidates[: (max(top_k, 6) if intent == "gift_occasion" else top_k)]
 
         if not top_results:
             confidence = 0.85 if intent in ("out_of_scope", "insufficient_evidence") else 0.25
@@ -1206,6 +1385,150 @@ class HybridRAGEngine:
         if not key_fn:
             return candidates
         return sorted(candidates, key=key_fn)
+
+    def _find_target_product_in_query(self, query: str) -> Optional[Dict[str, Any]]:
+        """Locate the specific catalog product referenced in a 'why not this?' query."""
+        q_upper = query.upper()
+        explicit_ids = re.findall(r"PROD-[A-Z]{3}-\d{3}", q_upper)
+        if explicit_ids and explicit_ids[0] in self.product_id_to_idx:
+            return self.products_cache[self.product_id_to_idx[explicit_ids[0]]]
+
+        q_lower = query.lower()
+        for prod in self.products_cache:
+            if prod["name"].lower() in q_lower:
+                return prod
+
+        q_tokens = set(_tokenize(query)) - {"why", "not", "was", "wasnt", "this", "product", "recommended", "excluded", "under", "for"}
+        best_prod: Optional[Dict[str, Any]] = None
+        best_score = 0.0
+        for prod in self.products_cache:
+            name_tokens = [t for t in _tokenize(prod["name"]) if len(t) > 1]
+            if not name_tokens:
+                continue
+            overlap = sum(1 for t in name_tokens if t in q_tokens) / len(name_tokens)
+            if prod["brand"].lower() in q_tokens:
+                overlap += 0.15
+            if overlap > best_score:
+                best_score = overlap
+                best_prod = prod
+        return best_prod if best_score >= 0.45 else None
+
+    def explain_product_exclusion(
+        self,
+        db: Session,
+        query: str,
+        active_constraints: Dict[str, Any],
+        top_k: int = 5,
+    ) -> Dict[str, Any]:
+        """Audit a specific product against active filter constraints using real filter checks."""
+        self.ensure_initialized(db)
+        prod = self._find_target_product_in_query(query)
+        if not prod:
+            return {
+                "found": False,
+                "target_product": None,
+                "reasons": [
+                    "No matching product from the verified ShopMind AI catalog could be identified in your question."
+                ],
+                "passed_all_filters": False,
+                "rank": None,
+            }
+
+        idx = self.product_id_to_idx[prod["product_id"]]
+        doc_chunk_lower = self.document_chunks[idx].lower()
+        reasons: List[str] = []
+
+        if "category" in active_constraints and prod["category"].lower() != str(active_constraints["category"]).lower():
+            reasons.append(
+                f"Category mismatch: active filter requires '{active_constraints['category']}', whereas {prod['name']} is in '{prod['category']}'."
+            )
+        elif "categories" in active_constraints and prod["category"] not in active_constraints["categories"]:
+            reasons.append(
+                f"Category mismatch: active categories {active_constraints['categories']} exclude '{prod['category']}'."
+            )
+
+        if "max_price" in active_constraints and prod["price"] > float(active_constraints["max_price"]):
+            cap = float(active_constraints["max_price"])
+            diff = prod["price"] - cap
+            reasons.append(
+                f"Budget constraint: priced at ₹{prod['price']:,.0f}, which exceeds your ₹{cap:,.0f} max budget by ₹{diff:,.0f}."
+            )
+
+        if "min_price" in active_constraints and prod["price"] < float(active_constraints["min_price"]):
+            floor = float(active_constraints["min_price"])
+            reasons.append(
+                f"Minimum price constraint: ₹{prod['price']:,.0f} is below your ₹{floor:,.0f} floor."
+            )
+
+        if "brand" in active_constraints and prod["brand"].lower() != str(active_constraints["brand"]).lower():
+            reasons.append(
+                f"Brand constraint: active filter restricts results to '{active_constraints['brand']}', whereas this item is '{prod['brand']}'."
+            )
+        elif "brands" in active_constraints and prod["brand"] not in active_constraints["brands"]:
+            reasons.append(
+                f"Brand constraint: '{prod['brand']}' is outside your selected brands {active_constraints['brands']}."
+            )
+
+        ex_brands = {b.lower() for b in active_constraints.get("excluded_brands", [])}
+        if ex_brands and prod["brand"].lower() in ex_brands:
+            reasons.append(
+                f"Negative brand exclusion: '{prod['brand']}' was explicitly excluded by your 'not {prod['brand']}' filter."
+            )
+
+        for ex_spec in active_constraints.get("excluded_specs", []):
+            if re.search(rf"\b{re.escape(ex_spec.lower())}\b", doc_chunk_lower):
+                reasons.append(
+                    f"Negative spec exclusion: this product contains '{ex_spec}', which you excluded."
+                )
+
+        if "min_rating" in active_constraints and prod["rating"] < float(active_constraints["min_rating"]):
+            reasons.append(
+                f"Rating constraint: rated {prod['rating']}/5 vs required minimum {active_constraints['min_rating']}/5."
+            )
+
+        missing_specs = [
+            skw for skw in active_constraints.get("spec_keywords", []) if skw.lower() not in doc_chunk_lower
+        ]
+        if missing_specs:
+            reasons.append(
+                f"Specification gap: missing required feature(s)/spec(s) {missing_specs} from your active search criteria."
+            )
+
+        passed_all = len(reasons) == 0
+        rank_pos = None
+        if passed_all:
+            # Passed hard constraints — measure its real rank within matching candidates
+            check_q = active_constraints.get("category") or prod["category"]
+            ranked = self.hybrid_retrieve(
+                db=db,
+                query=str(check_q),
+                top_k=max(20, len(self.products_cache)),
+                prior_constraints=active_constraints,
+            )["results"]
+            for i, cand in enumerate(ranked, start=1):
+                if cand["product_id"] == prod["product_id"]:
+                    rank_pos = i
+                    break
+            if rank_pos and rank_pos > top_k:
+                reasons.append(
+                    f"Passed all hard filters, but ranked #{rank_pos} by hybrid relevance/rerank score outside the top {top_k} slots."
+                )
+            else:
+                reasons.append(
+                    f"Actually passes all current constraints ({active_constraints or 'no active filters'}) and qualifies near rank #{rank_pos or 1}."
+                )
+
+        return {
+            "found": True,
+            "target_product": {
+                **prod,
+                "document_chunk": self.document_chunks[idx],
+                "relevance_score": 0.90,
+            },
+            "reasons": reasons,
+            "passed_all_filters": passed_all,
+            "rank": rank_pos,
+        }
 
     def find_similar_products(
         self,
