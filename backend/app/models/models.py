@@ -6,7 +6,9 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import (JSON,Boolean,
+from sqlalchemy import (
+    JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -15,6 +17,7 @@ from sqlalchemy import (JSON,Boolean,
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -42,6 +45,12 @@ class User(Base):
     )
     preferences: Mapped[Optional["UserPreference"]] = relationship(
         "UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+    wishlist_items: Mapped[List["WishlistItem"]] = relationship(
+        "WishlistItem", back_populates="user", cascade="all, delete-orphan"
+    )
+    saved_comparisons: Mapped[List["SavedComparison"]] = relationship(
+        "SavedComparison", back_populates="user", cascade="all, delete-orphan"
     )
 
 
@@ -257,3 +266,43 @@ class AuditLog(Base):
     resource_id: Mapped[str] = mapped_column(String(80), nullable=False)
     details: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class WishlistItem(Base):
+    __tablename__ = "wishlist_items"
+    __table_args__ = (
+        UniqueConstraint("user_id", "product_id", name="uq_wishlist_user_product"),
+        CheckConstraint("target_price IS NULL OR target_price >= 0", name="check_positive_target_price"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    product_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("products.product_id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    target_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    alert_triggered: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    triggered_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    alert_triggered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    user: Mapped["User"] = relationship("User", back_populates="wishlist_items")
+    product: Mapped["Product"] = relationship("Product")
+
+
+class SavedComparison(Base):
+    __tablename__ = "saved_comparisons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    comparison_uid: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    product_ids: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    comparison_snapshot: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+    user: Mapped["User"] = relationship("User", back_populates="saved_comparisons")
+
