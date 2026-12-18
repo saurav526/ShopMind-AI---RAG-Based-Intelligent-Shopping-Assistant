@@ -2,15 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Heart,
-  GitCompare,
+  ArrowLeftRight,
   Trash2,
   Lock,
-  Sparkles,
+  ShoppingBag,
   ArrowRight,
   BellRing,
   CheckCircle2,
   Wallet,
-  Compass,
   Tag,
 } from 'lucide-react';
 import { wishlistService, productService } from '../services/api';
@@ -174,7 +173,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
               onClick={() => navigate('/explorer')}
               className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-orange-300 hover:text-orange-700"
             >
-              <Compass className="h-3.5 w-3.5 text-orange-600" />
+              <ShoppingBag className="h-3.5 w-3.5 text-orange-600" />
               Browse Catalog
             </button>
           </div>
@@ -238,7 +237,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
         ) : user ? (
           wishlistItems.length === 0 ? (
             <div className="commerce-panel p-12 text-center">
-              <Sparkles className="mx-auto mb-2.5 h-8 w-8 text-orange-500" />
+              <ShoppingBag className="mx-auto mb-2.5 h-8 w-8 text-orange-500" />
               <p className="font-display text-sm font-bold text-slate-900">Your persisted wishlist is empty.</p>
               <p className="mt-1 text-xs text-slate-500">
                 Click the heart icon on any product in Catalog or AI Concierge to save and set price alerts.
@@ -340,7 +339,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
       {/* Saved Comparisons */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <GitCompare className="h-5 w-5 text-orange-600" />
+          <ArrowLeftRight className="h-5 w-5 text-orange-600" />
           <h2 className="font-display text-lg font-bold text-slate-900">
             Saved Comparisons ({savedComparisons.length})
           </h2>
