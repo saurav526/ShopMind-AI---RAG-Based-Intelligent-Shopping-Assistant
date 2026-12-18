@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Star,
   ExternalLink,
@@ -51,7 +52,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const DeptIcon = theme.icon;
 
   return (
-    <div className="commerce-card group relative flex flex-col justify-between overflow-hidden hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl hover:shadow-slate-900/10">
+    <motion.div
+      initial={{ opacity: 0, y: 14, rotateX: 5 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      whileHover={{ y: -7, rotateX: 2.5, rotateY: -2, scale: 1.01 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ type: 'spring', stiffness: 250, damping: 22 }}
+      style={{ transformPerspective: 1050, transformStyle: 'preserve-3d' }}
+      className="commerce-card group relative flex flex-col justify-between overflow-hidden hover:border-orange-300 hover:shadow-2xl hover:shadow-slate-900/12"
+    >
       <div>
         {/* Editorial Amazon / Flipkart / Myntra Studio Stage Backdrop */}
         <div
@@ -307,6 +316,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>
-    </div>
+    </motion.div>
   );
 };
