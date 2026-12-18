@@ -53,6 +53,28 @@ interface AssistantPageProps {
   onToggleSave?: (productId: string) => void;
 }
 
+const INTENT_LABELS: Record<string, string> = {
+  product_discovery: 'Product Discovery',
+  catalog_overview: 'Catalog Overview',
+  product_comparison: 'Side-by-Side Comparison',
+  similar_product: 'Similar Alternatives',
+  gift_occasion: 'Gift & Occasion Concierge',
+  technical_specification: 'Spec Verification',
+  recommendation_explanation: 'Recommendation Reasoning',
+  why_not_product: 'Filter Exclusion Audit',
+  insufficient_evidence: 'Catalog Boundary',
+  out_of_scope: 'Out of Scope',
+  greeting: 'Welcome',
+  adversarial_security: 'Security Guardrail',
+};
+
+const QUICK_FOLLOWUPS = [
+  'Compare the top two',
+  'Cheaper than the first one',
+  'Highest rated option',
+  'What categories do you sell?',
+];
+
 export const AssistantPage: React.FC<AssistantPageProps> = ({
   compareList,
   onToggleCompare,
@@ -468,7 +490,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
                       {turn.intent && (
                         <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 border border-orange-200">
-                          Intent: {turn.intent}
+                          {INTENT_LABELS[turn.intent] || turn.intent}
                         </span>
                       )}
 
@@ -555,16 +577,41 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   )}
 
                   {/* 3rd: Concise Final AI Verdict */}
-                  {turn.recommended_products && turn.recommended_products.length > 0 ? (
-                    <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm">
-                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700">
-                        <Award className="h-4 w-4 text-orange-600" />
-                        Final AI Verdict
+                  {turn.role === 'user' ? (
+                    <p className="text-sm font-medium leading-relaxed text-white">{turn.content}</p>
+                  ) : turn.recommended_products && turn.recommended_products.length > 0 ? (
+                    <div className="rounded-2xl border border-orange-200 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50/60 via-white to-amber-50/35 p-4 shadow-sm">
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-600 text-white shadow-sm">
+                            <Award className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="font-display text-xs font-extrabold uppercase tracking-wider text-orange-800">
+                            ShopMind Concierge Verdict
+                          </span>
+                        </div>
+                        {turn.recommended_products.length >= 2 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              turn.recommended_products!.slice(0, 2).forEach((p) => {
+                                if (!compareList.includes(p.product_id)) {
+                                  onToggleCompare(p.product_id);
+                                }
+                              });
+                            }}
+                            className="rounded-lg border border-orange-200 bg-white px-2.5 py-1 text-[11px] font-bold text-orange-700 transition hover:bg-orange-50"
+                          >
+                            + Pin Top 2 to Compare
+                          </button>
+                        )}
                       </div>
                       <FormattedMarkdown content={turn.content} />
                     </div>
                   ) : (
-                    <FormattedMarkdown content={turn.content} />
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                      <FormattedMarkdown content={turn.content} />
+                    </div>
                   )}
 
                   {/* Assistant Footer: Provider & Feedback Buttons */}
@@ -624,32 +671,52 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           )}
         </div>
 
-        {/* Input Box */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSendMessage();
-          }}
-          className="border-t border-slate-200 bg-slate-50/70 p-4 rounded-b-2xl"
-        >
-          <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 shadow-sm focus-within:border-orange-500">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about products, budgets, comparisons, or follow up on your preferences..."
-              className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-              Send
-            </button>
-          </div>
-        </form>
+        {/* Prompt Composer & Contextual Follow-Ups */}
+        <div className="border-t border-slate-200 bg-slate-50/80 p-4 rounded-b-2xl space-y-2.5">
+          {turns.length > 0 && !loading && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                Follow up:
+              </span>
+              {QUICK_FOLLOWUPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => handleSendMessage(chip)}
+                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+          >
+            <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 shadow-sm focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20">
+              <Bot className="h-4 w-4 shrink-0 text-orange-600" />
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about products, budgets, comparisons, or follow up (e.g. 'not ASUS', 'cheaper')..."
+                className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Ask Concierge
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
