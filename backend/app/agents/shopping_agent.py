@@ -572,28 +572,22 @@ CRITICAL RULES:
                     )
             return "\n".join(lines)
 
-        # Standard recommendation / technical spec / feature explanation / similar product
-        top = products[0]
-        lines = [
-            f"### Top Grounded Recommendations ({len(products[:4])} Verified Matches)"
-        ]
-        for idx, p in enumerate(products[:4], start=1):
-            specs = p.get("specifications") or {}
-            spec_items = " • ".join(f"**{k.replace('_', ' ').title()}**: {v}" for k, v in list(specs.items())[:6])
-            feat_items = ", ".join((p.get("features") or [])[:6])
-            why = ShoppingTools.explain_recommendation(p, constraints, query)
-            lines.append(
-                f"\n### {idx}. {p['name']} ({p['product_id']})\n"
-                f"- **Price & Discount**: **₹{p['price']:,.0f}** ({p['discount']:.0f}% OFF)\n"
-                f"- **Rating & Stock**: **{p['rating']}/5** ({p['review_count']:,} reviews) • {p['availability']}\n"
-                f"- **Key Specifications**: {spec_items}\n"
-                f"- **Top Features**: {feat_items}\n"
-                f"- **Why Recommended**: {why}"
-            )
-        lines.append(
-            f"\n### Best Overall Pick\n"
-            f"- **{top['name']} ({top['product_id']})** at **₹{top['price']:,.0f}** offers the strongest match for your requirements."
+        # Concise 1-winner Final Verdict recommending the single best product among the retrieved options
+        analyzed = products[:5]
+        top = analyzed[0]
+        others = [f"{p['name']} ({p['product_id']})" for p in analyzed[1:]]
+        other_clause = (
+            f"Over other matches above ({', '.join(others)}), **{top['name']} ({top['product_id']})** "
+            f"offers the strongest overall match for your request ({ShoppingTools.explain_recommendation(top, constraints, query)})."
+            if others
+            else f"**{top['name']} ({top['product_id']})** is the clearest grounded match ({ShoppingTools.explain_recommendation(top, constraints, query)})."
         )
+
+        lines = [
+            "### Final Verdict",
+            f"- **Buy Recommendation**: **{top['name']} ({top['product_id']})** — **₹{top['price']:,.0f}** (★{top['rating']}/5)",
+            f"- **Why It Is Best Among the Above**: {other_clause}",
+        ]
         return "\n".join(lines)
 
     def _node_generate(self, state: AgentState) -> Dict[str, Any]:
@@ -677,8 +671,11 @@ CRITICAL RULES:
                         f"Detected Shopping Intent: {intent}\n"
                         f"Extracted Constraints: {constraints}\n\n"
                         f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
-                        f"Provide a clear, strictly grounded response citing exact Product IDs (e.g. PROD-LAP-001) and prices in ₹. "
-                        f"Format the entire answer using clean Markdown headings (###) and concise bullet points (-) — do NOT write long paragraphs."
+                        f"IMPORTANT UI CONTEXT: Full product cards with images, prices, ratings, availability, descriptions, and complete specification tables are ALREADY displayed above your reply. "
+                        f"Do NOT list multiple products with per-product bullets or repeat specifications. "
+                        f"Write ONLY a short '### Final Verdict' (2–3 concise bullet points '-') recommending ONE single best product to buy among all the retrieved options: "
+                        f"1) **Buy Recommendation**: the single best product's exact Name (PROD-ID) and ₹ price, and "
+                        f"2) **Why It Is Best Among the Above**: 1–2 concise sentences explaining why it beats the other retrieved products (briefly cite their Product IDs) for this query."
                     )
                 answer, tokens = self._generate_with_gemini(gemini_key, user_prompt)
                 gen_ms = round((time.perf_counter() - t0) * 1000, 2)
