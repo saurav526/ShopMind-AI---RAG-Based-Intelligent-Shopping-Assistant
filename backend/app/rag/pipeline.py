@@ -564,6 +564,20 @@ class QueryAnalyzer:
             )
         )
 
+    @staticmethod
+    def _is_catalog_overview_query(q_lower: str) -> bool:
+        """Detect broad store/catalog/category overview questions like 'what the product catalog are here'."""
+        return bool(
+            re.search(
+                r"\b(?:product\s+catalog|catalog\s+(?:overview|list|summary)|what\s+(?:categories|products|items|brands|all\s+products|is\s+in\s+(?:the\s+|your\s+)?catalog)|which\s+(?:categories|brands)\s+(?:do\s+you|are)|what\s+(?:do\s+you|all\s+do\s+you)\s+(?:sell|stock|have|offer|carry)|store\s+categories|list\s+(?:all\s+)?categories|(?:show|list|tell)\s+(?:me\s+)?(?:the\s+|your\s+)?(?:entire\s+|full\s+)?(?:product\s+)?catalog)\b",
+                q_lower,
+            )
+            or re.search(
+                r"\bwhat\b.*\b(?:product\s+catalog|categories)\b.*\b(?:here|available|have|sell|stock)\b",
+                q_lower,
+            )
+        )
+
     @classmethod
     def _extract_sort_intent(cls, q_lower: str) -> Optional[str]:
         """Detect superlative/sorting intent without misclassifying comparative 'cheaper than' follow-ups."""
@@ -758,7 +772,8 @@ class QueryAnalyzer:
             "how are you", "whats up", "what's up", "help me",
         )
         is_why_not = cls._is_why_not_query(q_lower)
-        current_query_has_constraints = bool(
+        is_catalog_overview = cls._is_catalog_overview_query(q_lower)
+        has_specific_filters = bool(
             detected_categories
             or detected_brands
             or budget_match
@@ -771,6 +786,7 @@ class QueryAnalyzer:
             or variant_color
             or is_same_followup
         )
+        current_query_has_constraints = has_specific_filters or is_catalog_overview
         is_pure_greeting = (
             not current_query_has_constraints
             and (
@@ -810,6 +826,9 @@ class QueryAnalyzer:
             intent = "insufficient_evidence"
         elif constraints.get("category") == "Laptops" and constraints.get("max_price", 999999) <= 25000:
             intent = "insufficient_evidence"
+        elif is_catalog_overview and not has_specific_filters:
+            intent = "catalog_overview"
+            constraints = {}
         elif any(w in q_lower for w in ["compare", "comparison", "vs", "versus", "advantages and disadvantages"]):
             intent = "product_comparison"
         elif cls._is_why_not_query(q_lower):
@@ -985,6 +1004,50 @@ class HybridRAGEngine:
         if not self.products_cache or self.faiss_index is None or len(self.products_cache) != db_count:
             self.build_index_from_db(db)
 
+    def get_catalog_summary(self, db: Session) -> Dict[str, Any]:
+        """Compute live category, brand, and price-range statistics directly from indexed catalog data."""
+        self.ensure_initialized(db)
+        categories_map: Dict[str, Dict[str, Any]] = {}
+        all_brands = set()
+        for p in self.products_cache:
+            cat = p.get("category") or "Other"
+            brand = p.get("brand") or ""
+            price = float(p.get("price") or 0.0)
+            if brand:
+                all_brands.add(brand)
+            entry = categories_map.setdefault(
+                cat,
+                {
+                    "category": cat,
+                    "count": 0,
+                    "min_price": price,
+                    "max_price": price,
+                    "brands": set(),
+                },
+            )
+            entry["count"] += 1
+            entry["min_price"] = min(entry["min_price"], price)
+            entry["max_price"] = max(entry["max_price"], price)
+            if brand:
+                entry["brands"].add(brand)
+
+        categories_list = [
+            {
+                "category": cat,
+                "count": info["count"],
+                "min_price": info["min_price"],
+                "max_price": info["max_price"],
+                "brands": sorted(info["brands"]),
+            }
+            for cat, info in sorted(categories_map.items(), key=lambda kv: (-kv[1]["count"], kv[0]))
+        ]
+        return {
+            "total_products": len(self.products_cache),
+            "total_categories": len(categories_list),
+            "total_brands": len(all_brands),
+            "categories": categories_list,
+        }
+
     def hybrid_retrieve(
         self,
         db: Session,
@@ -1026,16 +1089,19 @@ class HybridRAGEngine:
         if min_rating is not None:
             constraints["min_rating"] = min_rating
 
-        # Short-circuit out_of_scope and greeting queries (do not attach random products)
-        if intent in ("out_of_scope", "greeting"):
-            return {
+        # Short-circuit out_of_scope, greeting, and catalog_overview queries (do not attach random products)
+        if intent in ("out_of_scope", "greeting", "catalog_overview"):
+            payload: Dict[str, Any] = {
                 "intent": intent,
                 "constraints": constraints,
                 "rewritten_query": rewritten_query,
                 "results": [],
-                "confidence_score": 0.95,
+                "confidence_score": 0.96 if intent == "catalog_overview" else 0.95,
                 "retrieval_latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
+            if intent == "catalog_overview":
+                payload["catalog_summary"] = self.get_catalog_summary(db)
+            return payload
 
         # Anchor category when a specific catalog product is named directly (e.g. "Dell UltraSharp U2723QE ... for MacBook")
         q_lower_raw = query.lower()
