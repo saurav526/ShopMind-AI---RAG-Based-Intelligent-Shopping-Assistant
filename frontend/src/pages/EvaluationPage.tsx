@@ -67,8 +67,13 @@ export const EvaluationPage: React.FC = () => {
 
   if (!currentRun) {
     return (
-      <div className="py-16 text-center text-sm text-slate-300">
-        Loading quality & accuracy benchmark results...
+      <div className="space-y-4 py-8">
+        <div className="h-28 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+          ))}
+        </div>
       </div>
     );
   }
@@ -118,13 +123,13 @@ export const EvaluationPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-20">
       {/* Header Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-[#0B1120] p-6 lg:flex-row lg:items-center">
+      <div className="commerce-panel flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <BarChart3 className="h-6 w-6 text-violet-400" />
-            <h1 className="text-2xl font-extrabold text-white">
+            <h1 className="font-display text-2xl font-extrabold text-white">
               Quality & Accuracy Evaluation Dashboard
             </h1>
             <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
