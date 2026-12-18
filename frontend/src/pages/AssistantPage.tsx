@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Send,
   PlusCircle,
@@ -17,6 +18,14 @@ import {
   Check,
   Download,
   Award,
+  Laptop,
+  Headphones,
+  Gift,
+  LayoutGrid,
+  ArrowLeftRight,
+  HelpCircle,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react';
 import { chatService } from '../services/api';
 import { ChatResponseData, Citation, ComparisonRow, Product } from '../types';
@@ -73,6 +82,7 @@ const QUICK_FOLLOWUPS = [
   'Cheaper than the first one',
   'Highest rated option',
   'What categories do you sell?',
+  'What can you do?',
 ];
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({
@@ -95,13 +105,16 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   const prevTurnCountRef = useRef(0);
 
   const suggestedPrompts = [
-    'Suggest the best laptop under ₹80,000 for machine learning and programming.',
-    'Recommend comfortable running shoes under ₹11,000.',
-    'Show me the best winter jacket and cotton hoodie in Clothing.',
-    'Suggest aesthetic room decor items under ₹7,000 like smart lamps or diffusers.',
-    'Recommend tri-ply stainless steel or cast iron kitchen utensils for healthy cooking.',
-    'Which headphones are best for noise cancellation?',
-    'Compare the top two.',
+    { tag: 'Laptops · ML', prompt: 'Suggest the best laptop under ₹80,000 for machine learning and programming.' },
+    { tag: 'Footwear', prompt: 'Recommend comfortable running shoes under ₹11,000.' },
+    { tag: 'Fashion', prompt: 'Show me the best winter jacket and cotton hoodie in Clothing.' },
+    { tag: 'Room Decor', prompt: 'Suggest aesthetic room decor items under ₹7,000 like smart lamps or diffusers.' },
+    { tag: 'Kitchen', prompt: 'Recommend tri-ply stainless steel or cast iron kitchen utensils for healthy cooking.' },
+    { tag: 'Audio ANC', prompt: 'Which headphones are best for noise cancellation?' },
+    { tag: 'Compare', prompt: 'Compare Galaxy S24 and OnePlus 12' },
+    { tag: 'Gift Mode', prompt: 'Gift for my mom under ₹3,000.' },
+    { tag: 'Catalog', prompt: 'What categories and types of products do you sell?' },
+    { tag: 'Guide', prompt: 'What can you do & how do you work?' },
   ];
 
   const loadConversationList = async () => {
@@ -348,15 +361,30 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
         {/* Suggested Shopping Prompts */}
         <div className="commerce-panel p-4">
-          <div className="mb-2.5 text-xs font-bold text-slate-900">Quick Shopping Prompts</div>
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-900">Quick Shopping Prompts</span>
+            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+              {suggestedPrompts.length} Ready
+            </span>
+          </div>
           <div className="space-y-1.5">
-            {suggestedPrompts.map((prompt) => (
+            {suggestedPrompts.map((item) => (
               <button
-                key={prompt}
-                onClick={() => handleSendMessage(prompt)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left text-[11px] leading-snug text-slate-700 transition hover:border-orange-300 hover:bg-orange-50/50 hover:text-orange-900"
+                key={item.prompt}
+                type="button"
+                disabled={loading}
+                onClick={() => handleSendMessage(item.prompt)}
+                className="group w-full rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-left transition hover:border-orange-300 hover:bg-orange-50/60 disabled:opacity-50"
               >
-                {prompt}
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="rounded-md bg-white px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200/80">
+                    {item.tag}
+                  </span>
+                  <ArrowRight className="h-3 w-3 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600" />
+                </div>
+                <div className="text-[11px] leading-snug text-slate-700 group-hover:text-slate-950">
+                  {item.prompt}
+                </div>
               </button>
             ))}
           </div>
@@ -411,52 +439,99 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         {/* Messages Stream */}
         <div ref={messagesContainerRef} className="relative flex-1 space-y-6 overflow-y-auto p-5 max-h-[65vh]">
           {turns.length === 0 ? (
-            <div className="mx-auto my-6 max-w-2xl text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-orange-200 bg-orange-50 text-orange-600">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38 }}
+              className="mx-auto my-4 max-w-3xl text-center"
+            >
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 text-orange-600 shadow-sm">
                 <Bot className="h-7 w-7" />
               </div>
-              <h2 className="font-display mb-2 text-xl font-extrabold text-slate-900">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#131921] px-3 py-1 text-[10px] font-bold text-amber-300">
+                <Sparkles className="h-3 w-3 text-amber-400" />
+                Grounded Catalog Concierge • Multi-Turn Memory • Zero Hallucinations
+              </div>
+              <h2 className="font-display mb-2 text-2xl font-extrabold text-slate-900">
                 How Can I Help You Shop Today?
               </h2>
-              <p className="mx-auto mb-6 max-w-lg text-xs leading-relaxed text-slate-500">
-                Ask for product matches by budget, exclusions (&ldquo;not ASUS&rdquo;), gifts, side-by-side comparisons, or explore what&apos;s in our catalog.
+              <p className="mx-auto mb-6 max-w-xl text-xs leading-relaxed text-slate-500">
+                Ask for product matches by budget, exclusions (&ldquo;not ASUS&rdquo;), gifts, side-by-side comparisons, catalog departments, or concierge capabilities.
               </p>
-              <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   {
                     title: 'ML & Coding Laptops',
                     sub: 'Best laptop under ₹80,000 for machine learning and programming.',
+                    icon: Laptop,
+                    badge: 'bg-orange-50 text-orange-600 border-orange-200',
                   },
                   {
                     title: 'Noise Cancelling Audio',
                     sub: 'Which headphones are best for noise cancellation?',
+                    icon: Headphones,
+                    badge: 'bg-indigo-50 text-indigo-600 border-indigo-200',
+                  },
+                  {
+                    title: 'Head-to-Head Compare',
+                    sub: 'Compare Galaxy S24 and OnePlus 12',
+                    icon: ArrowLeftRight,
+                    badge: 'bg-teal-50 text-teal-600 border-teal-200',
                   },
                   {
                     title: 'Gift & Occasion Concierge',
                     sub: 'Gift for my mom under ₹3,000.',
+                    icon: Gift,
+                    badge: 'bg-rose-50 text-rose-600 border-rose-200',
                   },
                   {
                     title: 'Browse Store Departments',
                     sub: 'What categories and types of products do you sell?',
+                    icon: LayoutGrid,
+                    badge: 'bg-emerald-50 text-emerald-600 border-emerald-200',
                   },
-                ].map((card) => (
-                  <button
-                    key={card.title}
-                    type="button"
-                    onClick={() => handleSendMessage(card.sub)}
-                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-orange-300 hover:bg-orange-50/40"
-                  >
-                    <div className="font-display text-xs font-bold text-orange-700">{card.title}</div>
-                    <div className="mt-1 text-[11px] leading-relaxed text-slate-600">{card.sub}</div>
-                  </button>
-                ))}
+                  {
+                    title: 'Assistant Capabilities',
+                    sub: 'What can you do & how do you work?',
+                    icon: HelpCircle,
+                    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+                  },
+                ].map((card, idx) => {
+                  const CardIcon = card.icon;
+                  return (
+                    <motion.button
+                      key={card.title}
+                      type="button"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={{ y: -3, scale: 1.01 }}
+                      transition={{ duration: 0.25, delay: idx * 0.04 }}
+                      onClick={() => handleSendMessage(card.sub)}
+                      className="group rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-orange-300 hover:bg-orange-50/40 hover:shadow-md"
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className={`flex h-8 w-8 items-center justify-center rounded-xl border ${card.badge}`}>
+                          <CardIcon className="h-4 w-4" />
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600" />
+                      </div>
+                      <div className="font-display text-xs font-bold text-slate-900 group-hover:text-orange-700">
+                        {card.title}
+                      </div>
+                      <div className="mt-1 text-[11px] leading-relaxed text-slate-500">{card.sub}</div>
+                    </motion.button>
+                  );
+                })}
               </div>
-            </div>
+            </motion.div>
           ) : (
             turns.map((turn, idx) => (
-              <div
+              <motion.div
                 key={turn.id}
                 ref={idx === turns.length - 1 ? latestTurnRef : undefined}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24 }}
                 className={`flex flex-col ${turn.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
@@ -607,10 +682,22 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         )}
                       </div>
                       <FormattedMarkdown content={turn.content} />
+                      {loading && idx === turns.length - 1 && (
+                        <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-orange-600">
+                          <span className="h-2 w-2 animate-ping rounded-full bg-orange-500" />
+                          Streaming verified verdict...
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                       <FormattedMarkdown content={turn.content} />
+                      {loading && idx === turns.length - 1 && (
+                        <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-orange-600">
+                          <span className="h-2 w-2 animate-ping rounded-full bg-orange-500" />
+                          Streaming response...
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -659,7 +746,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     </div>
                   )}
                 </div>
-              </div>
+              </motion.div>
             ))
           )}
 
