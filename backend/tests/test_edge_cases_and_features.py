@@ -393,3 +393,18 @@ def test_health_liveness_and_request_id_logging(caplog):
     assert r2.headers.get("X-Request-ID")
 
 
+def test_catalog_overview_queries_return_grounded_category_summary():
+    client = _client()
+    for q in ("what the product catalog are here", "what categories do you sell?"):
+        r = client.post("/api/chat", json={"message": q})
+        assert r.status_code == 200
+        data = r.json()
+        assert data["intent"] == "catalog_overview"
+        assert data["recommended_products"] == []
+        assert data["grounding_verified"] is True
+        answer = data["answer"]
+        for cat in ("Laptops", "Smartphones", "Shoes", "Utensils", "Room Decor"):
+            assert cat in answer
+        assert "PROD-" not in answer
+
+
