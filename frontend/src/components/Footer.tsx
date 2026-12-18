@@ -1,15 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
-  ShieldCheck,
+  ShoppingBag,
+  BadgeCheck,
   BarChart3,
   Lock,
   Layers,
-  GitCompare,
-  Compass,
+  ArrowLeftRight,
   Heart,
-  MessageSquare,
+  Bot,
 } from 'lucide-react';
 
 const SHOP_CATEGORIES = [
@@ -31,7 +30,7 @@ export const Footer: React.FC = () => {
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-              <ShieldCheck className="h-5 w-5" />
+              <BadgeCheck className="h-5 w-5" />
             </div>
             <div>
               <div className="text-xs font-bold text-white">100% Grounded Catalog</div>
@@ -73,7 +72,7 @@ export const Footer: React.FC = () => {
         <div>
           <Link to="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-950/40">
-              <Sparkles className="h-4 w-4 text-white" />
+              <ShoppingBag className="h-4 w-4 text-white" />
             </div>
             <div>
               <span className="font-display text-base font-extrabold tracking-tight text-white">
@@ -114,19 +113,19 @@ export const Footer: React.FC = () => {
           <ul className="space-y-2 text-xs text-slate-400">
             <li>
               <Link to="/explorer" className="inline-flex items-center gap-1.5 hover:text-white">
-                <Compass className="h-3.5 w-3.5 text-amber-400" />
+                <ShoppingBag className="h-3.5 w-3.5 text-amber-400" />
                 Catalog Explorer
               </Link>
             </li>
             <li>
               <Link to="/assistant" className="inline-flex items-center gap-1.5 hover:text-white">
-                <MessageSquare className="h-3.5 w-3.5 text-orange-400" />
+                <Bot className="h-3.5 w-3.5 text-orange-400" />
                 AI Shopping Concierge
               </Link>
             </li>
             <li>
               <Link to="/compare" className="inline-flex items-center gap-1.5 hover:text-white">
-                <GitCompare className="h-3.5 w-3.5 text-teal-400" />
+                <ArrowLeftRight className="h-3.5 w-3.5 text-teal-400" />
                 Side-by-Side & URL Compare
               </Link>
             </li>
