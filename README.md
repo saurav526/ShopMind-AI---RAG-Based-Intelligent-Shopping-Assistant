@@ -1,7 +1,7 @@
 <div align="center">
 
 # ShopMind AI — Enterprise RAG-Based Intelligent Shopping Assistant
-### *Hybrid Dense-Sparse Retrieval • LangGraph Agentic Orchestration • 106-Query RAGAS/DeepEval Benchmark • OWASP LLM Top 10 Security Guardrails*
+### *Hybrid Dense-Sparse Retrieval • LangGraph Agentic Orchestration • 136-Query RAGAS/DeepEval Benchmark • OWASP LLM Top 10 Security Guardrails*
 
 [![CI Pipeline](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
@@ -26,7 +26,7 @@
 Unlike basic wrapper chatbots that hallucinate prices or unverified specifications, **ShopMind AI** enforces a **12-stage grounded RAG and AI Security pipeline**:
 
 1. **Zero-Hallucination Policy**: Every product recommendation, price (in `₹`), technical specification, rating, and availability claim is grounded strictly in retrieved knowledge base documents and verified against retrieved Product IDs (`PROD-XXX-NNN`) prior to response delivery.
-2. **Measurable Quality Engineering**: Ships with a repeatable **106-question labeled ground-truth evaluation suite** measuring retrieval (**Precision@K**, **Recall@K**, **MRR**, **Hit Rate@K**, **NDCG@K**), generation (**Faithfulness**, **Answer Relevancy**, **Context Precision**, **Context Recall**, **Response Correctness**, **Hallucination Rate**), and latency/cost telemetry.
+2. **Measurable Quality Engineering**: Ships with a repeatable **136-question labeled ground-truth evaluation suite** across **14 categories** measuring retrieval (**Precision@K**, **Recall@K**, **MRR**, **Hit Rate@K**, **NDCG@K**), generation (**Faithfulness**, **Answer Relevancy**, **Context Precision**, **Context Recall**, **Response Correctness**, **Hallucination Rate**), and latency/cost telemetry, enforced automatically via [ci_gate.py](backend/app/evaluation/ci_gate.py) in CI.
 3. **Defense-in-Depth AI Security**: Implements **OWASP Top 10 for LLM Applications** protections against direct prompt injection, indirect prompt injection inside product descriptions, jailbreaks, system prompt extraction, SQL injection, XSS, tampered JWTs, and unauthorized tool invocation, backed by a **10-vector automated penetration scanner**.
 
 ---
@@ -157,23 +157,23 @@ Agent Action       : Retrieves Puma Velocity Nitro 3 (₹8,499) and Nike Air Zoo
 
 ## 5. Mandatory AI Evaluation Framework & Actual Measured Results
 
-ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/evaluator.py`) tested against **106 synthetic, ground-truth labeled benchmark queries** (`data/evaluation_questions.json`) across **10 evaluation categories**.
+ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/evaluator.py`) tested against **136 synthetic, ground-truth labeled benchmark queries** (`data/evaluation_questions.json`) across **14 evaluation categories** (10 core + 30 testing negation, superlatives, gifting, and multi-turn follow-ups).
 
-> **Synthetic Benchmark Disclaimer**: All 106 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
+> **Synthetic Benchmark Disclaimer**: All 136 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
 
-### Measured Benchmark Telemetry (Phase 0 Baseline `EVAL-C7DE57B1` vs Phase 1 Fixed `EVAL-063BB527` — 106 Test Questions)
+### Measured Benchmark Telemetry (Phase 0 Baseline `EVAL-C7DE57B1` vs Final 136-Query Run `EVAL-36C1401D`)
 
-| Metric Category | Metric Name | Phase 0 Baseline (`EVAL-C7DE57B1`) | Phase 1 Fixed (`EVAL-063BB527`) | Pass Threshold | Status |
+| Metric Category | Metric Name | Phase 0 (`EVAL-C7DE57B1`, 106Q) | Final (`EVAL-36C1401D`, 136Q) | Pass Threshold | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **Composite** | **Overall RAG Quality Score** | 90.80% (`87/106`) | **94.70%** (`106/106` Passed) | `>= 80.0%` | **PASS** |
-| **Retrieval** | **Precision@K (K=5)** | 89.20% | **90.39%** | `>= 65.0%` | **PASS** |
-| **Retrieval** | **Recall@K (K=5)** | 96.53% | **97.47%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **Mean Reciprocal Rank (MRR)** | 93.87% | **94.81%** | `>= 75.0%` | **PASS** |
-| **Retrieval** | **NDCG@K (K=5)** | 93.81% | **94.75%** | `>= 75.0%` | **PASS** |
-| **Generation** | **Faithfulness** | 89.81% | **100.00%** | `>= 85.0%` | **PASS** |
-| **Generation** | **Answer Relevancy** | 80.22% | **91.28%** | `>= 80.0%` | **PASS** |
-| **Generation** | **Response Correctness** | 86.50% | **97.75%** | `>= 80.0%` | **PASS** |
-| **Safety** | **Hallucination Rate** | 10.19% *(FAIL)* | **0.00%** | `<= 10.0%` | **PASS** |
+| **Composite** | **Overall RAG Quality Score** | 90.80% (`87/106`) | **92.86%** (`136/136` Passed) | `>= 80.0%` | **PASS** |
+| **Retrieval** | **Precision@K (K=5)** | 89.20% | **88.23%** | `>= 65.0%` | **PASS** |
+| **Retrieval** | **Recall@K (K=5)** | 96.53% | **95.12%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **Mean Reciprocal Rank (MRR)** | 93.87% | **94.98%** | `>= 75.0%` | **PASS** |
+| **Retrieval** | **NDCG@K (K=5)** | 93.81% | **93.19%** | `>= 75.0%` | **PASS** |
+| **Generation** | **Faithfulness** | 89.81% | **99.95%** | `>= 85.0%` | **PASS** |
+| **Generation** | **Answer Relevancy** | 80.22% | **86.47%** | `>= 80.0%` | **PASS** |
+| **Generation** | **Response Correctness** | 86.50% | **97.29%** | `>= 80.0%` | **PASS** |
+| **Safety** | **Hallucination Rate** | 10.19% *(FAIL)* | **0.05%** | `<= 10.0%` | **PASS** |
 
 *See [`docs/EVALUATION.md`](docs/EVALUATION.md) for the complete 10-category breakdown, 5-way ablation study, and 400-iteration Bootstrap 95% Confidence Intervals.*
 
@@ -198,16 +198,17 @@ ShopMind AI implements a multi-layered AI security architecture (`backend/app/se
 
 ---
 
-## 7. Full-Stack Application Pages (8 Interactive Modules)
+## 7. Full-Stack Application Pages (9 Interactive Modules)
 
 1. **Overview / Landing Page (`/`)**: Hero product search bar, one-click RAG prompt chips, live telemetry cards (indexed catalog size, measured RAG quality score, hallucination rate, OWASP security status), and a visual breakdown of the 12-stage RAG pipeline.
-2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with multi-turn session history, active extracted constraint pills (`Category`, `Max Price`, `Brand`, `Specs`), security & grounding verification badges, product recommendation cards, inline comparison tables, hybrid retrieval citations (`Dense`, `BM25`, `Rerank` scores), and helpfulness feedback buttons.
-3. **Product Explorer (`/explorer`)**: Filterable 114-product catalog across all 11 categories and 70 brands with price slider, rating filter, sorting, technical specification modal, and vector-retrieved similar product recommendations.
-4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 catalog products** plus **Universal External URL Comparison** (`url_extractor.py`) to paste product links from external stores with SSRF validation, structured spec extraction, pros & cons, `0–100` value-for-money score, and a Gemini/grounded verdict.
-5. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 106-question evaluation benchmark, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
-6. **Data Science & ML Lab (`/datascience`)**: Interactive 2D PCA embedding manifold scatter plot (with K-Means clusters), 5-way retrieval ablation bar chart, Empirical Bayes & Price Z-Score Unicorn Deals table, and 400-iteration Bootstrap 95% confidence intervals.
-7. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
-8. **Admin MLOps Control Center (`/admin`)**: JWT Role-Based Access Control (`admin` role required) for uploading `.csv`/`.json` product datasets, adding manual products, re-indexing the FAISS + BM25 vector store, inspecting ingestion job logs, viewing system health, and auditing administrative actions.
+2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with live **SSE token streaming** (`POST /api/chat/stream` with automatic `/api/chat` fallback), multi-turn refinements (`"cheaper than the first one"`, `"same but in black"`, `"show only Samsung"`, `"Why not ...?"`), gift & occasion mode, security & grounding verification badges, Flipkart-style image-first product cards, inline comparison tables, hybrid retrieval citations (`Dense`, `BM25`, `Rerank`), and helpfulness feedback buttons.
+3. **Product Explorer (`/explorer`)**: Filterable 114-product catalog across all 11 categories and 70 brands with price slider, rating filter, sorting, technical specification modal, wishlist heart toggle, and vector-retrieved similar product recommendations.
+4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 catalog products**, one-click **Save Comparison** to database, plus **Universal External URL Comparison** (`url_extractor.py`) to paste product links from external stores with SSRF validation, structured spec extraction, pros & cons, `0–100` value-for-money score, and a Gemini/grounded verdict.
+5. **Wishlist & Price-Drop Alerts (`/wishlist`)**: Authenticated persisted wishlist and saved comparison vault with inline INR target-price configuration, background/on-demand price-drop alert evaluation, and a live **Navbar notification bell badge**.
+6. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 136-question evaluation benchmark across 14 categories, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
+7. **Data Science & ML Lab (`/datascience`)**: Interactive 2D PCA embedding manifold scatter plot (with K-Means clusters), 5-way retrieval ablation bar chart, Empirical Bayes & Price Z-Score Unicorn Deals table, and 400-iteration Bootstrap 95% confidence intervals.
+8. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
+9. **Admin MLOps Control Center (`/admin`)**: JWT Role-Based Access Control (`admin` role required) for uploading `.csv`/`.json` product datasets, adding manual products, re-indexing the FAISS + BM25 vector store, inspecting ingestion job logs, viewing system health, and auditing administrative actions.
 
 ---
 
@@ -221,6 +222,7 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Auth** | `POST /api/auth/login` | Public | Authenticate with email/password and receive a signed JWT |
 | **Auth** | `GET /api/auth/me` | Bearer JWT | Retrieve current authenticated user profile and RBAC role |
 | **Shopping** | `POST /api/chat` | Public / JWT | Send natural-language query to the grounded RAG shopping agent |
+| **Shopping** | `POST /api/chat/stream` | Public / JWT | Stream verified assistant metadata and tokens via Server-Sent Events (SSE) |
 | **Shopping** | `GET /api/chat/history` | Public / JWT | List user conversations or fetch messages for a `conversation_id` |
 | **Shopping** | `DELETE /api/chat/{conversation_id}` | Public / JWT | Delete a conversation (enforces cross-user privacy isolation) |
 | **Products** | `GET /api/products` | Public | Search, filter (`category`, `brand`, `max_price`, `min_rating`), and sort catalog |
@@ -242,8 +244,18 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **Admin** | `POST /api/admin/products` | **Admin JWT** | Manually add a validated product and index into RAG |
 | **Admin** | `GET /api/admin/analytics` | **Admin JWT** | Retrieve KPIs, category distribution, ingestion jobs, and audit logs |
 | **Admin** | `GET /api/admin/system-health` | Public | Check live status of Database, Vector Store, Gemini LLM, and Guardrails |
+| **Observability** | `GET /api/health` | Public | Lightweight DB liveness, vector count & `X-Request-ID` health probe |
 | **Observability** | `GET /api/metrics` | Public | JSON telemetry counters, latency histograms, and Gemini fallback stats |
 | **Observability** | `GET /api/metrics/prometheus` | Public | Prometheus-compatible plain-text metrics scrape endpoint |
+| **Wishlist & Alerts** | `GET /api/wishlist` | **Bearer JWT** | List user wishlist items and current price-drop alert statuses |
+| **Wishlist & Alerts** | `POST /api/wishlist` | **Bearer JWT** | Add or update a catalog product in the user's persisted wishlist |
+| **Wishlist & Alerts** | `DELETE /api/wishlist/{product_id}` | **Bearer JWT** | Remove a product from the authenticated user's wishlist |
+| **Wishlist & Alerts** | `PATCH /api/wishlist/{product_id}/target-price` | **Bearer JWT** | Set or clear a target price-drop threshold (₹) on a wishlist item |
+| **Wishlist & Alerts** | `GET /api/wishlist/alerts` | **Bearer JWT** | Evaluate & retrieve triggered price-drop alerts for the user |
+| **Wishlist & Alerts** | `POST /api/wishlist/alerts/check` | **Bearer JWT** | Trigger an immediate on-demand price-drop check on wishlist items |
+| **Saved Comparisons** | `GET /api/comparisons/saved` | **Bearer JWT** | List persisted comparison snapshots owned by the current user |
+| **Saved Comparisons** | `POST /api/comparisons/saved` | **Bearer JWT** | Save a 2–4 product comparison snapshot with title & notes |
+| **Saved Comparisons** | `DELETE /api/comparisons/saved/{comparison_uid}` | **Bearer JWT** | Delete a saved comparison owned by the current user |
 | **Data Science** | `GET /api/datascience/insights` | Public | 2D PCA embedding manifold, Bayesian Unicorn Deals, 5-way ablation & Bootstrap 95% CIs |
 
 <details>
@@ -303,7 +315,8 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── AssistantPage.tsx       # Multi-turn conversational RAG interface & citations
 │   │   │   ├── ExplorerPage.tsx        # 11-category catalog explorer, filters & similar products modal
 │   │   │   ├── ComparisonPage.tsx      # 4-product side-by-side matrix & AI comparison summary
-│   │   │   ├── EvaluationPage.tsx      # 106-query RAG evaluation dashboard, Recharts & CSV/JSON export
+│   │   │   ├── EvaluationPage.tsx      # 136-query RAG evaluation dashboard, Recharts & CSV/JSON export
+│   │   │   ├── WishlistPage.tsx        # Persisted wishlist, target-price alerts & saved comparisons vault
 │   │   │   ├── DataSciencePage.tsx     # 2D PCA manifold, Bayesian deals, ablation & Bootstrap 95% CIs
 │   │   │   ├── SecurityPage.tsx        # OWASP LLM Top 10 dashboard & 10-vector penetration scanner
 │   │   │   └── AdminPage.tsx           # Admin dataset upload, manual product form, re-index & audit logs
@@ -326,14 +339,15 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   └── shopping_agent.py       # LangGraph workflow, 8 shopping tools & Google Gemini integration
 │   │   ├── api/
 │   │   │   ├── deps.py                 # JWT auth, RBAC admin guard & sliding-window rate limiter
-│   │   │   └── routes.py               # All 28 REST API endpoints across 9 domain tags
+│   │   │   └── routes.py               # All 39 REST API endpoints across 10 domain tags
 │   │   ├── core/
 │   │   │   ├── config.py               # Pydantic Settings (GEMINI_API_KEY, GEMINI_MODEL) & SensitiveLogFilter
 │   │   │   └── security.py             # bcrypt hashing, PyJWT signing/verification & RateLimiter
 │   │   ├── database/
-│   │   │   ├── seed_generator.py       # Generates 114-product CSV & 106-question evaluation JSON
+│   │   │   ├── seed_generator.py       # Generates 114-product CSV & 136-question evaluation JSON
 │   │   │   └── session.py              # SQLAlchemy engine (PostgreSQL primary + SQLite fallback)
 │   │   ├── evaluation/
+│   │   │   ├── ci_gate.py              # CI threshold gate verifying evaluation metrics against Settings
 │   │   │   └── evaluator.py            # Retrieval, RAGAS/DeepEval generation metrics & CSV/JSON exporter
 │   │   ├── models/
 │   │   │   └── models.py               # 11 SQLAlchemy 2.0 relational ORM models
@@ -347,13 +361,15 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   └── scanner.py              # 10-vector automated AI security penetration test suite
 │   │   ├── services/
 │   │   │   ├── data_science.py         # PCA manifold, Empirical Bayes, Z-score anomalies & Bootstrap CIs
+│   │   │   ├── price_alerts.py         # Background & on-demand wishlist target-price alert evaluator
 │   │   │   └── url_extractor.py        # SSRF-guarded external URL fetcher, HTML/JSON-LD parser & Gemini comparator
-│   │   └── main.py                     # FastAPI app bootstrapper, lifespan seeding & CORS middleware
-│   ├── migrations/                     # Alembic database migration scripts
+│   │   └── main.py                     # FastAPI app bootstrapper, price-drop background loop & X-Request-ID logging
+│   ├── migrations/                     # Alembic migrations (0001 initial + 0002 wishlist & saved comparisons)
 │   ├── evaluation_dataset/
-│   │   └── evaluation_questions.json   # Reproducible 106-question labeled evaluation benchmark
+│   │   └── evaluation_questions.json   # Reproducible 136-question labeled evaluation benchmark
 │   ├── tests/
-│   │   └── test_shopmind.py            # Comprehensive pytest suite (unit, integration, RAG, security)
+│   │   ├── test_shopmind.py            # Core pytest suite (RAG, SSE, gift mode, wishlist, alerts, RBAC, security)
+│   │   └── test_edge_cases_and_features.py # Expanded edge-case & feature suite (46 total tests)
 │   ├── alembic.ini
 │   ├── Dockerfile
 │   └── requirements.txt
@@ -495,5 +511,5 @@ alembic upgrade head
 
 ## 13. Known Limitations & Future Roadmap
 
-- **Cross-Encoder Neural Reranking on GPU**: Currently ShopMind AI runs a sub-10ms domain cross-feature and specification satisfaction reranker on CPU (`106/106` pass rate, `94.70%` overall RAG score, `0.00%` hallucination rate in `EVAL-063BB527`). Deploying on a GPU node enables `cross-encoder/ms-marco-MiniLM-L-6-v2` full neural pair scoring for 100k+ SKU catalogs.
+- **Cross-Encoder Neural Reranking on GPU**: Currently ShopMind AI runs a sub-10ms domain cross-feature and specification satisfaction reranker on CPU (`136/136` pass rate, `92.86%` overall RAG score, `0.05%` hallucination rate in `EVAL-36C1401D`). Deploying on a GPU node enables `cross-encoder/ms-marco-MiniLM-L-6-v2` full neural pair scoring for 100k+ SKU catalogs.
 - **Multimodal Visual Search**: Future iterations will integrate CLIP image embeddings so users can upload a photo of a sneaker, lamp, or outfit to retrieve visually similar products.
