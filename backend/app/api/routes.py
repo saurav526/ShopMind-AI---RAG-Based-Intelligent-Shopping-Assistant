@@ -275,8 +275,16 @@ def stream_chat_with_assistant(
             "intent": chat_resp.intent,
             "extracted_constraints": chat_resp.extracted_constraints,
             "rewritten_query": chat_resp.rewritten_query,
-            "recommended_products": [p.model_dump() for p in chat_resp.recommended_products],
-            "comparison_table": [c.model_dump() for c in chat_resp.comparison_table] if chat_resp.comparison_table else None,
+            "recommended_products": [
+                p.model_dump() if hasattr(p, "model_dump") else p
+                for p in chat_resp.recommended_products
+            ],
+            "comparison_table": [
+                c.model_dump() if hasattr(c, "model_dump") else c
+                for c in chat_resp.comparison_table
+            ]
+            if chat_resp.comparison_table
+            else None,
             "citations": chat_resp.citations,
             "confidence_score": chat_resp.confidence_score,
             "grounding_verified": chat_resp.grounding_verified,
