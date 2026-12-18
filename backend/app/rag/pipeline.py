@@ -566,14 +566,26 @@ class QueryAnalyzer:
 
     @staticmethod
     def _is_catalog_overview_query(q_lower: str) -> bool:
-        """Detect broad store/catalog/category overview questions like 'what the product catalog are here'."""
+        """Detect broad store/catalog/category overview questions across natural phrasings."""
         return bool(
             re.search(
-                r"\b(?:product\s+catalog|catalog\s+(?:overview|list|summary)|what\s+(?:categories|products|items|brands|all\s+products|is\s+in\s+(?:the\s+|your\s+)?catalog)|which\s+(?:categories|brands)\s+(?:do\s+you|are)|what\s+(?:do\s+you|all\s+do\s+you)\s+(?:sell|stock|have|offer|carry)|store\s+categories|list\s+(?:all\s+)?categories|(?:show|list|tell)\s+(?:me\s+)?(?:the\s+|your\s+)?(?:entire\s+|full\s+)?(?:product\s+)?catalog)\b",
+                r"\b(?:"
+                r"product\s+catalog"
+                r"|catalog\s+(?:overview|list|summary)"
+                r"|(?:types?|kinds?|categories|variet(?:y|ies)|sections?|range)\s+of\s+products?"
+                r"|product\s+(?:types?|kinds?|categories)"
+                r"|(?:available|store|all)\s+categories"
+                r"|list\s+(?:all\s+)?categories"
+                r"|(?:show|list|tell)\s+(?:me\s+)?(?:the\s+|your\s+)?(?:entire\s+|full\s+)?(?:product\s+)?catalog"
+                r")\b",
                 q_lower,
             )
             or re.search(
-                r"\bwhat\b.*\b(?:product\s+catalog|categories)\b.*\b(?:here|available|have|sell|stock)\b",
+                r"\b(?:what|which)\b.*\b(?:categories|brands|products?|items?|things|inventory|stock)\b.*\b(?:do\s+you|are\s+(?:in|on|there|here|available)|(?:this|the|your)\s+(?:website|site|store|shop|app|platform|catalog)|sell|stock|have|offer|carry)\b",
+                q_lower,
+            )
+            or re.search(
+                r"\bwhat\b.*\b(?:sell|stock|offer|carry|buy\s+here|(?:is|are)\s+(?:available\s+)?(?:in|on)\s+(?:this|the|your)\s+(?:website|site|store|shop|app|platform|catalog))\b",
                 q_lower,
             )
         )
