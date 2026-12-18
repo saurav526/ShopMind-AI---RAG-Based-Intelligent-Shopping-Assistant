@@ -58,6 +58,9 @@ Executes the OWASP input guardrail, LangGraph shopping agent, hybrid RAG retriev
   - `citations` (`dense_score`, `bm25_score`, `rerank_score`, `evidence_snippet`)
   - `confidence_score`, `grounding_verified`, `security_status`, `latency_ms`, `llm_provider`
 
+### `POST /api/chat/stream`
+Server-Sent Events (`text/event-stream`) endpoint running the exact same OWASP security gate, retrieval pipeline, and hallucination verifier before streaming verified `metadata`, 2-word `token` chunks, and `done` events. Supports automatic fallback to `POST /api/chat` in the frontend.
+
 ### `GET /api/chat/history`
 - Query param `conversation_id` (optional): returns messages for a specific conversation (`403` if owned by another user, `404` if missing). Without `conversation_id`, returns up to 25 recent conversations scoped to the caller.
 
@@ -162,6 +165,33 @@ Returns live statistical and ML outputs from `DataScienceEngine`:
 - `pca_manifold`: `embedding_dimension`, `reduced_dimension` (`2`), `explained_variance_ratio`, `num_clusters` (`7`), `clusters`, and `points`.
 - `ablation_study`: 5-configuration empirical comparison (`MRR`, `Recall@5`, `NDCG@5`).
 - `bootstrap_ci`: 400-resample 95% confidence intervals and standard errors across all 7 evaluation metrics.
+
+---
+
+## 9. Wishlist, Saved Comparisons & Price-Drop Alerts *(Bearer JWT Required)*
+
+All routes below enforce strict `current_user.id` ownership isolation.
+
+- `GET /api/wishlist`: List the user's persisted wishlist items with enriched `ProductResponse` and current alert state.
+- `POST /api/wishlist` (`WishlistAddRequest`: `product_id`, optional `notes`, optional `target_price`): Add or update a product in the wishlist.
+- `DELETE /api/wishlist/{product_id}`: Remove a product from the authenticated user's wishlist (`404` if absent).
+- `PATCH /api/wishlist/{product_id}/target-price` (`WishlistTargetPriceRequest`: `target_price`): Set, update, or clear (`null`) a target-price drop alert and evaluate immediately.
+- `GET /api/wishlist/alerts`: Evaluate and return all triggered price-drop alerts (`price <= target_price`) for the user.
+- `POST /api/wishlist/alerts/check`: Run an explicit on-demand price-drop check for the user.
+- `GET /api/comparisons/saved`: List saved comparison snapshots owned by the user.
+- `POST /api/comparisons/saved` (`SavedComparisonCreateRequest`: `title`, `2..4` `product_ids`, optional `notes`): Validate catalog IDs, compute comparison matrix snapshot, and persist.
+- `DELETE /api/comparisons/saved/{comparison_uid}`: Delete a saved comparison owned by the user (`404` if missing or owned by another user).
+
+---
+
+## 10. Observability & Health (`/api/health`, `/api/metrics*`)
+
+All HTTP responses emit `X-Request-ID` (propagating incoming header or generating a 12-char ID) and `X-Process-Time-Ms`, with structured JSON HTTP request logs.
+
+- `GET /api/health`: Lightweight liveness/readiness check (`SELECT 1` DB check, `products_indexed`, `request_id`).
+- `GET /api/metrics`: JSON request/latency telemetry and `query_cache_entries`.
+- `GET /api/metrics/prometheus`: Prometheus text exposition metrics (`0.0.4`).
+
 
 
 
