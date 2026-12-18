@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.agents.shopping_agent import ShoppingTools, shopping_agent
@@ -1228,4 +1228,23 @@ def delete_saved_comparison(
     db.delete(rec)
     db.commit()
     return {"status": "deleted", "comparison_uid": comparison_uid}
+
+
+@api_router.get("/health", tags=["Observability"])
+def health_liveness(request: Request, db: Session = Depends(get_db)):
+    """Lightweight liveness/readiness probe reporting DB connectivity, vector index count, and request_id."""
+    db_ok = True
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "service": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "database": "connected" if db_ok else "error",
+        "products_indexed": len(rag_engine.products_cache),
+        "request_id": getattr(request.state, "request_id", None),
+    }
+
 
