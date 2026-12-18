@@ -399,7 +399,7 @@ export const EvaluationPage: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={historyLineData} margin={{ top: 5, right: 16, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="run" stroke="#64748B" fontSize={11} interval={0} />
+                <XAxis dataKey="run" stroke="#64748B" fontSize={10} interval="preserveStartEnd" />
                 <YAxis domain={[75, 100]} stroke="#64748B" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#FFFFFF', borderColor: '#CBD5E1', color: '#0F172A', fontSize: '12px' }}
