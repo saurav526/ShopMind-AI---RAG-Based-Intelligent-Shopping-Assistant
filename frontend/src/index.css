@@ -33,12 +33,55 @@
   .perspective-stage {
     perspective: 1200px;
   }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  .depth-z-sm {
+    transform: translateZ(14px);
+  }
+  .depth-z-md {
+    transform: translateZ(26px);
+  }
+  .animate-float-3d {
+    animation: float3d 5.5s ease-in-out infinite;
+  }
+  .animate-shimmer-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .animate-shimmer-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+    animation: shimmerSweep 4.8s ease-in-out infinite;
+    pointer-events: none;
+  }
   .animate-color-flash {
     background-size: 240% 240%;
     animation: gradientFlash 4.2s ease-in-out infinite;
   }
   .animate-orb-breath {
     animation: orbBreath 7s ease-in-out infinite;
+  }
+}
+
+@keyframes float3d {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 12px);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  45%, 100% {
+    transform: translateX(120%);
   }
 }
 
