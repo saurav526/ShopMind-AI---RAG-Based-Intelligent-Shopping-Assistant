@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { GitCompare, ArrowRight, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, X } from 'lucide-react';
 
 interface CompareDockProps {
   compareList: string[];
@@ -25,7 +25,7 @@ export const CompareDock: React.FC<CompareDockProps> = ({
       <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-white/95 px-4 py-3 text-slate-900 shadow-2xl shadow-slate-900/20 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 text-xs font-bold text-orange-700">
-            <GitCompare className="h-4 w-4 text-orange-600" />
+            <ArrowLeftRight className="h-4 w-4 text-orange-600" />
             Compare Tray ({compareList.length}/4):
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
