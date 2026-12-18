@@ -3,7 +3,9 @@
 # This is the main entry point for the ShopMind AI backend application. It initializes the FastAPI app, sets up the database, seeds default users and products, builds the FAISS+BM25 hybrid vector index, and runs baseline evaluations and security tests.
 
 import asyncio
+import json
 import time
+import uuid
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -121,7 +123,7 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description=(
         "Production-grade RAG-Based Intelligent Shopping Assistant with Hybrid FAISS+BM25 Retrieval, "
-        "Cross-Feature Reranking, LangGraph Agentic Tools, Google Gemini LLM Integration, 106-Question RAG Evaluation Benchmark, "
+        "Cross-Feature Reranking, LangGraph Agentic Tools, Google Gemini LLM Integration, 136-Question RAG Evaluation Benchmark, "
         "and OWASP Top 10 for LLM Applications Security Layer."
     ),
     lifespan=lifespan,
@@ -139,10 +141,27 @@ app.add_middleware(
 @app.middleware("http")
 async def observability_middleware(request: Request, call_next):
     t0 = time.perf_counter()
+    incoming_id = (request.headers.get("X-Request-ID") or "").strip()
+    request_id = incoming_id[:64] if incoming_id else uuid.uuid4().hex[:12]
+    request.state.request_id = request_id
     response = await call_next(request)
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
     metrics_registry.record_request(request.url.path, response.status_code, elapsed_ms)
+    logger.info(
+        json.dumps(
+            {
+                "event": "http_request",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "latency_ms": elapsed_ms,
+                "client_ip": request.client.host if request.client else "127.0.0.1",
+            }
+        )
+    )
     return response
 
 
