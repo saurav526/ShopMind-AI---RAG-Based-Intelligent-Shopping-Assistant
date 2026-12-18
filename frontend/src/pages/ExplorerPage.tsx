@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -14,6 +14,7 @@ import {
   ExternalLink,
   ShoppingBag,
   BadgeCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { productService } from '../services/api';
 import { Product } from '../types';
@@ -49,9 +50,11 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState('rating_desc');
   const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     const paramCat = searchParams.get('category');
@@ -64,24 +67,52 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
     }
   }, [searchParams]);
 
-  const fetchCatalog = async (overrideSearch?: string) => {
+  const fetchCatalog = async (
+    overrides?: {
+      search?: string;
+      category?: string;
+      brand?: string;
+      maxPrice?: number;
+      minRating?: number;
+      sortBy?: string;
+    },
+    retryCount = 0,
+  ) => {
+    const reqId = ++requestSeqRef.current;
     setLoading(true);
-    const activeSearch = overrideSearch !== undefined ? overrideSearch : search;
+    setCatalogError(null);
+    const activeSearch = overrides?.search !== undefined ? overrides.search : search;
+    const activeCategory = overrides?.category !== undefined ? overrides.category : selectedCategory;
+    const activeBrand = overrides?.brand !== undefined ? overrides.brand : selectedBrand;
+    const activeMaxPrice = overrides?.maxPrice !== undefined ? overrides.maxPrice : maxPrice;
+    const activeMinRating = overrides?.minRating !== undefined ? overrides.minRating : minRating;
+    const activeSortBy = overrides?.sortBy !== undefined ? overrides.sortBy : sortBy;
+
     try {
       const data = await productService.listProducts({
         search: activeSearch || undefined,
-        category: selectedCategory !== 'All' ? selectedCategory : undefined,
-        brand: selectedBrand !== 'All' ? selectedBrand : undefined,
-        max_price: maxPrice,
-        min_rating: minRating > 0 ? minRating : undefined,
-        sort_by: sortBy,
+        category: activeCategory !== 'All' ? activeCategory : undefined,
+        brand: activeBrand !== 'All' ? activeBrand : undefined,
+        max_price: activeMaxPrice,
+        min_rating: activeMinRating > 0 ? activeMinRating : undefined,
+        sort_by: activeSortBy,
       });
+      if (reqId !== requestSeqRef.current) return;
       setProducts(data.products || []);
-      if (categories.length === 0) setCategories(data.categories || []);
-      if (brands.length === 0) setBrands(data.brands || []);
+      if (data.categories?.length) setCategories(data.categories);
+      if (data.brands?.length) setBrands(data.brands);
+      setLoading(false);
     } catch {
-      // ignore
-    } finally {
+      if (reqId !== requestSeqRef.current) return;
+      if (retryCount < 1) {
+        window.setTimeout(() => {
+          if (reqId === requestSeqRef.current) {
+            fetchCatalog(overrides, retryCount + 1);
+          }
+        }, 900);
+        return;
+      }
+      setCatalogError('Unable to reach the ShopMind Catalog service. Verify the backend is running and retry.');
       setLoading(false);
     }
   };
@@ -120,7 +151,14 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
     setSortBy('rating_desc');
     setShowSavedOnly(false);
     setSearchParams({}, { replace: true });
-    fetchCatalog('');
+    fetchCatalog({
+      search: '',
+      category: 'All',
+      brand: 'All',
+      maxPrice: 125000,
+      minRating: 0,
+      sortBy: 'rating_desc',
+    });
   };
 
   const visibleProducts = useMemo(() => {
@@ -173,7 +211,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
                   type="button"
                   onClick={() => {
                     setSearch('');
-                    fetchCatalog('');
+                    fetchCatalog({ search: '' });
                   }}
                   className="ml-1 text-slate-400 hover:text-slate-700"
                 >
@@ -478,6 +516,23 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
                   className="h-96 animate-pulse rounded-2xl border border-slate-200 bg-white"
                 />
               ))}
+            </div>
+          ) : catalogError ? (
+            <div className="commerce-panel border-rose-200 bg-rose-50/50 py-14 text-center">
+              <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-rose-500" />
+              <p className="font-display text-base font-bold text-slate-900">
+                Catalog Connection Issue
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
+                {catalogError}
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchCatalog()}
+                className="mt-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2 text-xs font-bold text-white shadow-sm hover:brightness-105"
+              >
+                Retry Loading Catalog
+              </button>
             </div>
           ) : visibleProducts.length === 0 ? (
             <div className="commerce-panel py-16 text-center">
