@@ -601,21 +601,29 @@ CRITICAL RULES:
                     )
             return "\n".join(lines)
 
-        # Concise 1-winner Final Verdict recommending the single best product among the retrieved options
+        # Concise, high-signal 1-winner Final Verdict recommending the single best product among retrieved matches
         analyzed = products[:5]
         top = analyzed[0]
-        others = [f"{p['name']} ({p['product_id']})" for p in analyzed[1:]]
+        others = [f"{p['name']} ({p['product_id']})" for p in analyzed[1:4]]
+        why_top = ShoppingTools.explain_recommendation(top, constraints, query)
+        mrp = round(top["price"] / (1 - top["discount"] / 100)) if top.get("discount", 0) > 0 else None
+        savings_hint = (
+            f"Saves ₹{max(0, mrp - top['price']):,.0f} ({top['discount']}% OFF MRP ₹{mrp:,.0f})"
+            if mrp and top.get("discount", 0) > 0
+            else f"{top.get('availability', 'In Stock')} at verified catalog price"
+        )
         other_clause = (
-            f"Over other matches above ({', '.join(others)}), **{top['name']} ({top['product_id']})** "
-            f"offers the strongest overall match for your request ({ShoppingTools.explain_recommendation(top, constraints, query)})."
+            f"Among all {len(analyzed)} matches shown above ({', '.join(others)}), **{top['name']} ({top['product_id']})** "
+            f"delivers the strongest overall fit for your request: {why_top}."
             if others
-            else f"**{top['name']} ({top['product_id']})** is the clearest grounded match ({ShoppingTools.explain_recommendation(top, constraints, query)})."
+            else f"**{top['name']} ({top['product_id']})** is the clearest verified match for your request: {why_top}."
         )
 
         lines = [
             "### Final Verdict",
-            f"- **Buy Recommendation**: **{top['name']} ({top['product_id']})** — **₹{top['price']:,.0f}** (★{top['rating']}/5)",
-            f"- **Why It Is Best Among the Above**: {other_clause}",
+            f"- **Buy Recommendation**: **{top['name']} ({top['product_id']})** — **₹{top['price']:,.0f}** (★{top['rating']}/5 · {savings_hint})",
+            f"- **Why It Wins**: {other_clause}",
+            "- **Next Step**: Use **Quick View** or **Compare** on the cards above, or reply with refinements like *\"cheaper than the first one\"*, *\"only in stock\"*, or *\"not <brand>\"*.",
         ]
         return "\n".join(lines)
 
@@ -717,11 +725,12 @@ CRITICAL RULES:
                         f"Detected Shopping Intent: {intent}\n"
                         f"Extracted Constraints: {constraints}\n\n"
                         f"RETRIEVED PRODUCT EVIDENCE:\n{evidence_text}\n\n"
-                        f"IMPORTANT UI CONTEXT: Full product cards with images, prices, ratings, availability, descriptions, and complete specification tables are ALREADY displayed above your reply. "
-                        f"Do NOT list multiple products with per-product bullets or repeat specifications. "
-                        f"Write ONLY a short '### Final Verdict' (2–3 concise bullet points '-') recommending ONE single best product to buy among all the retrieved options: "
-                        f"1) **Buy Recommendation**: the single best product's exact Name (PROD-ID) and ₹ price, and "
-                        f"2) **Why It Is Best Among the Above**: 1–2 concise sentences explaining why it beats the other retrieved products (briefly cite their Product IDs) for this query."
+                        f"IMPORTANT UI CONTEXT: Full e-commerce product cards (images, MRP, discounts, ratings, stock status, descriptions, and spec tables) are ALREADY rendered above your reply.\n"
+                        f"Do NOT list multiple products with per-product bullets or repeat specification tables.\n"
+                        f"Write ONLY a crisp, helpful '### Final Verdict' (3 concise bullet points '-') as an executive shopping concierge recommending ONE single best product to buy:\n"
+                        f"1) **Buy Recommendation**: Exact Product Name (PROD-ID), ₹ price, discount/savings if >0%, and ★ rating/5.\n"
+                        f"2) **Why It Wins**: 1–2 concrete sentences grounded strictly in retrieved specs/value explaining why it beats the other retrieved options (briefly cite their PROD-IDs) for this exact query.\n"
+                        f"3) **Buying Tip**: 1 short practical tip grounded in the winner's verified warranty, availability, or a suggested follow-up filter."
                     )
                 answer, tokens = self._generate_with_gemini(gemini_key, user_prompt)
                 gen_ms = round((time.perf_counter() - t0) * 1000, 2)
