@@ -253,6 +253,7 @@ class AgentState(TypedDict):
     retrieved_products: List[Dict[str, Any]]
     comparison_table: Optional[List[Dict[str, Any]]]
     exclusion_audit: Optional[Dict[str, Any]]
+    catalog_summary: Optional[Dict[str, Any]]
     confidence_score: float
     retrieval_latency_ms: float
     generation_latency_ms: float
@@ -456,6 +457,7 @@ CRITICAL RULES:
             "rewritten_query": retrieval["rewritten_query"],
             "retrieved_products": results,
             "comparison_table": comparison_table,
+            "catalog_summary": retrieval.get("catalog_summary"),
             "confidence_score": retrieval["confidence_score"],
             "retrieval_latency_ms": retrieval["retrieval_latency_ms"],
         }
@@ -468,6 +470,7 @@ CRITICAL RULES:
         products: List[Dict[str, Any]],
         comparison_table: Optional[List[Dict[str, Any]]],
         exclusion_audit: Optional[Dict[str, Any]] = None,
+        catalog_summary: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Builds a 100% evidence-grounded synthesis citing exact Product IDs, prices, and specifications."""
         q_lower = query.lower()
@@ -485,6 +488,32 @@ CRITICAL RULES:
                 "- I am **ShopMind AI**, strictly a **shopping assistant**.\n"
                 "- Your request is outside the scope of this assistant, as I can only answer grounded product and shopping questions present in our catalog."
             )
+
+        if intent == "catalog_overview":
+            summary = catalog_summary or {}
+            cats = summary.get("categories") or []
+            total_products = summary.get("total_products", 0)
+            total_categories = summary.get("total_categories", len(cats))
+            total_brands = summary.get("total_brands", 0)
+            if not cats:
+                return (
+                    "### ShopMind AI Product Catalog Overview\n"
+                    "- The verified catalog currently contains no indexed products."
+                )
+            lines = [
+                "### ShopMind AI Product Catalog Overview",
+                f"- **Catalog Size**: **{total_products} verified products** across **{total_categories} categories** and **{total_brands} brands**.",
+                "- **Available Categories**:",
+            ]
+            for c in cats:
+                brand_preview = ", ".join(c["brands"][:5]) + ("..." if len(c["brands"]) > 5 else "")
+                lines.append(
+                    f"  - **{c['category']}** ({c['count']} products | ₹{c['min_price']:,.0f} – ₹{c['max_price']:,.0f}) — Brands: {brand_preview}"
+                )
+            lines.append(
+                "- **How to Search**: Ask about any category, budget, brand, or comparison (for example, *\"best laptop under ₹80,000\"* or *\"running shoes under ₹10,000\"*)."
+            )
+            return "\n".join(lines)
 
         if intent == "insufficient_evidence" or not products:
             if products and any(k in q_lower for k in ["geekbench", "pcb layer", "sar radiation", "schematic"]):
@@ -598,6 +627,7 @@ CRITICAL RULES:
         products = state["retrieved_products"]
         comparison_table = state.get("comparison_table")
         exclusion_audit = state.get("exclusion_audit")
+        catalog_summary = state.get("catalog_summary")
 
         # Build context block with untrusted data boundary tags
         context_blocks: List[str] = []
@@ -635,6 +665,22 @@ CRITICAL RULES:
                         f"STOP there — do NOT answer the off-topic question and do NOT suggest, mention, or recommend any "
                         f"products, categories, or example prompts (no laptops, no mobiles, nothing extra). "
                         f"Format in 2 concise bullet points (-)."
+                    )
+                elif intent == "catalog_overview":
+                    summary = catalog_summary or {}
+                    cat_lines = "\n".join(
+                        f"- {c['category']}: {c['count']} products (₹{c['min_price']:,.0f}–₹{c['max_price']:,.0f}), Brands: {', '.join(c['brands'])}"
+                        for c in (summary.get("categories") or [])
+                    )
+                    user_prompt = (
+                        f"User Message: {query}\n"
+                        f"Detected Intent: catalog_overview (user is asking what categories/products/brands exist in the store)\n\n"
+                        f"VERIFIED LIVE CATALOG SUMMARY ({summary.get('total_products', 0)} products, "
+                        f"{summary.get('total_categories', 0)} categories, {summary.get('total_brands', 0)} brands):\n"
+                        f"{cat_lines}\n\n"
+                        f"Answer clearly using '### ShopMind AI Product Catalog Overview' and bullet points (-): "
+                        f"list every category from the VERIFIED LIVE CATALOG SUMMARY above with its exact count, ₹ price range, and brands. "
+                        f"Do NOT invent any unlisted category or brand, and do NOT cite PROD-XXX-NNN IDs since no individual product cards are attached."
                     )
                 elif intent == "insufficient_evidence":
                     user_prompt = (
@@ -697,6 +743,7 @@ CRITICAL RULES:
             products=products,
             comparison_table=comparison_table,
             exclusion_audit=exclusion_audit,
+            catalog_summary=catalog_summary,
         )
         gen_ms = round((time.perf_counter() - t0) * 1000, 2)
         provider_label = (
@@ -752,6 +799,7 @@ CRITICAL RULES:
             "retrieved_products": [],
             "comparison_table": None,
             "exclusion_audit": None,
+            "catalog_summary": None,
             "confidence_score": 0.0,
             "retrieval_latency_ms": 0.0,
             "generation_latency_ms": 0.0,
