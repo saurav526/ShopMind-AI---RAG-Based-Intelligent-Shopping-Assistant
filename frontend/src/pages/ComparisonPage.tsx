@@ -166,14 +166,14 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-6 pb-20">
       {/* Header & Mode Switcher */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
+      <div className="commerce-panel p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex items-center gap-2">
               <GitCompare className="h-5 w-5 text-violet-400" />
-              <h1 className="text-2xl font-extrabold text-white">
+              <h1 className="font-display text-2xl font-extrabold text-white">
                 Universal Product Comparison & Grounded Conclusion
               </h1>
             </div>
@@ -714,7 +714,12 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
               </div>
 
               {/* Side-by-Side Matrix Table */}
-              <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#0B1120]">
+              {(() => {
+                const lowestPrice = Math.min(...comparisonRows.map((r) => r.price));
+                const highestRating = Math.max(...comparisonRows.map((r) => r.rating));
+                const bestValueScore = Math.max(...comparisonRows.map((r) => r.value_for_money_score));
+                return (
+              <div className="commerce-panel overflow-x-auto">
                 <table className="w-full min-w-[780px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-800 bg-slate-900/90">
@@ -723,13 +728,18 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       </th>
                       {comparisonRows.map((row) => (
                         <th key={row.product_id} className="p-4 align-top">
-                          <div className="mb-2 h-32 w-full overflow-hidden rounded-xl bg-slate-950">
+                          <div className="relative mb-2 h-32 w-full overflow-hidden rounded-xl bg-slate-950">
                             <img src={row.image_url} alt={row.name} className="h-full w-full object-cover" />
+                            {row.value_for_money_score === bestValueScore && (
+                              <span className="absolute left-2 top-2 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                                Top Value Pick
+                              </span>
+                            )}
                           </div>
                           <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
                             {row.product_id}
                           </span>
-                          <div className="mt-1 text-sm font-extrabold text-white">{row.name}</div>
+                          <div className="font-display mt-1 text-sm font-extrabold text-white">{row.name}</div>
                           <div className="text-[11px] font-semibold text-cyan-400">{row.brand}</div>
                         </th>
                       ))}
@@ -740,12 +750,17 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       <td className="p-4 font-bold text-slate-300">Price & Discount</td>
                       {comparisonRows.map((row) => (
                         <td key={row.product_id} className="p-4">
-                          <span className="text-base font-extrabold text-emerald-400">
+                          <span className="price-tabular text-base font-extrabold text-emerald-400">
                             ₹{row.price.toLocaleString('en-IN')}
                           </span>
                           <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
                             {row.discount}% OFF
                           </span>
+                          {row.price === lowestPrice && (
+                            <span className="ml-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                              Lowest Price
+                            </span>
+                          )}
                         </td>
                       ))}
                     </tr>
@@ -754,12 +769,17 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       <td className="p-4 font-bold text-slate-300">Customer Rating</td>
                       {comparisonRows.map((row) => (
                         <td key={row.product_id} className="p-4">
-                          <div className="flex items-center gap-1 font-bold text-amber-400">
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-amber-400">
                             <Star className="h-3.5 w-3.5 fill-amber-400" />
-                            {row.rating} / 5.0
+                            <span>{row.rating} / 5.0</span>
                             <span className="font-normal text-slate-400">
                               ({row.review_count.toLocaleString()} reviews)
                             </span>
+                            {row.rating === highestRating && (
+                              <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                                Highest Rated
+                              </span>
+                            )}
                           </div>
                         </td>
                       ))}
@@ -771,7 +791,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                         <td key={row.product_id} className="p-4">
                           <div className="flex items-center gap-2">
                             <Award className="h-4 w-4 text-cyan-400" />
-                            <span className="text-sm font-extrabold text-cyan-300">
+                            <span className="price-tabular text-sm font-extrabold text-cyan-300">
                               {row.value_for_money_score} / 100
                             </span>
                           </div>
@@ -826,6 +846,8 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   </tbody>
                 </table>
               </div>
+                );
+              })()}
             </>
           )}
         </>
