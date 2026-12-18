@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { CompareDock } from './components/CompareDock';
 import { authService, wishlistService } from './services/api';
 import { User } from './types';
 
@@ -15,8 +17,13 @@ const SecurityPage = lazy(() => import('./pages/SecurityPage').then((m) => ({ de
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 const PageLoader: React.FC = () => (
-  <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-400">
-    Loading module...
+  <div className="space-y-4 py-10">
+    <div className="h-32 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+    </div>
   </div>
 );
 
@@ -83,12 +90,22 @@ export const App: React.FC = () => {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-[#070B14] text-slate-100">
+      <div className="flex min-h-screen flex-col text-slate-100">
         <Navbar user={user} setUser={setUser} compareList={compareList} savedCount={savedList.length} />
-        <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 sm:px-6">
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<LandingPage />} />
+              <Route
+                path="/"
+                element={
+                  <LandingPage
+                    compareList={compareList}
+                    onToggleCompare={handleToggleCompare}
+                    savedList={savedList}
+                    onToggleSave={handleToggleSave}
+                  />
+                }
+              />
               <Route
                 path="/assistant"
                 element={
@@ -144,6 +161,12 @@ export const App: React.FC = () => {
             </Routes>
           </Suspense>
         </main>
+        <CompareDock
+          compareList={compareList}
+          onToggleCompare={handleToggleCompare}
+          onClearCompare={() => setCompareList([])}
+        />
+        <Footer />
       </div>
     </BrowserRouter>
   );
