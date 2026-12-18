@@ -413,3 +413,18 @@ def test_catalog_overview_queries_return_grounded_category_summary():
         assert "PROD-" not in answer
 
 
+def test_sse_stream_handles_comparison_table_dicts():
+    client = _client()
+    r1 = client.post("/api/chat", json={"message": "Recommend comfortable running shoes under 11000"})
+    assert r1.status_code == 200
+    cid = r1.json()["conversation_id"]
+
+    with client.stream("POST", "/api/chat/stream", json={"message": "Compare the top two", "conversation_id": cid}) as resp:
+        assert resp.status_code == 200
+        body = "".join(resp.iter_text())
+    assert "event: metadata" in body
+    assert "event: token" in body
+    assert "event: done" in body
+    assert '"intent": "product_comparison"' in body
+
+
