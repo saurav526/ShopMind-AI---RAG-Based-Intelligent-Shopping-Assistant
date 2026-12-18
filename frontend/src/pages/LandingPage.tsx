@@ -33,16 +33,17 @@ interface LandingPageProps {
   onToggleSave?: (productId: string) => void;
 }
 
-const HERO_STARS = Array.from({ length: 34 }, (_, idx) => {
-  const palette = ['#FFFFFF', '#FDE68A', '#FDBA74', '#5EEAD4'];
+const HERO_STARS = Array.from({ length: 48 }, (_, idx) => {
+  const palette = ['#FFFFFF', '#FDE68A', '#FDBA74', '#5EEAD4', '#FCA5A5'];
   return {
     id: idx,
     left: `${(idx * 29 + 7) % 97}%`,
     top: `${(idx * 19 + 11) % 94}%`,
-    size: idx % 5 === 0 ? 3 : idx % 2 === 0 ? 2 : 1.5,
+    size: idx % 6 === 0 ? 3.5 : idx % 3 === 0 ? 2.5 : 1.5,
+    depth: idx % 3,
     color: palette[idx % palette.length],
-    duration: `${4.5 + (idx % 6) * 0.9}s`,
-    delay: `-${((idx * 0.7) % 5).toFixed(1)}s`,
+    duration: `${4.0 + (idx % 6) * 0.85}s`,
+    delay: `-${((idx * 0.65) % 5).toFixed(1)}s`,
     reverse: idx % 2 === 1,
   };
 });
@@ -63,6 +64,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [dealTab, setDealTab] = useState<'deals' | 'top_rated' | 'lifestyle'>('deals');
   const [catImgIdx, setCatImgIdx] = useState<Record<string, number>>({});
+  const [spotlightTilt, setSpotlightTilt] = useState({ rx: 0, ry: 0 });
 
   useEffect(() => {
     ragService.getStatus().then(setRagStatus).catch(() => {});
@@ -198,7 +200,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             style={{ transformPerspective: 1000 }}
             className="lg:col-span-7"
           >
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3.5 py-1 text-[11px] font-bold text-amber-300">
+            <div className="animate-float-3d animate-shimmer-sweep mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3.5 py-1 text-[11px] font-bold text-amber-300 shadow-lg shadow-orange-950/20">
               <BadgeCheck className="h-3.5 w-3.5 text-amber-400" />
               Verified Retail Catalog • 11 Departments • Any-URL Compare
             </div>
@@ -285,7 +287,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </motion.div>
 
-          {/* Right Hero Column: Crisp White Spotlight Product Card with 3D Flip & Studio Stage */}
+          {/* Right Hero Column: Crisp White Spotlight Product Card with Interactive 3D Cursor Tilt & Studio Stage */}
           <div className="perspective-stage lg:col-span-5">
             {activeSpotlight ? (() => {
               const spotTheme = getCategoryTheme(activeSpotlight.category);
@@ -294,13 +296,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeSpotlight.product_id}
-                  initial={{ opacity: 0, rotateY: -9, scale: 0.96, y: 10 }}
-                  animate={{ opacity: 1, rotateY: 0, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, rotateY: 9, scale: 0.96, y: -8 }}
-                  whileHover={{ y: -4, rotateX: 2, rotateY: -2 }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                  style={{ transformPerspective: 1100 }}
-                  className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl"
+                  initial={{ opacity: 0, rotateY: -12, scale: 0.95, y: 12 }}
+                  animate={{ opacity: 1, rotateY: spotlightTilt.ry, rotateX: spotlightTilt.rx, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, rotateY: 12, scale: 0.95, y: -8 }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 20 }}
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const px = (e.clientX - rect.left) / rect.width - 0.5;
+                    const py = (e.clientY - rect.top) / rect.height - 0.5;
+                    setSpotlightTilt({ rx: -(py * 9), ry: px * 11 });
+                  }}
+                  onMouseLeave={() => setSpotlightTilt({ rx: 0, ry: 0 })}
+                  style={{ transformPerspective: 1100, transformStyle: 'preserve-3d' }}
+                  className="preserve-3d relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 text-slate-900 shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
                 >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">
@@ -332,7 +340,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
 
-                <div className={`relative mb-3 rounded-2xl bg-gradient-to-br ${spotTheme.stageGradient} p-3`}>
+                <div className={`depth-z-md relative mb-3 rounded-2xl bg-gradient-to-br ${spotTheme.stageGradient} p-3 shadow-inner`}>
                   <SpotIcon className={`pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 ${spotTheme.accentText} opacity-[0.08]`} />
                   <div className="relative h-44 overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-black/5">
                     <img
@@ -597,7 +605,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         transition={{ duration: 0.48, ease: 'easeOut' }}
         className="perspective-stage grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="commerce-panel p-5">
+        <motion.div
+          whileHover={{ y: -5, rotateX: 4, rotateY: -3 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 900 }}
+          className="commerce-panel p-5 hover:border-orange-300 hover:shadow-xl"
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Indexed Catalog
@@ -610,9 +623,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <p className="mt-1 text-xs text-slate-500">
             {ragStatus ? ragStatus.embedding_model : 'sentence-transformers/all-MiniLM-L6-v2'}
           </p>
-        </div>
+        </motion.div>
 
-        <div className="commerce-panel p-5">
+        <motion.div
+          whileHover={{ y: -5, rotateX: 4, rotateY: -3 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 900 }}
+          className="commerce-panel p-5 hover:border-teal-300 hover:shadow-xl"
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               RAG Accuracy
@@ -629,9 +647,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 ).toFixed(1)}%`
               : 'Measured across 136 ground-truth queries'}
           </p>
-        </div>
+        </motion.div>
 
-        <div className="commerce-panel p-5">
+        <motion.div
+          whileHover={{ y: -5, rotateX: 4, rotateY: -3 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 900 }}
+          className="commerce-panel p-5 hover:border-emerald-300 hover:shadow-xl"
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Hallucination Rate
@@ -644,9 +667,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <p className="mt-1 text-xs text-slate-500">
             Strict Product ID & Specification Grounding Gate
           </p>
-        </div>
+        </motion.div>
 
-        <div className="commerce-panel p-5">
+        <motion.div
+          whileHover={{ y: -5, rotateX: 4, rotateY: -3 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 900 }}
+          className="commerce-panel p-5 hover:border-teal-300 hover:shadow-xl"
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               OWASP LLM Security
@@ -661,7 +689,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ? `${securitySummary.blocked_attacks} Malicious Payloads Blocked`
               : 'Direct/Indirect Injection, SQLi, XSS, RBAC'}
           </p>
-        </div>
+        </motion.div>
       </motion.section>
 
       {/* How ShopMind AI Works */}
@@ -742,7 +770,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="perspective-stage grid grid-cols-1 gap-6 md:grid-cols-3"
       >
-        <div className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/90 to-white p-6 shadow-sm">
+        <motion.div
+          whileHover={{ y: -6, rotateX: 3.5, rotateY: -3, scale: 1.015 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 1000 }}
+          className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/90 to-white p-6 shadow-sm hover:shadow-xl"
+        >
           <div>
             <Bot className="mb-3 h-7 w-7 text-orange-600" />
             <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
@@ -758,9 +791,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             Launch AI Concierge <ArrowRight className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50/80 to-white p-6 shadow-sm">
+        <motion.div
+          whileHover={{ y: -6, rotateX: 3.5, rotateY: -3, scale: 1.015 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 1000 }}
+          className="flex flex-col justify-between rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50/80 to-white p-6 shadow-sm hover:shadow-xl"
+        >
           <div>
             <Link2 className="mb-3 h-7 w-7 text-teal-600" />
             <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
@@ -776,9 +814,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             Compare Products <ArrowRight className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-6 shadow-sm">
+        <motion.div
+          whileHover={{ y: -6, rotateX: 3.5, rotateY: -3, scale: 1.015 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          style={{ transformPerspective: 1000 }}
+          className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-6 shadow-sm hover:shadow-xl"
+        >
           <div>
             <ArrowLeftRight className="mb-3 h-7 w-7 text-emerald-600" />
             <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
@@ -794,7 +837,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             Open Evaluation Studio <ArrowRight className="h-3.5 w-3.5" />
           </button>
-        </div>
+        </motion.div>
       </motion.section>
     </div>
   );
