@@ -369,18 +369,56 @@ CRITICAL RULES:
         prior = state.get("prior_constraints") or {}
         last_ids = state.get("last_recommended_ids") or []
 
-        # Handle conversational follow-ups like "Compare the top two"
-        if any(phrase in q_lower for phrase in ["compare the top two", "compare top 2", "compare those two", "compare them"]) and len(last_ids) >= 2:
-            cmp_data = ShoppingTools.compare_products(db, last_ids[:2])
-            return {
-                "intent": "product_comparison",
-                "constraints": {**prior, "compared_product_ids": last_ids[:2]},
-                "rewritten_query": f"Compare {last_ids[0]} and {last_ids[1]}",
-                "retrieved_products": cmp_data["products"],
-                "comparison_table": cmp_data["comparison_table"],
-                "confidence_score": 0.95,
-                "retrieval_latency_ms": 2.5,
-            }
+        # Handle conversational follow-ups like "Compare the top two" (both multi-turn & cold-start)
+        if any(phrase in q_lower for phrase in ["compare the top two", "compare top 2", "compare those two", "compare them"]):
+            if len(last_ids) >= 2:
+                cmp_data = ShoppingTools.compare_products(db, last_ids[:2])
+                return {
+                    "intent": "product_comparison",
+                    "constraints": {**prior, "compared_product_ids": last_ids[:2]},
+                    "rewritten_query": f"Compare {last_ids[0]} and {last_ids[1]}",
+                    "retrieved_products": cmp_data["products"],
+                    "comparison_table": cmp_data["comparison_table"],
+                    "confidence_score": 0.95,
+                    "retrieval_latency_ms": 2.5,
+                }
+            # Cold-start or single-item fallback: pick 2 top-rated verified products matching prior filters (or distinct categories)
+            pool = list(rag_engine.products_cache)
+            if prior.get("category"):
+                pool = [p for p in pool if p["category"].lower() == str(prior["category"]).lower()] or pool
+            if prior.get("max_price") is not None:
+                try:
+                    mp = float(prior["max_price"])
+                    pool = [p for p in pool if float(p["price"]) <= mp] or pool
+                except Exception:
+                    pass
+            ranked_pool = sorted(pool, key=lambda p: (float(p["rating"]), int(p.get("review_count", 0))), reverse=True)
+            fallback_ids: List[str] = []
+            seen_cats = set()
+            # Prefer distinct categories on global cold start so the user gets a broad top-rated comparison
+            for p in ranked_pool:
+                if prior.get("category") or p["category"] not in seen_cats:
+                    fallback_ids.append(p["product_id"])
+                    seen_cats.add(p["category"])
+                if len(fallback_ids) == 2:
+                    break
+            if len(fallback_ids) < 2:
+                for p in ranked_pool:
+                    if p["product_id"] not in fallback_ids:
+                        fallback_ids.append(p["product_id"])
+                    if len(fallback_ids) == 2:
+                        break
+            if len(fallback_ids) >= 2:
+                cmp_data = ShoppingTools.compare_products(db, fallback_ids[:2])
+                return {
+                    "intent": "product_comparison",
+                    "constraints": {**prior, "compared_product_ids": fallback_ids[:2], "cold_start_note": "comparison"},
+                    "rewritten_query": f"Compare top rated catalog picks {fallback_ids[0]} and {fallback_ids[1]}",
+                    "retrieved_products": cmp_data["products"],
+                    "comparison_table": cmp_data["comparison_table"],
+                    "confidence_score": 0.90,
+                    "retrieval_latency_ms": 3.0,
+                }
 
         # Handle conversational ordinal price follow-up like "cheaper than the first one"
         ord_map = {"first": 0, "1st": 0, "#1": 0, "second": 1, "2nd": 1, "#2": 1, "third": 2, "3rd": 2, "#3": 2}
@@ -390,18 +428,26 @@ CRITICAL RULES:
         )
         effective_query = query
         effective_prior = dict(prior)
-        if ord_match and last_ids:
-            ord_idx = ord_map.get(ord_match.group(1), 0)
-            if 0 <= ord_idx < len(last_ids):
-                ref_id = last_ids[ord_idx]
-                if ref_id in rag_engine.product_id_to_idx:
-                    ref_prod = rag_engine.products_cache[rag_engine.product_id_to_idx[ref_id]]
-                    effective_prior["category"] = ref_prod["category"]
-                    effective_prior["max_price"] = max(100.0, float(ref_prod["price"]) - 1.0)
-                    effective_prior["reference_product_id"] = ref_prod["product_id"]
-                    effective_prior.pop("brand", None)
-                    effective_prior.pop("brands", None)
-                    effective_query = f"cheaper alternative {ref_prod['category']} under ₹{int(effective_prior['max_price'])}"
+        if ord_match:
+            if last_ids:
+                ord_idx = ord_map.get(ord_match.group(1), 0)
+                if 0 <= ord_idx < len(last_ids):
+                    ref_id = last_ids[ord_idx]
+                    if ref_id in rag_engine.product_id_to_idx:
+                        ref_prod = rag_engine.products_cache[rag_engine.product_id_to_idx[ref_id]]
+                        effective_prior["category"] = ref_prod["category"]
+                        effective_prior["max_price"] = max(100.0, float(ref_prod["price"]) - 1.0)
+                        effective_prior["reference_product_id"] = ref_prod["product_id"]
+                        effective_prior.pop("brand", None)
+                        effective_prior.pop("brands", None)
+                        effective_query = f"cheaper alternative {ref_prod['category']} under ₹{int(effective_prior['max_price'])}"
+            else:
+                # Cold-start fallback when user clicks "Cheaper than the first one" before any prior search
+                effective_prior["max_price"] = float(effective_prior.get("max_price") or 10000.0)
+                effective_prior["sort_by"] = "price_asc"
+                effective_prior["cold_start_note"] = "cheaper_than"
+                cat_hint = effective_prior.get("category") or "affordable top rated products"
+                effective_query = f"cheapest {cat_hint} under ₹{int(effective_prior['max_price'])}"
 
         retrieval = ShoppingTools.search_products(
             db=db,
@@ -476,10 +522,26 @@ CRITICAL RULES:
         q_lower = query.lower()
 
         if intent == "greeting":
+            is_capability_ask = any(
+                k in q_lower
+                for k in (
+                    "who are you", "what are you", "what can you", "what do you do",
+                    "capabilit", "feature", "how do you work", "how does", "how to use",
+                    "how do i use", "about yourself", "introduce", "what is shopmind",
+                    "what can i ask", "example", "help", "menu", "guide", "commands",
+                )
+            )
+            if is_capability_ask:
+                return (
+                    "### Welcome to ShopMind AI — Your Grounded Shopping Concierge\n"
+                    "- **Product Discovery & Budget Filtering**: Ask for any category, specification, or budget (e.g., *\"laptop under ₹80,000 with 16GB RAM\"* or *\"running shoes under ₹11,000\"*).\n"
+                    "- **Smart Exclusions & Sorting**: Refine with *\"not ASUS\"*, *\"cheapest\"*, *\"highest rated\"*, or *\"cheaper than the first one\"*.\n"
+                    "- **Head-to-Head Comparisons & Gift Ideas**: Ask to *\"Compare the top two\"*, compare two models side-by-side, explore catalog categories (*\"what categories do you sell?\"*), or get curated occasion picks (*\"gift for my mom under ₹3,000\"*)."
+                )
             return (
                 "### Welcome to ShopMind AI\n"
-                "- Hello! I am **ShopMind AI**, your shopping assistant.\n"
-                "- Tell me what you are looking for and I will help you find and compare matching products."
+                "- Hello! I am **ShopMind AI**, your grounded shopping assistant.\n"
+                "- Tell me what you are looking for (category, budget, brand, or specs) and I will find and compare verified products for you."
             )
 
         if intent == "out_of_scope":
@@ -619,11 +681,16 @@ CRITICAL RULES:
             else f"**{top['name']} ({top['product_id']})** is the clearest verified match for your request: {why_top}."
         )
 
+        cold_tip = (
+            "- **Next Step**: Since no previous search was active in this session, these picks come from the top-rated overall catalog — ask for a category (e.g., *\"running shoes under ₹11,000\"*) first and then use follow-ups like *\"Compare the top two\"* or *\"cheaper than the first one\"*."
+            if constraints.get("cold_start_note")
+            else "- **Next Step**: Use **Quick View** or **Compare** on the cards above, or reply with refinements like *\"cheaper than the first one\"*, *\"only in stock\"*, or *\"not <brand>\"*."
+        )
         lines = [
             "### Final Verdict",
             f"- **Buy Recommendation**: **{top['name']} ({top['product_id']})** — **₹{top['price']:,.0f}** (★{top['rating']}/5 · {savings_hint})",
             f"- **Why It Wins**: {other_clause}",
-            "- **Next Step**: Use **Quick View** or **Compare** on the cards above, or reply with refinements like *\"cheaper than the first one\"*, *\"only in stock\"*, or *\"not <brand>\"*.",
+            cold_tip,
         ]
         return "\n".join(lines)
 
@@ -659,10 +726,12 @@ CRITICAL RULES:
                 if intent == "greeting":
                     user_prompt = (
                         f"User Message: {query}\n"
-                        f"Detected Intent: greeting / conversational\n\n"
-                        f"Respond briefly and warmly to the user's greeting as ShopMind AI, a shopping assistant. "
-                        f"Do NOT suggest, list, or mention any specific products, brands, prices, or example categories. "
-                        f"Just greet them and ask what they would like to shop for. Format in concise bullet points (-)."
+                        f"Detected Intent: greeting / assistant capability & help query\n\n"
+                        f"Respond concisely as ShopMind AI, an evidence-grounded shopping assistant. "
+                        f"If they asked what you can do, how you work, or asked for help/examples, briefly list your capabilities "
+                        f"(product discovery by budget/specs, brand exclusions like 'not ASUS', comparisons, catalog overview, gift ideas, and 'why not' explanations) "
+                        f"WITHOUT inventing or citing any specific products, brands, or prices. "
+                        f"Format with a short ### heading and 2–3 crisp bullet points (-)."
                     )
                 elif intent == "out_of_scope":
                     user_prompt = (
