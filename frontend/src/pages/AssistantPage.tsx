@@ -324,8 +324,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Suggested Shopping Prompts */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-4">
-          <div className="mb-2.5 text-xs font-bold text-slate-300">Try Popular Shopping Prompts</div>
+        <div className="commerce-panel p-4">
+          <div className="mb-2.5 text-xs font-bold text-slate-200">Quick Shopping Prompts</div>
           <div className="space-y-1.5">
             {suggestedPrompts.map((prompt) => (
               <button
@@ -341,17 +341,17 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       </aside>
 
       {/* Main Conversational Interface */}
-      <div className="flex flex-col rounded-2xl border border-slate-800 bg-[#0B1120] lg:col-span-9 min-h-[75vh]">
+      <div className="commerce-panel flex flex-col lg:col-span-9 min-h-[75vh]">
         {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600/20 text-violet-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600/25 to-blue-600/25 text-violet-300 border border-violet-500/30">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white">ShopMind AI Shopping Assistant</h1>
+              <h1 className="font-display text-sm font-bold text-white">ShopMind AI Shopping Concierge</h1>
               <p className="text-[11px] text-slate-400">
-                Verified Catalog Specs • Real-Time Price & Feature Matching • Safe Shopping
+                Verified Catalog Specs • Real-Time Price & Feature Matching • Single-Winner Verdict
               </p>
             </div>
           </div>
@@ -388,16 +388,46 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         {/* Messages Stream */}
         <div ref={messagesContainerRef} className="relative flex-1 space-y-6 overflow-y-auto p-5 max-h-[65vh]">
           {turns.length === 0 ? (
-            <div className="my-12 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/15 text-violet-400 border border-violet-500/30">
+            <div className="mx-auto my-6 max-w-2xl text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/20 to-blue-600/20 text-violet-300">
                 <Sparkles className="h-7 w-7" />
               </div>
-              <h2 className="mb-2 text-lg font-bold text-white">
-                Ask Any Natural-Language Shopping or Product Comparison Question
+              <h2 className="font-display mb-2 text-xl font-extrabold text-white">
+                How Can I Help You Shop Today?
               </h2>
               <p className="mx-auto mb-6 max-w-lg text-xs leading-relaxed text-slate-400">
-                Every recommendation is grounded in retrieved product documents with explicit citations, confidence scores, and specification comparison tables.
+                Ask for product matches by budget, exclusions (&ldquo;not ASUS&rdquo;), gifts, side-by-side comparisons, or explore what&apos;s in our catalog.
               </p>
+              <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
+                {[
+                  {
+                    title: 'ML & Coding Laptops',
+                    sub: 'Best laptop under ₹80,000 for machine learning and programming.',
+                  },
+                  {
+                    title: 'Noise Cancelling Audio',
+                    sub: 'Which headphones are best for noise cancellation?',
+                  },
+                  {
+                    title: 'Gift & Occasion Concierge',
+                    sub: 'Gift for my mom under ₹3,000.',
+                  },
+                  {
+                    title: 'Browse Store Departments',
+                    sub: 'What categories and types of products do you sell?',
+                  },
+                ].map((card) => (
+                  <button
+                    key={card.title}
+                    type="button"
+                    onClick={() => handleSendMessage(card.sub)}
+                    className="rounded-2xl border border-slate-800 bg-[#080D1B] p-4 transition hover:border-violet-500/50 hover:bg-slate-900/90"
+                  >
+                    <div className="font-display text-xs font-bold text-violet-300">{card.title}</div>
+                    <div className="mt-1 text-[11px] leading-relaxed text-slate-300">{card.sub}</div>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             turns.map((turn, idx) => (
