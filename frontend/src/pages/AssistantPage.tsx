@@ -7,7 +7,6 @@ import {
   Sparkles,
   ShieldCheck,
   ShieldAlert,
-  FileText,
   ThumbsUp,
   ThumbsDown,
   Clock,
@@ -524,50 +523,17 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     </div>
                   )}
 
-                  {/* 3rd: AI Assistant Summary & Recommendation Notes */}
+                  {/* 3rd: Concise Final AI Verdict */}
                   {turn.recommended_products && turn.recommended_products.length > 0 ? (
                     <div className="rounded-xl border border-slate-800/90 bg-[#070B14]/70 p-4">
                       <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
                         <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-                        AI Shopping Summary & Recommendation Verdict
+                        Final AI Verdict
                       </div>
                       <FormattedMarkdown content={turn.content} />
                     </div>
                   ) : (
                     <FormattedMarkdown content={turn.content} />
-                  )}
-
-                  {/* Retrieval Evidence & Source Citations */}
-                  {turn.citations && turn.citations.length > 0 && (
-                    <div className="mt-4 rounded-xl border border-slate-800 bg-[#070B14]/90 p-3">
-                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                        <FileText className="h-3.5 w-3.5 text-cyan-400" />
-                        Verified Product Sources
-                      </div>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {turn.citations.map((cit) => (
-                          <div
-                            key={cit.product_id}
-                            className="rounded-lg border border-slate-800/90 bg-slate-900/70 p-2 text-[11px]"
-                          >
-                            <div className="flex items-start justify-between gap-3 font-bold text-slate-200">
-                              <span className="min-w-0">
-                                [{cit.citation_index}] {cit.name} ({cit.product_id})
-                              </span>
-                              <span className="shrink-0 whitespace-nowrap text-emerald-400">
-                                ₹{cit.price.toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                            <div className="mt-1 flex gap-3 text-[10px] font-mono text-slate-400">
-                              <span className="text-violet-300">Match Score: {(cit.rerank_score * 100).toFixed(0)}%</span>
-                            </div>
-                            <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
-                              {cit.evidence_snippet}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
                   )}
 
                   {/* Assistant Footer: Provider & Feedback Buttons */}
