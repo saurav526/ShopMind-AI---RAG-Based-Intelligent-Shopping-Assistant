@@ -777,11 +777,18 @@ class QueryAnalyzer:
             "hi", "hii", "hiii", "hello", "hey", "heyy", "helo", "hola",
             "namaste", "howdy", "sup", "yo", "thanks", "thank", "you",
             "bye", "goodbye", "ok", "okay", "cool", "great", "morning",
-            "afternoon", "evening", "good",
+            "afternoon", "evening", "good", "there", "please", "help",
+            "shopmind", "ai", "assistant", "bot", "friend",
         }
         greeting_phrases = (
-            "who are you", "what can you do", "what do you do", "how can you help",
-            "how are you", "whats up", "what's up", "help me",
+            "who are you", "what are you", "what can you do", "what do you do",
+            "what are your capabilities", "what are your features", "how can you help",
+            "how can you assist", "how do you work", "how does this work",
+            "how does shopmind work", "how do i use", "how to use",
+            "tell me about yourself", "introduce yourself", "what is shopmind",
+            "what can i ask", "what prompts can i try", "example prompts",
+            "get started", "how are you", "whats up", "what's up",
+            "help me", "need help",
         )
         is_why_not = cls._is_why_not_query(q_lower)
         is_catalog_overview = cls._is_catalog_overview_query(q_lower)
@@ -802,7 +809,8 @@ class QueryAnalyzer:
         is_pure_greeting = (
             not current_query_has_constraints
             and (
-                (len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 4 and all(t in greeting_words for t in cleaned_tokens))
+                (len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 5 and all(t in greeting_words for t in cleaned_tokens))
+                or cleaned_tokens in (["help"], ["menu"], ["examples"], ["capabilities"], ["commands"], ["guide"])
                 or any(p in q_lower for p in greeting_phrases)
             )
         )
