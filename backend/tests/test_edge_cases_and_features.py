@@ -395,7 +395,12 @@ def test_health_liveness_and_request_id_logging(caplog):
 
 def test_catalog_overview_queries_return_grounded_category_summary():
     client = _client()
-    for q in ("what the product catalog are here", "what categories do you sell?"):
+    for q in (
+        "what the product catalog are here",
+        "types of product are in this website",
+        "what categories do you sell?",
+        "what do you sell?",
+    ):
         r = client.post("/api/chat", json={"message": q})
         assert r.status_code == 200
         data = r.json()
