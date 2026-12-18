@@ -30,6 +30,64 @@
   .price-tabular {
     font-variant-numeric: tabular-nums;
   }
+  .perspective-stage {
+    perspective: 1200px;
+  }
+  .animate-color-flash {
+    background-size: 240% 240%;
+    animation: gradientFlash 4.2s ease-in-out infinite;
+  }
+  .animate-orb-breath {
+    animation: orbBreath 7s ease-in-out infinite;
+  }
+}
+
+@keyframes gradientFlash {
+  0% {
+    background-position: 0% 50%;
+    filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.25));
+  }
+  50% {
+    background-position: 100% 50%;
+    filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
+  }
+  100% {
+    background-position: 0% 50%;
+    filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.25));
+  }
+}
+
+@keyframes orbBreath {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.14) translate3d(8px, -6px, 0);
+    opacity: 0.4;
+  }
+}
+
+@keyframes starDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.8);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0) scale(1.3);
+    opacity: 0.95;
+  }
+}
+
+@keyframes starDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate3d(-14px, -12px, 0) scale(0.75);
+    opacity: 0.85;
+  }
 }
 
 /* Clean retail scrollbars */
