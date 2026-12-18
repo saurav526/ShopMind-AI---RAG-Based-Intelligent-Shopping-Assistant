@@ -428,3 +428,38 @@ def test_sse_stream_handles_comparison_table_dicts():
     assert '"intent": "product_comparison"' in body
 
 
+def test_system_capability_and_cold_start_predefined_prompts():
+    client = _client()
+    for q in (
+        "help",
+        "what are your capabilities",
+        "how does shopmind work",
+        "tell me about yourself",
+        "what can i ask",
+    ):
+        r = client.post("/api/chat", json={"message": q})
+        assert r.status_code == 200
+        d = r.json()
+        assert d["intent"] == "greeting", f"Prompt {q!r} misrouted to {d['intent']}"
+        assert d["grounding_verified"] is True
+        assert len(d["answer"].strip()) > 30
+
+    # Cold-start predefined prompt "Compare the top two." must compare 2 verified products, not 1
+    cmp_cold = client.post("/api/chat", json={"message": "Compare the top two."})
+    assert cmp_cold.status_code == 200
+    cd = cmp_cold.json()
+    assert cd["intent"] == "product_comparison"
+    assert len(cd["recommended_products"]) == 2
+    assert cd["comparison_table"] is not None and len(cd["comparison_table"]) == 2
+    assert cd["extracted_constraints"].get("cold_start_note") == "comparison"
+
+    # Cold-start predefined follow-up "Cheaper than the first one" returns affordable picks <= 10,000
+    cheap_cold = client.post("/api/chat", json={"message": "Cheaper than the first one"})
+    assert cheap_cold.status_code == 200
+    chd = cheap_cold.json()
+    assert len(chd["recommended_products"]) >= 1
+    assert all(p["price"] <= 10000 for p in chd["recommended_products"])
+    assert chd["extracted_constraints"].get("cold_start_note") == "cheaper_than"
+
+
+
