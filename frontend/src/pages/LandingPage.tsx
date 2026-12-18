@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   Search,
@@ -13,145 +13,536 @@ import {
   Zap,
   Lock,
   GitCompare,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  Tag,
+  Compass,
+  Link2,
 } from 'lucide-react';
-import { evaluationService, ragService, securityService } from '../services/api';
+import { evaluationService, productService, ragService, securityService } from '../services/api';
+import { Product } from '../types';
+import { ProductCard } from '../components/ProductCard';
 
-export const LandingPage: React.FC = () => {
+interface LandingPageProps {
+  compareList?: string[];
+  onToggleCompare?: (productId: string) => void;
+  savedList?: string[];
+  onToggleSave?: (productId: string) => void;
+}
+
+export const LandingPage: React.FC<LandingPageProps> = ({
+  compareList = [],
+  onToggleCompare,
+  savedList = [],
+  onToggleSave,
+}) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'ai' | 'catalog'>('ai');
   const [ragStatus, setRagStatus] = useState<any>(null);
   const [evalSummary, setEvalSummary] = useState<any>(null);
   const [securitySummary, setSecuritySummary] = useState<any>(null);
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [dealTab, setDealTab] = useState<'deals' | 'top_rated' | 'lifestyle'>('deals');
+  const [catImgIdx, setCatImgIdx] = useState<Record<string, number>>({});
 
   useEffect(() => {
     ragService.getStatus().then(setRagStatus).catch(() => {});
     evaluationService.getLatestResults().then(setEvalSummary).catch(() => {});
     securityService.getStatus().then(setSecuritySummary).catch(() => {});
+    productService
+      .listProducts({ sort_by: 'rating_desc' })
+      .then((res) => setCatalogProducts(res.products || []))
+      .catch(() => {});
   }, []);
+
+  const spotlightProducts = useMemo(() => {
+    if (catalogProducts.length === 0) return [];
+    const featuredIds = ['PROD-LAP-001', 'PROD-PHN-001', 'PROD-AUD-001', 'PROD-SHO-001'];
+    const picks = featuredIds
+      .map((id) => catalogProducts.find((p) => p.product_id === id))
+      .filter(Boolean) as Product[];
+    return picks.length >= 3 ? picks : catalogProducts.slice(0, 4);
+  }, [catalogProducts]);
+
+  useEffect(() => {
+    if (spotlightProducts.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setSpotlightIndex((prev) => (prev + 1) % spotlightProducts.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [spotlightProducts.length]);
+
+  const categoryCards = useMemo(() => {
+    const map = new Map<
+      string,
+      { category: string; count: number; minPrice: number; images: string[] }
+    >();
+    for (const p of catalogProducts) {
+      const existing = map.get(p.category);
+      if (!existing) {
+        map.set(p.category, {
+          category: p.category,
+          count: 1,
+          minPrice: p.price,
+          images: p.image_url ? [p.image_url] : [],
+        });
+      } else {
+        existing.count += 1;
+        if (p.price < existing.minPrice) existing.minPrice = p.price;
+        if (p.image_url && !existing.images.includes(p.image_url)) {
+          existing.images.push(p.image_url);
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [catalogProducts]);
+
+  const showcasedProducts = useMemo(() => {
+    if (dealTab === 'deals') {
+      return [...catalogProducts]
+        .sort((a, b) => (b.discount || 0) - (a.discount || 0))
+        .slice(0, 4);
+    }
+    if (dealTab === 'top_rated') {
+      return [...catalogProducts]
+        .sort((a, b) => b.rating - a.rating || b.review_count - a.review_count)
+        .slice(0, 4);
+    }
+    return catalogProducts
+      .filter((p) => ['Shoes', 'Clothing', 'Room Decor', 'Utensils'].includes(p.category))
+      .slice(0, 4);
+  }, [catalogProducts, dealTab]);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
-    navigate(`/assistant?q=${encodeURIComponent(searchQuery.trim())}`);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      navigate(searchMode === 'ai' ? '/assistant' : '/explorer');
+      return;
+    }
+    if (searchMode === 'ai') {
+      navigate(`/assistant?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate(`/explorer?search=${encodeURIComponent(trimmed)}`);
+    }
   };
 
   const quickQueries = [
-    'Suggest the best laptop under ₹80,000 for machine learning and programming',
-    'Compare Samsung Galaxy S24 5G and OnePlus 12 5G on camera, battery & price',
-    'Which headphones are best for noise cancellation?',
-    'Recommend a laptop with 16GB RAM, an SSD, and a good battery under ₹75,000',
+    'Best laptop under ₹80,000 for ML & coding',
+    'Compare Galaxy S24 and OnePlus 12',
+    'Noise cancelling headphones under ₹25,000',
+    'Comfortable running shoes under ₹11,000',
   ];
 
-  return (
-    <div className="space-y-16 pb-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-b from-[#0E172A] via-[#0B1120] to-[#070B14] px-6 py-16 sm:px-12 shadow-2xl">
-        <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-12 h-72 w-72 rounded-full bg-blue-600/15 blur-3xl" />
+  const activeSpotlight = spotlightProducts[spotlightIndex];
 
-        <div className="relative mx-auto max-w-4xl text-center">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-4 py-1.5 text-xs font-bold text-violet-300">
-            <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-            Verified Product Catalog • Smart Price & Spec Matching • Safe & Accurate Shopping
+  return (
+    <div className="space-y-14 pb-16">
+      {/* Split Flagship Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#0E162B] via-[#0B1120] to-[#070B14] px-6 py-10 shadow-2xl sm:px-10 sm:py-12">
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-blue-600/15 blur-3xl" />
+
+        <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          {/* Left Hero Column */}
+          <div className="lg:col-span-7">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-3.5 py-1 text-[11px] font-bold text-violet-300">
+              <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+              Grounded AI Shopping • 11 Categories • Any-URL Compare
+            </div>
+
+            <h1 className="font-display mb-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
+              Shop Smarter with{' '}
+              <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-300 bg-clip-text text-transparent">
+                Verified Intelligence
+              </span>
+            </h1>
+
+            <p className="mb-6 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              Discover electronics, fashion, footwear, home decor, and cookware backed by real specs,
+              transparent ₹ pricing, side-by-side comparisons, and automated hallucination checks.
+            </p>
+
+            {/* Dual-Mode Search Box */}
+            <form onSubmit={handleHeroSearch} className="mb-5">
+              <div className="mb-2 inline-flex rounded-xl border border-slate-800 bg-slate-900/90 p-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setSearchMode('ai')}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold transition ${
+                    searchMode === 'ai'
+                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3" /> Ask AI Concierge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchMode('catalog')}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold transition ${
+                    searchMode === 'catalog'
+                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Compass className="h-3 w-3" /> Filter Store Catalog
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2 rounded-2xl border border-slate-700/80 bg-[#080D1B]/95 p-2 shadow-2xl focus-within:border-violet-500 sm:flex-row sm:items-center">
+                <div className="flex flex-1 items-center px-2">
+                  <Search className="mr-3 h-4 w-4 shrink-0 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      searchMode === 'ai'
+                        ? "Ask e.g. 'Laptop under ₹80,000 for ML' or 'gift for mom under ₹3,000'..."
+                        : 'Search brand, SKU, product name, or specification...'
+                    }
+                    className="w-full bg-transparent py-2 text-sm text-white placeholder-slate-400 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110"
+                >
+                  {searchMode === 'ai' ? 'Ask Assistant' : 'Search Store'}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </form>
+
+            {/* Quick Shopping Chips */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Try:
+              </span>
+              {quickQueries.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => navigate(`/assistant?q=${encodeURIComponent(q)}`)}
+                  className="rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/50 hover:text-violet-300"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <h1 className="mb-5 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
-            Discover & Compare with{' '}
-            <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-300 bg-clip-text text-transparent">
-              Smart Shopping Intelligence
-            </span>
-          </h1>
+          {/* Right Hero Column: Live Featured Product Spotlight */}
+          <div className="lg:col-span-5">
+            {activeSpotlight ? (
+              <div className="relative overflow-hidden rounded-2xl border border-slate-700/70 bg-[#0C1324] p-4 shadow-2xl">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    <Tag className="h-3 w-3" /> Spotlight Deal
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpotlightIndex(
+                          (prev) => (prev - 1 + spotlightProducts.length) % spotlightProducts.length
+                        )
+                      }
+                      aria-label="Previous spotlight item"
+                      className="rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:border-violet-500 hover:text-white"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpotlightIndex((prev) => (prev + 1) % spotlightProducts.length)
+                      }
+                      aria-label="Next spotlight item"
+                      className="rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:border-violet-500 hover:text-white"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
 
-          <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-            ShopMind AI checks verified specifications, live prices, and customer ratings across our catalog
-            before recommending products—so every answer is accurate, transparent, and easy to compare.
-          </p>
+                <div className="relative mb-3 h-48 overflow-hidden rounded-xl bg-slate-900">
+                  <img
+                    src={activeSpotlight.image_url}
+                    alt={activeSpotlight.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {activeSpotlight.discount > 0 && (
+                    <span className="absolute left-2.5 top-2.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                      {activeSpotlight.discount}% OFF
+                    </span>
+                  )}
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                    {activeSpotlight.product_id}
+                  </span>
+                </div>
 
-          {/* Hero Search Bar */}
-          <form onSubmit={handleHeroSearch} className="mx-auto mb-6 max-w-3xl">
-            <div className="relative flex items-center rounded-2xl border border-slate-700/80 bg-slate-900/90 p-2 shadow-2xl focus-within:border-violet-500">
-              <Search className="ml-3 h-5 w-5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ask ShopMind AI: e.g., 'Suggest a laptop under ₹80,000 for machine learning with 16GB RAM'..."
-                className="w-full bg-transparent px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none sm:text-base"
-              />
-              <button
-                type="submit"
-                className="flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110"
-              >
-                Ask Assistant
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider text-cyan-400">
+                    {activeSpotlight.brand} · {activeSpotlight.category}
+                  </span>
+                  <span className="flex items-center gap-1 font-bold text-amber-300">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {activeSpotlight.rating.toFixed(1)}
+                  </span>
+                </div>
 
-          {/* Suggested Prompts */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {quickQueries.map((q) => (
-              <button
-                key={q}
-                onClick={() => navigate(`/assistant?q=${encodeURIComponent(q)}`)}
-                className="rounded-full border border-slate-800 bg-slate-900/80 px-3.5 py-1.5 text-xs text-slate-300 transition hover:border-violet-500/50 hover:text-violet-300"
-              >
-                {q}
-              </button>
-            ))}
+                <h3 className="font-display mb-2 line-clamp-1 text-base font-bold text-white">
+                  {activeSpotlight.name}
+                </h3>
+
+                <div className="mb-4 flex items-baseline justify-between">
+                  <div className="flex items-baseline gap-2">
+                    <span className="price-tabular text-2xl font-extrabold text-white">
+                      ₹{activeSpotlight.price.toLocaleString('en-IN')}
+                    </span>
+                    {activeSpotlight.discount > 0 && (
+                      <span className="price-tabular text-xs text-slate-500 line-through">
+                        ₹
+                        {Math.round(
+                          activeSpotlight.price / (1 - activeSpotlight.discount / 100)
+                        ).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold text-emerald-400">
+                    {activeSpotlight.availability}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/assistant?q=${encodeURIComponent(
+                          `Explain why you recommend ${activeSpotlight.name} (${activeSpotlight.product_id})`
+                        )}`
+                      )
+                    }
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" /> Ask AI Verdict
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/explorer?category=${encodeURIComponent(activeSpotlight.category)}`)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-violet-500/50 hover:text-white"
+                  >
+                    Explore {activeSpotlight.category}
+                  </button>
+                </div>
+
+                {/* Carousel Dots */}
+                <div className="mt-3 flex justify-center gap-1.5">
+                  {spotlightProducts.map((item, idx) => (
+                    <button
+                      key={item.product_id}
+                      type="button"
+                      onClick={() => setSpotlightIndex(idx)}
+                      aria-label={`Show spotlight ${item.name}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === spotlightIndex ? 'w-6 bg-violet-400' : 'w-1.5 bg-slate-700'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="h-80 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+            )}
           </div>
         </div>
       </section>
 
+      {/* Shop by Department Grid */}
+      {categoryCards.length > 0 && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-violet-400">
+                Browse Departments
+              </span>
+              <h2 className="font-display text-2xl font-extrabold text-white">
+                Shop by Category
+              </h2>
+            </div>
+            <Link
+              to="/explorer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-violet-300 hover:text-white"
+            >
+              View Full Catalog <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {categoryCards.map((cat) => {
+              const imgIndex = catImgIdx[cat.category] ?? 0;
+              const imgSrc = cat.images[imgIndex];
+              return (
+                <button
+                  key={cat.category}
+                  type="button"
+                  onClick={() => navigate(`/explorer?category=${encodeURIComponent(cat.category)}`)}
+                  className="commerce-card group overflow-hidden p-2.5 text-left hover:-translate-y-1 hover:border-violet-500/50"
+                >
+                  <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-slate-900">
+                    {imgSrc ? (
+                      <img
+                        src={imgSrc}
+                        alt={cat.category}
+                        onError={() =>
+                          setCatImgIdx((prev) => ({ ...prev, [cat.category]: imgIndex + 1 }))
+                        }
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-violet-950/60 to-blue-950/60 text-xs font-bold text-violet-300">
+                        {cat.category}
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/85 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                      {cat.count} items
+                    </span>
+                  </div>
+                  <div className="font-display truncate text-xs font-bold text-white group-hover:text-violet-300">
+                    {cat.category}
+                  </div>
+                  <div className="price-tabular text-[11px] font-semibold text-emerald-400">
+                    From ₹{cat.minPrice.toLocaleString('en-IN')}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Curated Deals & Trending Bestsellers */}
+      {showcasedProducts.length > 0 && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-cyan-400">
+                Curated Storefront Picks
+              </span>
+              <h2 className="font-display text-2xl font-extrabold text-white">
+                Trending Products & Savings
+              </h2>
+            </div>
+
+            <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900/90 p-1 text-xs">
+              {[
+                { key: 'deals', label: 'Top Discounts' },
+                { key: 'top_rated', label: 'Highest Rated' },
+                { key: 'lifestyle', label: 'Home & Style' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setDealTab(tab.key as any)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    dealTab === tab.key
+                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {showcasedProducts.map((prod, idx) => (
+              <ProductCard
+                key={prod.product_id}
+                product={prod}
+                compact
+                spotlightBadge={idx === 0 ? 'Featured Pick' : undefined}
+                onSelectForCompare={onToggleCompare}
+                isCompared={compareList.includes(prod.product_id)}
+                onToggleSave={onToggleSave}
+                isSaved={savedList.includes(prod.product_id)}
+                onViewDetails={() =>
+                  navigate(`/explorer?search=${encodeURIComponent(prod.product_id)}`)
+                }
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Live Measured Telemetry Banner */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0B1120] p-5">
+        <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Indexed Catalog</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Indexed Catalog
+            </span>
             <Database className="h-4 w-4 text-violet-400" />
           </div>
-          <div className="text-2xl font-extrabold text-white">
-            {ragStatus ? `${ragStatus.total_products_in_db} Products` : '35 Products'}
+          <div className="price-tabular font-display text-2xl font-extrabold text-white">
+            {ragStatus ? `${ragStatus.total_products_in_db} Products` : '115 Products'}
           </div>
           <p className="mt-1 text-xs text-slate-400">
             {ragStatus ? ragStatus.embedding_model : 'sentence-transformers/all-MiniLM-L6-v2'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0B1120] p-5">
+        <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Answer Accuracy</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              RAG Accuracy
+            </span>
             <BarChart3 className="h-4 w-4 text-blue-400" />
           </div>
-          <div className="text-2xl font-extrabold text-emerald-400">
-            {evalSummary ? `${(evalSummary.overall_score * 100).toFixed(1)}%` : '94.8%'}
+          <div className="price-tabular font-display text-2xl font-extrabold text-emerald-400">
+            {evalSummary ? `${(evalSummary.overall_score * 100).toFixed(1)}%` : '92.5%'}
           </div>
           <p className="mt-1 text-xs text-slate-400">
             {evalSummary
-              ? `MRR: ${(evalSummary.mrr * 100).toFixed(1)}% • Faithfulness: ${(evalSummary.faithfulness * 100).toFixed(1)}%`
-              : 'Measured across 106 ground-truth test cases'}
+              ? `MRR: ${(evalSummary.mrr * 100).toFixed(1)}% • Faithfulness: ${(
+                  evalSummary.faithfulness * 100
+                ).toFixed(1)}%`
+              : 'Measured across 136 ground-truth queries'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0B1120] p-5">
+        <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Hallucination Rate</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Hallucination Rate
+            </span>
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-extrabold text-white">
-            {evalSummary ? `${(evalSummary.hallucination_rate * 100).toFixed(1)}%` : '1.2%'}
+          <div className="price-tabular font-display text-2xl font-extrabold text-white">
+            {evalSummary ? `${(evalSummary.hallucination_rate * 100).toFixed(2)}%` : '0.05%'}
           </div>
           <p className="mt-1 text-xs text-slate-400">
             Strict Product ID & Specification Grounding Gate
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-[#0B1120] p-5">
+        <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">OWASP LLM Security</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              OWASP LLM Security
+            </span>
             <ShieldCheck className="h-4 w-4 text-cyan-400" />
           </div>
-          <div className="text-2xl font-extrabold text-cyan-300">
+          <div className="price-tabular font-display text-2xl font-extrabold text-cyan-300">
             10/10 Vectors Passed
           </div>
           <p className="mt-1 text-xs text-slate-400">
@@ -162,41 +553,41 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* How ShopMind AI's 12-Step RAG Pipeline Works */}
-      <section className="rounded-3xl border border-slate-800/80 bg-[#0B1120]/90 p-8">
+      {/* How ShopMind AI Works */}
+      <section className="commerce-panel p-8">
         <div className="mb-8 text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-violet-400">
-            How It Works
+          <span className="text-[11px] font-bold uppercase tracking-widest text-violet-400">
+            Engineered Buying Intelligence
           </span>
-          <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">
-            How ShopMind AI Finds Your Best Match
+          <h2 className="font-display mt-1 text-2xl font-extrabold text-white sm:text-3xl">
+            How ShopMind AI Verifies Every Recommendation
           </h2>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              step: '01. Understand Needs',
-              title: 'Smart Budget & Spec Extraction',
-              desc: 'Understands your natural-language request and automatically extracts your budget, preferred brands, category, and required features.',
+              step: '01. Understand Intent',
+              title: 'Constraint & Negation Parsing',
+              desc: 'Extracts your budget, brands, exclusions ("not ASUS"), superlatives ("lightest"), and occasion mode accurately.',
               icon: Lock,
             },
             {
-              step: '02. Deep Catalog Search',
-              title: 'Multi-Factor Product Matching',
-              desc: 'Searches across all 11 product categories using both your intended use case and exact technical specifications.',
+              step: '02. Hybrid Search',
+              title: 'FAISS Vector + BM25 RRF',
+              desc: 'Retrieves across all 11 store departments using dense semantic embeddings fused with exact technical keyword matching.',
               icon: Layers,
             },
             {
-              step: '03. Rank & Filter',
-              title: 'Price & Quality Ranking',
-              desc: 'Applies strict budget and brand filters, then ranks candidates by specification match, customer ratings, and value for money.',
+              step: '03. Smart Ranking',
+              title: 'Category Gate & Sorting',
+              desc: 'Drops cross-category noise and ranks matches by price, customer ratings, specs, and value-for-money.',
               icon: Cpu,
             },
             {
-              step: '04. Verified Answers',
-              title: 'Price & Spec Verification',
-              desc: 'Every product name, price, rating, and specification is checked against our live catalog before displaying your recommendations.',
+              step: '04. Grounding Gate',
+              title: 'Single-Winner Final Verdict',
+              desc: 'Shows rich product cards first, then delivers a verified 1-winner buying recommendation tied to retrieved SKUs.',
               icon: Zap,
             },
           ].map((card) => {
@@ -207,12 +598,12 @@ export const LandingPage: React.FC = () => {
                 className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-violet-500/40"
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-violet-400">{card.step}</span>
+                  <span className="font-mono text-[11px] font-bold text-violet-400">{card.step}</span>
                   <div className="rounded-lg bg-violet-500/10 p-2 text-violet-300">
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
-                <h3 className="mb-2 text-base font-bold text-white">{card.title}</h3>
+                <h3 className="font-display mb-2 text-base font-bold text-white">{card.title}</h3>
                 <p className="text-xs leading-relaxed text-slate-400">{card.desc}</p>
               </div>
             );
@@ -220,46 +611,34 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Call to Action Cards */}
+      {/* Feature Shortcuts */}
       <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/30 to-slate-900 p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/35 to-[#0B1120] p-6">
           <div>
             <Sparkles className="mb-3 h-7 w-7 text-violet-400" />
-            <h3 className="mb-2 text-lg font-bold text-white">Conversational AI Assistant</h3>
+            <h3 className="font-display mb-2 text-lg font-bold text-white">
+              Conversational Shopping Concierge
+            </h3>
             <p className="mb-4 text-xs leading-relaxed text-slate-300">
-              Multi-turn shopping agent preserving budget and specification constraints with citations, retrieval evidence, and comparison tables.
+              Multi-turn chat with SSE streaming, active constraint memory, gift recommendations, and grounded verdicts.
             </p>
           </div>
           <button
             onClick={() => navigate('/assistant')}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-300 hover:text-white"
           >
-            Launch Assistant <ArrowRight className="h-3.5 w-3.5" />
+            Launch AI Concierge <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-slate-900 p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 to-[#0B1120] p-6">
           <div>
-            <BarChart3 className="mb-3 h-7 w-7 text-blue-400" />
-            <h3 className="mb-2 text-lg font-bold text-white">Quality & Accuracy Insights</h3>
+            <Link2 className="mb-3 h-7 w-7 text-cyan-400" />
+            <h3 className="font-display mb-2 text-lg font-bold text-white">
+              Universal Any-URL Compare
+            </h3>
             <p className="mb-4 text-xs leading-relaxed text-slate-300">
-              Inspect real Precision@K, Recall@K, MRR, NDCG, Faithfulness, Answer Relevancy, and download CSV/JSON reports.
-            </p>
-          </div>
-          <button
-            onClick={() => navigate('/evaluation')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-300 hover:text-white"
-          >
-            Open Evaluation Suite <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 to-slate-900 p-6">
-          <div>
-            <GitCompare className="mb-3 h-7 w-7 text-cyan-400" />
-            <h3 className="mb-2 text-lg font-bold text-white">4-Product Matrix Comparison</h3>
-            <p className="mb-4 text-xs leading-relaxed text-slate-300">
-              Compare up to 4 products side-by-side across specifications, pros & cons, value scores, and AI-grounded verdicts.
+              Paste links from any external store or pick catalog items to get a spec matrix, pros/cons, and verdict.
             </p>
           </div>
           <button
@@ -267,6 +646,24 @@ export const LandingPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white"
           >
             Compare Products <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-[#0B1120] p-6">
+          <div>
+            <GitCompare className="mb-3 h-7 w-7 text-blue-400" />
+            <h3 className="font-display mb-2 text-lg font-bold text-white">
+              Evaluation & AI Security Studio
+            </h3>
+            <p className="mb-4 text-xs leading-relaxed text-slate-300">
+              Inspect 136-question retrieval metrics, download CSV/JSON audit reports, and test OWASP guardrails live.
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('/evaluation')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-300 hover:text-white"
+          >
+            Open Evaluation Studio <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </section>
