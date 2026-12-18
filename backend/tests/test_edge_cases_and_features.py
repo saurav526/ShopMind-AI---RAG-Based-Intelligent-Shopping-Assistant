@@ -371,3 +371,25 @@ def test_ci_evaluation_threshold_gate_logic():
     assert bad_ok is False
     assert len(bad_breaches) == 2
 
+
+def test_health_liveness_and_request_id_logging(caplog):
+    import logging
+
+    client = _client()
+    with caplog.at_level(logging.INFO, logger="shopmind"):
+        r = client.get("/api/health", headers={"X-Request-ID": "req-probe-123"})
+    assert r.status_code == 200
+    assert r.headers.get("X-Request-ID") == "req-probe-123"
+    assert "X-Process-Time-Ms" in r.headers
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "connected"
+    assert body["request_id"] == "req-probe-123"
+    assert any('"event": "http_request"' in rec.message and '"request_id": "req-probe-123"' in rec.message for rec in caplog.records)
+
+    # Without X-Request-ID header, server generates a unique ID cleanly
+    r2 = client.get("/api/health")
+    assert r2.status_code == 200
+    assert r2.headers.get("X-Request-ID")
+
+
