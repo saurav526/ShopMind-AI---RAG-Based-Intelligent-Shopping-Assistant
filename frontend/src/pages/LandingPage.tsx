@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
+  ShoppingBag,
   Search,
-  ShieldCheck,
+  BadgeCheck,
   BarChart3,
   Cpu,
   Database,
@@ -12,17 +12,18 @@ import {
   CheckCircle2,
   Zap,
   Lock,
-  GitCompare,
+  ArrowLeftRight,
   Star,
   ChevronLeft,
   ChevronRight,
-  Tag,
-  Compass,
+  Flame,
+  Bot,
   Link2,
 } from 'lucide-react';
 import { evaluationService, productService, ragService, securityService } from '../services/api';
 import { Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
+import { getCategoryTheme } from '../utils/commerceTheme';
 
 interface LandingPageProps {
   compareList?: string[];
@@ -150,7 +151,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Left Hero Column */}
           <div className="lg:col-span-7">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3.5 py-1 text-[11px] font-bold text-amber-300">
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              <BadgeCheck className="h-3.5 w-3.5 text-amber-400" />
               Verified Retail Catalog • 11 Departments • Any-URL Compare
             </div>
 
@@ -178,7 +179,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Sparkles className="h-3 w-3" /> Ask AI Concierge
+                  <Bot className="h-3.5 w-3.5" /> Ask AI Concierge
                 </button>
                 <button
                   type="button"
@@ -189,7 +190,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Compass className="h-3 w-3" /> Filter Store Catalog
+                  <ShoppingBag className="h-3.5 w-3.5" /> Filter Store Catalog
                 </button>
               </div>
 
@@ -236,13 +237,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Right Hero Column: Crisp White Spotlight Product Card */}
+          {/* Right Hero Column: Crisp White Spotlight Product Card with Studio Stage */}
           <div className="lg:col-span-5">
-            {activeSpotlight ? (
+            {activeSpotlight ? (() => {
+              const spotTheme = getCategoryTheme(activeSpotlight.category);
+              const SpotIcon = spotTheme.icon;
+              return (
               <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">
-                    <Tag className="h-3 w-3" /> Spotlight Deal
+                    <Flame className="h-3 w-3 text-orange-600" /> Spotlight Deal
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -270,29 +274,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
 
-                <div className="relative mb-3 h-48 overflow-hidden rounded-xl bg-slate-100">
-                  <img
-                    src={activeSpotlight.image_url}
-                    alt={activeSpotlight.name}
-                    className="h-full w-full object-cover"
-                  />
-                  {activeSpotlight.discount > 0 && (
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
-                      {activeSpotlight.discount}% OFF
+                <div className={`relative mb-3 rounded-2xl bg-gradient-to-br ${spotTheme.stageGradient} p-3`}>
+                  <SpotIcon className={`pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 ${spotTheme.accentText} opacity-[0.08]`} />
+                  <div className="relative h-44 overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-black/5">
+                    <img
+                      src={activeSpotlight.image_url}
+                      alt={activeSpotlight.name}
+                      className="h-full w-full object-cover"
+                    />
+                    {activeSpotlight.discount > 0 && (
+                      <span className="absolute left-2.5 top-2.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                        {activeSpotlight.discount}% OFF
+                      </span>
+                    )}
+                    <span className="absolute bottom-2 left-2.5 inline-flex items-center gap-1 rounded-lg bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-900 shadow-sm">
+                      {activeSpotlight.rating.toFixed(1)}
+                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
                     </span>
-                  )}
-                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-slate-900/75 px-2 py-0.5 font-mono text-[10px] text-white">
-                    {activeSpotlight.product_id}
-                  </span>
+                    <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 rounded-lg bg-[#131921]/85 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      <BadgeCheck className="h-3 w-3 text-emerald-400" /> Assured
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-bold uppercase tracking-wider text-teal-700">
+                  <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-teal-700">
+                    <SpotIcon className="h-3.5 w-3.5" />
                     {activeSpotlight.brand} · {activeSpotlight.category}
                   </span>
-                  <span className="flex items-center gap-1 font-bold text-amber-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                    {activeSpotlight.rating.toFixed(1)}
+                  <span className="font-mono text-[10px] font-semibold text-slate-400">
+                    {activeSpotlight.product_id}
                   </span>
                 </div>
 
@@ -331,14 +342,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     }
                     className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
                   >
-                    <Sparkles className="h-3.5 w-3.5" /> Ask AI Verdict
+                    <Bot className="h-3.5 w-3.5" /> Ask AI Verdict
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/explorer?category=${encodeURIComponent(activeSpotlight.category)}`)}
                     className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:border-orange-300 hover:text-orange-700"
                   >
-                    Explore {activeSpotlight.category}
+                    Shop {activeSpotlight.category}
                   </button>
                 </div>
 
@@ -357,7 +368,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ))}
                 </div>
               </div>
-            ) : (
+              );
+            })() : (
               <div className="h-80 animate-pulse rounded-2xl bg-slate-800/60" />
             )}
           </div>
@@ -388,6 +400,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {categoryCards.map((cat) => {
               const imgIndex = catImgIdx[cat.category] ?? 0;
               const imgSrc = cat.images[imgIndex];
+              const catTheme = getCategoryTheme(cat.category);
+              const CatIcon = catTheme.icon;
               return (
                 <button
                   key={cat.category}
@@ -395,26 +409,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => navigate(`/explorer?category=${encodeURIComponent(cat.category)}`)}
                   className="commerce-card group overflow-hidden p-2.5 text-left hover:-translate-y-1 hover:border-orange-300"
                 >
-                  <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-slate-100">
-                    {imgSrc ? (
-                      <img
-                        src={imgSrc}
-                        alt={cat.category}
-                        onError={() =>
-                          setCatImgIdx((prev) => ({ ...prev, [cat.category]: imgIndex + 1 }))
-                        }
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 text-xs font-bold text-orange-700">
-                        {cat.category}
-                      </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
-                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-900">
-                      {cat.count} items
-                    </span>
+                  <div className={`relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-gradient-to-br ${catTheme.stageGradient} p-1.5`}>
+                    <div className="relative h-full w-full overflow-hidden rounded-lg bg-white shadow-sm">
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={cat.category}
+                          onError={() =>
+                            setCatImgIdx((prev) => ({ ...prev, [cat.category]: imgIndex + 1 }))
+                          }
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center bg-white text-xs font-bold text-orange-700">
+                          <CatIcon className={`h-7 w-7 ${catTheme.accentText}`} />
+                        </div>
+                      )}
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
+                      <span className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-white/90 shadow-sm">
+                        <CatIcon className={`h-3.5 w-3.5 ${catTheme.accentText}`} />
+                      </span>
+                      <span className="absolute bottom-1.5 right-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-900">
+                        {cat.count} items
+                      </span>
+                    </div>
                   </div>
                   <div className="font-display truncate text-xs font-bold text-slate-900 group-hover:text-orange-600">
                     {cat.category}
@@ -540,7 +559,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               OWASP LLM Security
             </span>
-            <ShieldCheck className="h-4 w-4 text-teal-600" />
+            <BadgeCheck className="h-4 w-4 text-teal-600" />
           </div>
           <div className="price-tabular font-display text-2xl font-extrabold text-teal-700">
             10/10 Vectors Passed
@@ -615,7 +634,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/90 to-white p-6 shadow-sm">
           <div>
-            <Sparkles className="mb-3 h-7 w-7 text-orange-600" />
+            <Bot className="mb-3 h-7 w-7 text-orange-600" />
             <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
               Conversational Shopping Concierge
             </h3>
@@ -651,7 +670,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-6 shadow-sm">
           <div>
-            <GitCompare className="mb-3 h-7 w-7 text-emerald-600" />
+            <ArrowLeftRight className="mb-3 h-7 w-7 text-emerald-600" />
             <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
               Evaluation & AI Security Studio
             </h3>
