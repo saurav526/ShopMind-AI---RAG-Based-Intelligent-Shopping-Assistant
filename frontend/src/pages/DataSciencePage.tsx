@@ -50,8 +50,12 @@ export const DataSciencePage: React.FC = () => {
 
   if (loading || !insights) {
     return (
-      <div className="py-16 text-center text-sm text-slate-300">
-        Computing 384-D PCA Embedding Manifold, Empirical Bayes Shrinkage Ratings, Price Z-Scores, and 400-Iteration Bootstrap 95% Confidence Intervals...
+      <div className="space-y-4 py-8">
+        <div className="h-28 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+          <div className="h-72 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+        </div>
       </div>
     );
   }
@@ -70,14 +74,14 @@ export const DataSciencePage: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-20">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
+      <div className="commerce-panel p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex items-center gap-2.5">
               <FlaskConical className="h-6 w-6 text-violet-400" />
-              <h1 className="text-2xl font-extrabold text-white">
+              <h1 className="font-display text-2xl font-extrabold text-white">
                 Data Science & Statistical ML Engineering Lab
               </h1>
               <span className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-bold text-violet-300">
