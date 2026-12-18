@@ -50,6 +50,7 @@ export const App: React.FC = () => {
         } else {
           await wishlistService.add(productId);
         }
+        window.dispatchEvent(new Event('shopmind-alerts-updated'));
       } catch {
         // preserve local state even if backend call fails transiently
       }
