@@ -176,12 +176,24 @@ def _process_chat_turn(
     if payload.preferences:
         prior_constraints.update(payload.preferences)
 
+    user_context: Dict[str, Any] = {"logged_in": False}
+    if current_user:
+        saved_pref = db.query(UserPreference).filter(UserPreference.user_id == current_user.id).first()
+        user_context = {
+            "logged_in": True,
+            "full_name": current_user.full_name,
+            "preferred_categories": list(saved_pref.preferred_categories or []) if saved_pref else [],
+            "preferred_brands": list(saved_pref.preferred_brands or []) if saved_pref else [],
+            "max_budget": float(saved_pref.max_budget) if saved_pref and saved_pref.max_budget else None,
+        }
+
     agent_result = shopping_agent.run(
         db=db,
         query=payload.message,
         prior_constraints=prior_constraints,
         last_recommended_ids=last_recommended_ids,
         user_id=user_id,
+        user_context=user_context,
         ip_address=client_ip,
         endpoint=endpoint,
     )

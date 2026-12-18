@@ -75,6 +75,8 @@ const INTENT_LABELS: Record<string, string> = {
   insufficient_evidence: 'Catalog Boundary',
   out_of_scope: 'Out of Scope',
   greeting: 'Welcome',
+  conversational_support: 'Friendly Concierge',
+  conversational_clarify: 'Clarify Query',
   adversarial_security: 'Security Guardrail',
 };
 

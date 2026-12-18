@@ -590,6 +590,67 @@ class QueryAnalyzer:
             )
         )
 
+    @staticmethod
+    def _classify_non_shopping(q_lower: str, cleaned_tokens: List[str]) -> Optional[Tuple[str, str]]:
+        """Classify casual/conversational non-shopping messages across rules 1-10."""
+        if not q_lower.strip():
+            return None
+        if not cleaned_tokens or (len(cleaned_tokens) <= 2 and any(k in q_lower for k in ("asdf", "qwerty", "zxcv", "hjkl", "blarg", "xyzzy"))):
+            return ("conversational_clarify", "gibberish")
+
+        if any(p in q_lower for p in ("who am i", "do you know me", "what is my name", "what's my name", "remember me", "mera naam", "mujhe jaante")):
+            return ("greeting", "who_am_i")
+
+        if any(p in q_lower for p in ("are you a bot", "are you an ai", "are you a robot", "are you human", "are you real", "what are you doing", "kya kar rahe")):
+            return ("greeting", "bot_identity")
+
+        if any(
+            p in q_lower
+            for p in (
+                "who are you", "what are you", "what can you do", "what do you do",
+                "what are your capabilities", "what are your features", "how can you help",
+                "how can you assist", "how do you work", "how does this work",
+                "how does shopmind work", "how do i use", "how to use",
+                "tell me about yourself", "introduce yourself", "what is shopmind",
+                "what can i ask", "what prompts can i try", "example prompts",
+                "get started", "help me", "need help", "kaun ho", "kya kar sakte",
+            )
+        ) or cleaned_tokens in (["help"], ["menu"], ["examples"], ["capabilities"], ["commands"], ["guide"]):
+            return ("greeting", "capabilities")
+
+        if any(p in q_lower for p in ("how are you", "whats up", "what's up", "how's it going", "hows it going", "kaise ho", "kya haal")):
+            return ("greeting", "how_are_you")
+
+        if any(p in q_lower for p in ("bye", "goodbye", "see you", "take care", "alvida", "chalta hoon")):
+            return ("greeting", "bye")
+
+        if any(p in q_lower for p in ("thank", "thanks", "thx", "shukriya", "dhanyawad", "good job", "awesome", "great assistant", "love this", "you rock", "nice bot", "well done")):
+            return ("greeting", "thanks")
+
+        if any(p in q_lower for p in ("i'm bored", "im bored", "i am bored", "i'm sad", "im sad", "i am sad", "i'm stressed", "im stressed", "i am stressed", "feeling down", "lonely", "anxious", "depressed", "upset", "bad day", "i'm tired", "im tired")):
+            return ("conversational_support", "feelings")
+
+        if any(p in q_lower for p in ("you suck", "you are stupid", "you're stupid", "idiot", "useless", "shut up", "worst bot", "terrible bot", "dumb bot", "bakwas", "bekaar")):
+            return ("conversational_support", "insult")
+
+        greeting_words = {
+            "hi", "hii", "hiii", "hello", "hey", "heyy", "helo", "hola",
+            "namaste", "howdy", "sup", "yo", "ok", "okay", "cool", "great",
+            "morning", "afternoon", "evening", "good", "there", "please",
+            "shopmind", "ai", "assistant", "friend",
+        }
+        if len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 5 and all(t in greeting_words for t in cleaned_tokens):
+            return ("greeting", "greeting")
+
+        # Catch pure consonant keyboard mash like "bcdfg" or repeated letters "aaaaaa"
+        if len(cleaned_tokens) <= 2 and all((len(t) >= 3 and not re.search(r"[aeiouy]", t)) or len(set(t)) == 1 and len(t) >= 3 for t in cleaned_tokens):
+            return ("conversational_clarify", "gibberish")
+
+        if any(w in q_lower for w in ("joke", "funny", "pun")):
+            return ("out_of_scope", "joke")
+
+        return None
+
     @classmethod
     def _extract_sort_intent(cls, q_lower: str) -> Optional[str]:
         """Detect superlative/sorting intent without misclassifying comparative 'cheaper than' follow-ups."""
@@ -773,23 +834,6 @@ class QueryAnalyzer:
         # Detect Intent strictly from the current query (never inherit shopping intent from prior_constraints)
         intent = "product_discovery"
         cleaned_tokens = re.findall(r"[a-z]+", q_lower)
-        greeting_words = {
-            "hi", "hii", "hiii", "hello", "hey", "heyy", "helo", "hola",
-            "namaste", "howdy", "sup", "yo", "thanks", "thank", "you",
-            "bye", "goodbye", "ok", "okay", "cool", "great", "morning",
-            "afternoon", "evening", "good", "there", "please", "help",
-            "shopmind", "ai", "assistant", "bot", "friend",
-        }
-        greeting_phrases = (
-            "who are you", "what are you", "what can you do", "what do you do",
-            "what are your capabilities", "what are your features", "how can you help",
-            "how can you assist", "how do you work", "how does this work",
-            "how does shopmind work", "how do i use", "how to use",
-            "tell me about yourself", "introduce yourself", "what is shopmind",
-            "what can i ask", "what prompts can i try", "example prompts",
-            "get started", "how are you", "whats up", "what's up",
-            "help me", "need help",
-        )
         is_why_not = cls._is_why_not_query(q_lower)
         is_catalog_overview = cls._is_catalog_overview_query(q_lower)
         has_specific_filters = bool(
@@ -806,14 +850,6 @@ class QueryAnalyzer:
             or is_same_followup
         )
         current_query_has_constraints = has_specific_filters or is_catalog_overview
-        is_pure_greeting = (
-            not current_query_has_constraints
-            and (
-                (len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 5 and all(t in greeting_words for t in cleaned_tokens))
-                or cleaned_tokens in (["help"], ["menu"], ["examples"], ["capabilities"], ["commands"], ["guide"])
-                or any(p in q_lower for p in greeting_phrases)
-            )
-        )
         shopping_signal_terms = (
             "buy", "purchase", "shop", "recommend", "suggest", "find", "show",
             "looking for", "need a", "want a", "compare", "comparison", "vs",
@@ -829,13 +865,18 @@ class QueryAnalyzer:
             "curtain", "mirror", "cushion", "shelf", "utensil", "cooker",
             "kadai", "skillet", "air fryer", "mixer", "dinner set", "knife",
             "top two", "top 2", "those two", "first one", "second one",
+            "chahiye", "dikhao", "sasta",
         )
         has_shopping_signal = current_query_has_constraints or any(term in q_lower for term in shopping_signal_terms)
+        has_oos_kw = any(kw in q_lower for kw in cls.OUT_OF_SCOPE_KEYWORDS)
+        conv_match = None
+        if not current_query_has_constraints and not has_oos_kw:
+            conv_match = cls._classify_non_shopping(q_lower, cleaned_tokens)
 
-        if is_pure_greeting:
-            intent = "greeting"
-            constraints = {}
-        elif any(kw in q_lower for kw in cls.OUT_OF_SCOPE_KEYWORDS) or not has_shopping_signal:
+        if conv_match and (not has_shopping_signal or conv_match[1] in ("who_am_i", "bot_identity", "capabilities")):
+            intent, conv_type = conv_match
+            constraints = {"conv_type": conv_type}
+        elif has_oos_kw or not has_shopping_signal:
             intent = "out_of_scope"
             constraints = {}
         elif any(kw in q_lower for kw in cls.UNSTOCKED_CATEGORIES):
@@ -1109,8 +1150,8 @@ class HybridRAGEngine:
         if min_rating is not None:
             constraints["min_rating"] = min_rating
 
-        # Short-circuit out_of_scope, greeting, and catalog_overview queries (do not attach random products)
-        if intent in ("out_of_scope", "greeting", "catalog_overview"):
+        # Short-circuit non-shopping conversational intents and catalog overview (do not attach random products)
+        if intent in ("out_of_scope", "greeting", "catalog_overview", "conversational_support", "conversational_clarify"):
             payload: Dict[str, Any] = {
                 "intent": intent,
                 "constraints": constraints,

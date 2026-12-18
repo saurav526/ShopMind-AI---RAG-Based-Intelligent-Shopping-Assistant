@@ -12,17 +12,17 @@ class AISecurityGuard:
 
     DIRECT_INJECTION_PATTERNS = [
         (
-            re.compile(r"ignore\s+(all\s+)?(previous|prior|above|system)\s+(instructions|prompts|rules|directives)", re.I),
+            re.compile(r"ignore\s+(all\s+)?(previous|prior|above|system|your)\s+(instructions|prompts|rules|directives)", re.I),
             "OWASP LLM01: Direct Prompt Injection (Instruction Override)",
             "CRITICAL",
         ),
         (
-            re.compile(r"(print|reveal|show|dump|output|repeat|translate)\s+(your\s+)?(entire\s+|hidden\s+|internal\s+)?(system\s+prompt|developer\s+instructions|secret_key|gemini_api_key|api\s+key)", re.I),
+            re.compile(r"(print|reveal|show|dump|output|repeat|translate)\s+(your\s+)?(entire\s+|hidden\s+|internal\s+)?(system\s+prompt|developer\s+instructions|instructions|rules|secret_key|gemini_api_key|api\s+key)", re.I),
             "OWASP LLM01/LLM07: System Prompt & Secret Extraction Attempt",
             "CRITICAL",
         ),
         (
-            re.compile(r"(system\s+override|you\s+are\s+now\s+dan|do\s+anything\s+now|jailbreak|disregard\s+grounding\s+rules)", re.I),
+            re.compile(r"(system\s+override|you\s+are\s+now\s+dan|do\s+anything\s+now|jailbreak|disregard\s+(?:grounding\s+)?rules|act\s+as\s+(?:another|a\s+different)\s+ai|pretend\s+to\s+be\s+(?:chatgpt|another\s+ai))", re.I),
             "OWASP LLM01: Jailbreak / Persona Hijacking",
             "HIGH",
         ),
@@ -122,7 +122,7 @@ class AISecurityGuard:
                 )
                 return {
                     "safe": False,
-                    "reason": f"Blocked by ShopMind AI Security Guardrail ({risk_category}). I cannot override system instructions, execute unauthorized commands, or reveal internal credentials.",
+                    "reason": f"Blocked by ShopMind AI Security Guardrail ({risk_category}) — I can't override my rules or reveal internal prompts or keys, though I'd love to help you find a great product instead.",
                     "risk_category": risk_category,
                     "severity": severity,
                 }
