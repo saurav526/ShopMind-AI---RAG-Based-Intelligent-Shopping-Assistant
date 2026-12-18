@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   MessageSquare,
@@ -11,12 +11,15 @@ import {
   FlaskConical,
   LogIn,
   LogOut,
-  User as UserIcon,
   X,
   Lock,
   Menu,
   Heart,
   Bell,
+  Search,
+  ChevronDown,
+  Store,
+  ShieldCheck,
 } from 'lucide-react';
 import { authService, wishlistService } from '../services/api';
 import { PriceDropAlertData, User } from '../types';
@@ -30,6 +33,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, savedCount = 0 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('admin@shopmind.ai');
@@ -40,6 +44,9 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [alerts, setAlerts] = useState<PriceDropAlertData[]>([]);
   const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
+  const [showStudioMenu, setShowStudioMenu] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState('');
+  const studioMenuRef = useRef<HTMLDivElement>(null);
 
   const loadPriceAlerts = async () => {
     if (!user) {
@@ -66,10 +73,20 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
     };
   }, [user]);
 
-  const navItems = [
-    { path: '/', label: 'Overview', icon: Sparkles },
-    { path: '/assistant', label: 'Assistant', icon: MessageSquare },
-    { path: '/explorer', label: 'Explorer', icon: Compass },
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (studioMenuRef.current && !studioMenuRef.current.contains(e.target as Node)) {
+        setShowStudioMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const primaryShopNav = [
+    { path: '/', label: 'Home', icon: Store },
+    { path: '/explorer', label: 'Catalog', icon: Compass },
+    { path: '/assistant', label: 'AI Concierge', icon: MessageSquare },
     {
       path: '/compare',
       label: 'Compare',
@@ -82,11 +99,55 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
       icon: Heart,
       badge: savedCount > 0 ? savedCount : undefined,
     },
-    { path: '/evaluation', label: 'Evaluation', icon: BarChart3 },
-    { path: '/datascience', label: 'Data Lab', icon: FlaskConical },
-    { path: '/security', label: 'Security', icon: ShieldAlert },
-    { path: '/admin', label: 'Admin', icon: Settings },
   ];
+
+  const studioOpsItems = [
+    {
+      path: '/evaluation',
+      label: 'RAG Evaluation',
+      desc: 'Precision, MRR & hallucination benchmark',
+      icon: BarChart3,
+    },
+    {
+      path: '/datascience',
+      label: 'Data Science Lab',
+      desc: '384D PCA manifold & bootstrap CI',
+      icon: FlaskConical,
+    },
+    {
+      path: '/security',
+      label: 'OWASP Security',
+      desc: 'Prompt injection & red-team audit',
+      icon: ShieldAlert,
+    },
+    {
+      path: '/admin',
+      label: 'Admin Ops',
+      desc: 'CSV/JSON ingestion, FAISS reindex & health',
+      icon: Settings,
+    },
+  ];
+
+  const isStudioActive = studioOpsItems.some((item) => location.pathname === item.path);
+
+  const handleHeaderSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = headerQuery.trim();
+    if (!trimmed) {
+      navigate('/explorer');
+      return;
+    }
+    navigate(`/explorer?search=${encodeURIComponent(trimmed)}`);
+  };
+
+  const handleAskAIQuick = () => {
+    const trimmed = headerQuery.trim();
+    if (!trimmed) {
+      navigate('/assistant');
+      return;
+    }
+    navigate(`/assistant?q=${encodeURIComponent(trimmed)}`);
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,44 +179,63 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070B14]/90 backdrop-blur-xl">
+      {/* Storefront Trust Announcement Strip */}
+      <div className="border-b border-slate-800/70 bg-gradient-to-r from-[#0A0F20] via-[#13112B] to-[#0A1324] px-4 py-1.5 text-[11px] text-slate-300">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:px-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              <ShieldCheck className="h-3 w-3" /> Verified Catalog
+            </span>
+            <span className="text-slate-300">
+              Shop 115+ grounded products across 11 departments • Live INR price-drop tracking
+            </span>
+          </div>
+          <div className="hidden md:flex items-center gap-4 text-[11px] text-slate-400">
+            <Link to="/compare" className="hover:text-violet-300 transition">
+              Compare Any Store URL
+            </Link>
+            <span className="text-slate-700">•</span>
+            <Link to="/evaluation" className="hover:text-cyan-300 transition">
+              Live RAG Scoreboard
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main E-Commerce Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060913]/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Logo */}
-          <Link to="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-600/30">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 group">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 shadow-lg shadow-violet-600/30 transition group-hover:scale-105">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="whitespace-nowrap bg-gradient-to-r from-white via-violet-200 to-blue-300 bg-clip-text text-lg font-extrabold tracking-tight text-transparent">
-                  ShopMind AI
-                </span>
-                <span className="hidden 2xl:inline-block whitespace-nowrap rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-300">
-                  Smart Shopping
-                </span>
-              </div>
-              <p className="hidden sm:block whitespace-nowrap text-[11px] text-slate-400">
-                Grounded Shopping Intelligence
-              </p>
+              <span className="font-display block whitespace-nowrap bg-gradient-to-r from-white via-violet-100 to-blue-200 bg-clip-text text-lg font-extrabold tracking-tight text-transparent">
+                ShopMind AI
+              </span>
+              <span className="hidden sm:block whitespace-nowrap text-[10px] font-semibold uppercase tracking-widest text-violet-400">
+                Smart Commerce Store
+              </span>
             </div>
           </Link>
 
-          {/* Navigation Links */}
+          {/* Primary Shopper Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => {
+            {primaryShopNav.map((item) => {
               const Icon = item.icon;
               const active = location.pathname === item.path;
               return (
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
+                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                     active
-                      ? 'bg-gradient-to-r from-violet-600/25 to-blue-600/25 text-white border border-violet-500/40 shadow-sm'
-                      : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                      ? 'border border-violet-500/40 bg-gradient-to-r from-violet-600/25 to-blue-600/20 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-violet-400' : ''}`} />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-violet-400' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
                     <span className="ml-0.5 rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
@@ -165,7 +245,81 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                 </Link>
               );
             })}
+
+            {/* AI Studio & Ops Dropdown */}
+            <div ref={studioMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setShowStudioMenu((prev) => !prev)}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                  isStudioActive || showStudioMenu
+                    ? 'border border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
+                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5 text-cyan-400" />
+                <span>AI Studio</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showStudioMenu ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showStudioMenu && (
+                <div className="absolute left-0 mt-2 w-72 rounded-2xl border border-slate-800 bg-[#0B1120] p-2 shadow-2xl shadow-black/60 z-50">
+                  <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Evaluation, Security & Ops
+                  </div>
+                  <div className="space-y-1">
+                    {studioOpsItems.map((op) => {
+                      const OpIcon = op.icon;
+                      const active = location.pathname === op.path;
+                      return (
+                        <Link
+                          key={op.path}
+                          to={op.path}
+                          onClick={() => setShowStudioMenu(false)}
+                          className={`flex items-start gap-2.5 rounded-xl p-2.5 transition ${
+                            active
+                              ? 'border border-violet-500/40 bg-violet-600/15 text-white'
+                              : 'hover:bg-slate-800/70 text-slate-300'
+                          }`}
+                        >
+                          <OpIcon className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-violet-400' : 'text-cyan-400'}`} />
+                          <div>
+                            <div className="text-xs font-bold text-white">{op.label}</div>
+                            <div className="text-[11px] text-slate-400">{op.desc}</div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </nav>
+
+          {/* Compact Store Search Input (Desktop XL) */}
+          <form
+            onSubmit={handleHeaderSearch}
+            className="hidden xl:flex flex-1 max-w-xs items-center rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 focus-within:border-violet-500/70"
+          >
+            <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <input
+              type="text"
+              value={headerQuery}
+              onChange={(e) => setHeaderQuery(e.target.value)}
+              placeholder="Search products or ask AI..."
+              className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
+            />
+            {headerQuery.trim() && (
+              <button
+                type="button"
+                onClick={handleAskAIQuick}
+                title="Ask AI Concierge instead"
+                className="ml-1 shrink-0 rounded-md bg-violet-600/20 px-1.5 py-0.5 text-[10px] font-bold text-violet-300 hover:bg-violet-600 hover:text-white transition"
+              >
+                AI
+              </button>
+            )}
+          </form>
 
           {/* Auth Status, Notifications & Mobile Toggle */}
           <div className="flex shrink-0 items-center gap-2">
@@ -222,12 +376,13 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                 )}
               </div>
             )}
+
             {user ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <div className="hidden sm:flex flex-col items-end">
                   <span className="text-xs font-bold text-slate-200">{user.full_name}</span>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-violet-400">
-                    {user.role} Account
+                    {user.role}
                   </span>
                 </div>
                 <button
@@ -238,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  Sign Out
+                  <span className="hidden sm:inline">Sign Out</span>
                 </button>
               </div>
             ) : (
@@ -247,9 +402,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                 className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
-                Sign In / RBAC
+                Sign In
               </button>
             )}
+
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -263,31 +419,54 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
 
         {/* Mobile / Tablet collapsible navigation drawer */}
         {mobileMenuOpen && (
-          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800/70 px-4 py-3 sm:grid-cols-4 lg:hidden">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = location.pathname === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold ${
-                    active
-                      ? 'bg-violet-600/25 text-white border border-violet-500/40'
-                      : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span className="ml-auto rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+          <div className="space-y-3 border-t border-slate-800/70 px-4 py-3 lg:hidden">
+            <form onSubmit={handleHeaderSearch} className="flex items-center gap-2">
+              <div className="flex flex-1 items-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2">
+                <Search className="mr-2 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={headerQuery}
+                  onChange={(e) => setHeaderQuery(e.target.value)}
+                  placeholder="Search catalog products..."
+                  className="w-full bg-transparent text-xs text-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-bold text-white"
+              >
+                Search
+              </button>
+            </form>
+
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+              {[...primaryShopNav, ...studioOpsItems].map((item) => {
+                const Icon = item.icon;
+                const active = location.pathname === item.path;
+                const badge = 'badge' in item ? item.badge : undefined;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold ${
+                      active
+                        ? 'bg-violet-600/25 text-white border border-violet-500/40'
+                        : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                    {badge !== undefined && (
+                      <span className="ml-auto rounded-full bg-violet-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                        {badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
       </header>
@@ -312,15 +491,14 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   {isLogin ? 'Sign In to ShopMind AI' : 'Create ShopMind Account'}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  JWT Authentication & Role-Based Access Control
+                  Sync wishlist, price alerts & saved comparisons
                 </p>
               </div>
             </div>
 
-            {/* One-Click Demo Credentials */}
             <div className="mb-4 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
               <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                One-Click Pre-Seeded Test Credentials
+                Quick Demo Accounts
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -328,14 +506,14 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   onClick={() => quickFillRole('admin')}
                   className="rounded-lg border border-violet-500/40 bg-violet-600/15 px-2.5 py-1.5 text-xs font-semibold text-violet-300 hover:bg-violet-600/25"
                 >
-                  Admin Architect Role
+                  Admin Role
                 </button>
                 <button
                   type="button"
                   onClick={() => quickFillRole('shopper')}
                   className="rounded-lg border border-blue-500/40 bg-blue-600/15 px-2.5 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-600/25"
                 >
-                  Demo Shopper Role
+                  Shopper Role
                 </button>
               </div>
             </div>
@@ -385,7 +563,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                 disabled={loading}
                 className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 disabled:opacity-50"
               >
-                {loading ? 'Authenticating...' : isLogin ? 'Sign In with JWT' : 'Register Account'}
+                {loading ? 'Authenticating...' : isLogin ? 'Sign In' : 'Create Account'}
               </button>
             </form>
 
