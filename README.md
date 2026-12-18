@@ -40,7 +40,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 4. [Agentic Shopping Tools & Conversational State Memory](#4-agentic-shopping-tools--conversational-state-memory)
 5. [Mandatory AI Evaluation Framework & Actual Measured Results](#5-mandatory-ai-evaluation-framework--actual-measured-results)
 6. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#6-ai-security-architecture--owasp-llm-top-10-audit-results)
-7. [Full-Stack Application Pages (8 Interactive Modules)](#7-full-stack-application-pages-8-interactive-modules)
+7. [Full-Stack Application Pages (9 Interactive Modules)](#7-full-stack-application-pages-9-interactive-modules)
 8. [REST API Reference](#8-rest-api-reference)
 9. [Relational Database Schema (11 Tables)](#9-relational-database-schema-11-tables)
 10. [Project Directory Structure](#10-project-directory-structure)
@@ -56,7 +56,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 | :--- | :--- | :--- |
 | **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
 | **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Gemini fallback, and Bayesian shrinkage |
-| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 106-question dataset, Phase 0 baseline (`EVAL-C7DE57B1`) vs. Phase 1 fixed (`EVAL-063BB527`) comparison, ablation & bootstrap 95% CIs |
+| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 136-question dataset (14 categories), Phase 0 vs. Phase 1 vs. Final (`EVAL-EDFF0C9D`) comparison, ablation & bootstrap 95% CIs |
 | **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | `pytest` test suite (unit, integration, E2E, RBAC, security, negation, sorting, category gating), edge cases, frontend TypeScript build, and GitHub Actions CI |
 | **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
 | **Deployment** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
@@ -233,7 +233,7 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **RAG** | `POST /api/rag/search` | Public | Direct hybrid FAISS + BM25 + RRF search with score breakdown |
 | **RAG** | `POST /api/rag/reindex` | **Admin JWT** | Rebuild FAISS dense vectors and BM25 index from the database |
 | **RAG** | `GET /api/rag/status` | Public | Inspect vector count, embedding dimension, and Gemini configuration status |
-| **Evaluation** | `POST /api/evaluation/run` | Public | Run the 106-question RAG evaluation benchmark and store metrics |
+| **Evaluation** | `POST /api/evaluation/run` | Public | Run the 136-question RAG evaluation benchmark and store metrics |
 | **Evaluation** | `GET /api/evaluation/results` | Public | Retrieve full metrics and question results for the latest run |
 | **Evaluation** | `GET /api/evaluation/history` | Public | Retrieve historical evaluation runs for trend charts |
 | **Evaluation** | `GET /api/evaluation/report/{run_id}` | Public | Download evaluation report in `csv` or `json` format |
@@ -376,16 +376,16 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │
 ├── data/
 │   ├── sample_products.csv             # 114 multi-category products with JSON specifications & metadata
-│   └── evaluation_questions.json       # 106-question ground-truth evaluation dataset
+│   └── evaluation_questions.json       # 136-question ground-truth evaluation dataset
 │
 ├── docs/
 │   ├── ARCHITECTURE.md                 # System architecture, container flow & component matrix
 │   ├── DESIGN_DECISIONS.md             # 7 Architecture Decision Records (ADRs) & trade-offs
-│   ├── EVALUATION.md                   # 106-query benchmark, Phase 0 vs Phase 1 & ablation results
+│   ├── EVALUATION.md                   # 136-query benchmark, Phase 0 vs Phase 1 vs Final & ablation results
 │   ├── TESTING.md                      # Unit, integration, E2E, RBAC & CI testing guide
 │   ├── SECURITY.md                     # OWASP LLM security controls, secrets & penetration audit
 │   ├── DEPLOYMENT.md                   # Local setup, Docker Compose & Alembic migration runbook
-│   ├── API_REFERENCE.md                # Complete 28-endpoint REST API specification
+│   ├── API_REFERENCE.md                # Complete 39-endpoint REST API specification
 │   └── SCREENSHOTS.md                  # 8-page frontend visual walkthrough & verification guide
 ├── .github/workflows/ci.yml            # GitHub Actions CI pipeline (pytest + TypeScript production build)
 ├── docker-compose.yml                  # Multi-container orchestration (PostgreSQL, Redis, Backend, Frontend)
