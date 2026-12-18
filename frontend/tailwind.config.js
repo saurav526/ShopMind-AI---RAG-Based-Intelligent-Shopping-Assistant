@@ -7,17 +7,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: {
-          950: '#060913',
-          900: '#0B1120',
-          850: '#0E1629',
-          800: '#111827',
-          700: '#1E293B',
-        },
-        brand: {
-          purple: '#8B5CF6',
-          blue: '#3B82F6',
-          cyan: '#06B6D4',
+        commerce: {
+          header: '#131921',
+          nav: '#232F3E',
+          canvas: '#F5F7FA',
+          orange: '#EA580C',
+          amber: '#F59E0B',
+          teal: '#0D9488',
+          emerald: '#059669',
         }
       },
       fontFamily: {

@@ -140,42 +140,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const activeSpotlight = spotlightProducts[spotlightIndex];
 
   return (
-    <div className="space-y-14 pb-16">
-      {/* Split Flagship Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#0E162B] via-[#0B1120] to-[#070B14] px-6 py-10 shadow-2xl sm:px-10 sm:py-12">
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-blue-600/15 blur-3xl" />
+    <div className="space-y-12 pb-16">
+      {/* Split Flagship Retail Hero (Deep Commerce Graphite + Retail Sunset Orange) */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#131921] via-[#1C2634] to-[#232F3E] px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
+        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-orange-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
 
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           {/* Left Hero Column */}
           <div className="lg:col-span-7">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-3.5 py-1 text-[11px] font-bold text-violet-300">
-              <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-              Grounded AI Shopping • 11 Categories • Any-URL Compare
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3.5 py-1 text-[11px] font-bold text-amber-300">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              Verified Retail Catalog • 11 Departments • Any-URL Compare
             </div>
 
             <h1 className="font-display mb-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
               Shop Smarter with{' '}
-              <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-cyan-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent">
                 Verified Intelligence
               </span>
             </h1>
 
             <p className="mb-6 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Discover electronics, fashion, footwear, home decor, and cookware backed by real specs,
-              transparent ₹ pricing, side-by-side comparisons, and automated hallucination checks.
+              Discover electronics, fashion, footwear, home decor, and cookware backed by verified specs,
+              live INR pricing, side-by-side comparisons, and automated hallucination checks.
             </p>
 
-            {/* Dual-Mode Search Box */}
+            {/* Dual-Mode White E-Commerce Search Box */}
             <form onSubmit={handleHeroSearch} className="mb-5">
-              <div className="mb-2 inline-flex rounded-xl border border-slate-800 bg-slate-900/90 p-1 text-[11px]">
+              <div className="mb-2 inline-flex rounded-xl bg-[#0D1117]/80 p-1 text-[11px] ring-1 ring-white/10">
                 <button
                   type="button"
                   onClick={() => setSearchMode('ai')}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold transition ${
                     searchMode === 'ai'
-                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   <Sparkles className="h-3 w-3" /> Ask AI Concierge
@@ -185,15 +185,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => setSearchMode('catalog')}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold transition ${
                     searchMode === 'catalog'
-                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   <Compass className="h-3 w-3" /> Filter Store Catalog
                 </button>
               </div>
 
-              <div className="flex flex-col gap-2 rounded-2xl border border-slate-700/80 bg-[#080D1B]/95 p-2 shadow-2xl focus-within:border-violet-500 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl focus-within:ring-2 focus-within:ring-orange-500 sm:flex-row sm:items-center">
                 <div className="flex flex-1 items-center px-2">
                   <Search className="mr-3 h-4 w-4 shrink-0 text-slate-400" />
                   <input
@@ -205,12 +205,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         ? "Ask e.g. 'Laptop under ₹80,000 for ML' or 'gift for mom under ₹3,000'..."
                         : 'Search brand, SKU, product name, or specification...'
                     }
-                    className="w-full bg-transparent py-2 text-sm text-white placeholder-slate-400 focus:outline-none"
+                    className="w-full bg-transparent py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/30 transition hover:brightness-110"
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:brightness-105"
                 >
                   {searchMode === 'ai' ? 'Ask Assistant' : 'Search Store'}
                   <ArrowRight className="h-4 w-4" />
@@ -220,15 +220,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* Quick Shopping Chips */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Try:
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Trending:
               </span>
               {quickQueries.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => navigate(`/assistant?q=${encodeURIComponent(q)}`)}
-                  className="rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/50 hover:text-violet-300"
+                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:bg-white/10 hover:text-amber-300"
                 >
                   {q}
                 </button>
@@ -236,12 +236,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Right Hero Column: Live Featured Product Spotlight */}
+          {/* Right Hero Column: Crisp White Spotlight Product Card */}
           <div className="lg:col-span-5">
             {activeSpotlight ? (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-700/70 bg-[#0C1324] p-4 shadow-2xl">
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">
                     <Tag className="h-3 w-3" /> Spotlight Deal
                   </span>
                   <div className="flex items-center gap-1">
@@ -253,7 +253,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         )
                       }
                       aria-label="Previous spotlight item"
-                      className="rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:border-violet-500 hover:text-white"
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-1 text-slate-600 hover:border-orange-400 hover:text-orange-600"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                     </button>
@@ -263,50 +263,50 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         setSpotlightIndex((prev) => (prev + 1) % spotlightProducts.length)
                       }
                       aria-label="Next spotlight item"
-                      className="rounded-lg border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:border-violet-500 hover:text-white"
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-1 text-slate-600 hover:border-orange-400 hover:text-orange-600"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="relative mb-3 h-48 overflow-hidden rounded-xl bg-slate-900">
+                <div className="relative mb-3 h-48 overflow-hidden rounded-xl bg-slate-100">
                   <img
                     src={activeSpotlight.image_url}
                     alt={activeSpotlight.name}
                     className="h-full w-full object-cover"
                   />
                   {activeSpotlight.discount > 0 && (
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                    <span className="absolute left-2.5 top-2.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow">
                       {activeSpotlight.discount}% OFF
                     </span>
                   )}
-                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-slate-900/75 px-2 py-0.5 font-mono text-[10px] text-white">
                     {activeSpotlight.product_id}
                   </span>
                 </div>
 
                 <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-bold uppercase tracking-wider text-cyan-400">
+                  <span className="font-bold uppercase tracking-wider text-teal-700">
                     {activeSpotlight.brand} · {activeSpotlight.category}
                   </span>
-                  <span className="flex items-center gap-1 font-bold text-amber-300">
-                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  <span className="flex items-center gap-1 font-bold text-amber-600">
+                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                     {activeSpotlight.rating.toFixed(1)}
                   </span>
                 </div>
 
-                <h3 className="font-display mb-2 line-clamp-1 text-base font-bold text-white">
+                <h3 className="font-display mb-2 line-clamp-1 text-base font-bold text-slate-900">
                   {activeSpotlight.name}
                 </h3>
 
                 <div className="mb-4 flex items-baseline justify-between">
                   <div className="flex items-baseline gap-2">
-                    <span className="price-tabular text-2xl font-extrabold text-white">
+                    <span className="price-tabular text-2xl font-extrabold text-slate-950">
                       ₹{activeSpotlight.price.toLocaleString('en-IN')}
                     </span>
                     {activeSpotlight.discount > 0 && (
-                      <span className="price-tabular text-xs text-slate-500 line-through">
+                      <span className="price-tabular text-xs text-slate-400 line-through">
                         ₹
                         {Math.round(
                           activeSpotlight.price / (1 - activeSpotlight.discount / 100)
@@ -314,7 +314,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-400">
+                  <span className="text-[11px] font-semibold text-emerald-700">
                     {activeSpotlight.availability}
                   </span>
                 </div>
@@ -329,14 +329,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         )}`
                       )
                     }
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
                   >
                     <Sparkles className="h-3.5 w-3.5" /> Ask AI Verdict
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/explorer?category=${encodeURIComponent(activeSpotlight.category)}`)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-violet-500/50 hover:text-white"
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 hover:border-orange-300 hover:text-orange-700"
                   >
                     Explore {activeSpotlight.category}
                   </button>
@@ -351,14 +351,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       onClick={() => setSpotlightIndex(idx)}
                       aria-label={`Show spotlight ${item.name}`}
                       className={`h-1.5 rounded-full transition-all ${
-                        idx === spotlightIndex ? 'w-6 bg-violet-400' : 'w-1.5 bg-slate-700'
+                        idx === spotlightIndex ? 'w-6 bg-orange-600' : 'w-1.5 bg-slate-300'
                       }`}
                     />
                   ))}
                 </div>
               </div>
             ) : (
-              <div className="h-80 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+              <div className="h-80 animate-pulse rounded-2xl bg-slate-800/60" />
             )}
           </div>
         </div>
@@ -369,16 +369,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-violet-400">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-orange-600">
                 Browse Departments
               </span>
-              <h2 className="font-display text-2xl font-extrabold text-white">
+              <h2 className="font-display text-2xl font-extrabold text-slate-900">
                 Shop by Category
               </h2>
             </div>
             <Link
               to="/explorer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-violet-300 hover:text-white"
+              className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700"
             >
               View Full Catalog <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -393,9 +393,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   key={cat.category}
                   type="button"
                   onClick={() => navigate(`/explorer?category=${encodeURIComponent(cat.category)}`)}
-                  className="commerce-card group overflow-hidden p-2.5 text-left hover:-translate-y-1 hover:border-violet-500/50"
+                  className="commerce-card group overflow-hidden p-2.5 text-left hover:-translate-y-1 hover:border-orange-300"
                 >
-                  <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-slate-900">
+                  <div className="relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-slate-100">
                     {imgSrc ? (
                       <img
                         src={imgSrc}
@@ -407,19 +407,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         loading="lazy"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-violet-950/60 to-blue-950/60 text-xs font-bold text-violet-300">
+                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 text-xs font-bold text-orange-700">
                         {cat.category}
                       </div>
                     )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-950/85 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-900">
                       {cat.count} items
                     </span>
                   </div>
-                  <div className="font-display truncate text-xs font-bold text-white group-hover:text-violet-300">
+                  <div className="font-display truncate text-xs font-bold text-slate-900 group-hover:text-orange-600">
                     {cat.category}
                   </div>
-                  <div className="price-tabular text-[11px] font-semibold text-emerald-400">
+                  <div className="price-tabular text-[11px] font-semibold text-emerald-700">
                     From ₹{cat.minPrice.toLocaleString('en-IN')}
                   </div>
                 </button>
@@ -434,15 +434,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-widest text-cyan-400">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-teal-700">
                 Curated Storefront Picks
               </span>
-              <h2 className="font-display text-2xl font-extrabold text-white">
+              <h2 className="font-display text-2xl font-extrabold text-slate-900">
                 Trending Products & Savings
               </h2>
             </div>
 
-            <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900/90 p-1 text-xs">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 text-xs shadow-sm">
               {[
                 { key: 'deals', label: 'Top Discounts' },
                 { key: 'top_rated', label: 'Highest Rated' },
@@ -454,8 +454,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => setDealTab(tab.key as any)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                     dealTab === tab.key
-                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {tab.label}
@@ -470,7 +470,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 key={prod.product_id}
                 product={prod}
                 compact
-                spotlightBadge={idx === 0 ? 'Featured Pick' : undefined}
+                spotlightBadge={idx === 0 ? 'Bestseller' : undefined}
                 onSelectForCompare={onToggleCompare}
                 isCompared={compareList.includes(prod.product_id)}
                 onToggleSave={onToggleSave}
@@ -488,30 +488,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Indexed Catalog
             </span>
-            <Database className="h-4 w-4 text-violet-400" />
+            <Database className="h-4 w-4 text-orange-600" />
           </div>
-          <div className="price-tabular font-display text-2xl font-extrabold text-white">
+          <div className="price-tabular font-display text-2xl font-extrabold text-slate-900">
             {ragStatus ? `${ragStatus.total_products_in_db} Products` : '115 Products'}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             {ragStatus ? ragStatus.embedding_model : 'sentence-transformers/all-MiniLM-L6-v2'}
           </p>
         </div>
 
         <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               RAG Accuracy
             </span>
-            <BarChart3 className="h-4 w-4 text-blue-400" />
+            <BarChart3 className="h-4 w-4 text-teal-600" />
           </div>
-          <div className="price-tabular font-display text-2xl font-extrabold text-emerald-400">
+          <div className="price-tabular font-display text-2xl font-extrabold text-emerald-700">
             {evalSummary ? `${(evalSummary.overall_score * 100).toFixed(1)}%` : '92.5%'}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             {evalSummary
               ? `MRR: ${(evalSummary.mrr * 100).toFixed(1)}% • Faithfulness: ${(
                   evalSummary.faithfulness * 100
@@ -522,30 +522,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Hallucination Rate
             </span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <div className="price-tabular font-display text-2xl font-extrabold text-white">
+          <div className="price-tabular font-display text-2xl font-extrabold text-slate-900">
             {evalSummary ? `${(evalSummary.hallucination_rate * 100).toFixed(2)}%` : '0.05%'}
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             Strict Product ID & Specification Grounding Gate
           </p>
         </div>
 
         <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               OWASP LLM Security
             </span>
-            <ShieldCheck className="h-4 w-4 text-cyan-400" />
+            <ShieldCheck className="h-4 w-4 text-teal-600" />
           </div>
-          <div className="price-tabular font-display text-2xl font-extrabold text-cyan-300">
+          <div className="price-tabular font-display text-2xl font-extrabold text-teal-700">
             10/10 Vectors Passed
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             {securitySummary
               ? `${securitySummary.blocked_attacks} Malicious Payloads Blocked`
               : 'Direct/Indirect Injection, SQLi, XSS, RBAC'}
@@ -556,10 +556,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* How ShopMind AI Works */}
       <section className="commerce-panel p-8">
         <div className="mb-8 text-center">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-violet-400">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-orange-600">
             Engineered Buying Intelligence
           </span>
-          <h2 className="font-display mt-1 text-2xl font-extrabold text-white sm:text-3xl">
+          <h2 className="font-display mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
             How ShopMind AI Verifies Every Recommendation
           </h2>
         </div>
@@ -595,16 +595,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             return (
               <div
                 key={card.step}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-violet-500/40"
+                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition hover:border-orange-300 hover:bg-white"
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-bold text-violet-400">{card.step}</span>
-                  <div className="rounded-lg bg-violet-500/10 p-2 text-violet-300">
+                  <span className="font-mono text-[11px] font-bold text-orange-600">{card.step}</span>
+                  <div className="rounded-lg bg-orange-100 p-2 text-orange-700">
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
-                <h3 className="font-display mb-2 text-base font-bold text-white">{card.title}</h3>
-                <p className="text-xs leading-relaxed text-slate-400">{card.desc}</p>
+                <h3 className="font-display mb-2 text-base font-bold text-slate-900">{card.title}</h3>
+                <p className="text-xs leading-relaxed text-slate-600">{card.desc}</p>
               </div>
             );
           })}
@@ -613,55 +613,55 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Feature Shortcuts */}
       <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-950/35 to-[#0B1120] p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/90 to-white p-6 shadow-sm">
           <div>
-            <Sparkles className="mb-3 h-7 w-7 text-violet-400" />
-            <h3 className="font-display mb-2 text-lg font-bold text-white">
+            <Sparkles className="mb-3 h-7 w-7 text-orange-600" />
+            <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
               Conversational Shopping Concierge
             </h3>
-            <p className="mb-4 text-xs leading-relaxed text-slate-300">
+            <p className="mb-4 text-xs leading-relaxed text-slate-600">
               Multi-turn chat with SSE streaming, active constraint memory, gift recommendations, and grounded verdicts.
             </p>
           </div>
           <button
             onClick={() => navigate('/assistant')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 hover:text-orange-900"
           >
             Launch AI Concierge <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 to-[#0B1120] p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50/80 to-white p-6 shadow-sm">
           <div>
-            <Link2 className="mb-3 h-7 w-7 text-cyan-400" />
-            <h3 className="font-display mb-2 text-lg font-bold text-white">
+            <Link2 className="mb-3 h-7 w-7 text-teal-600" />
+            <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
               Universal Any-URL Compare
             </h3>
-            <p className="mb-4 text-xs leading-relaxed text-slate-300">
+            <p className="mb-4 text-xs leading-relaxed text-slate-600">
               Paste links from any external store or pick catalog items to get a spec matrix, pros/cons, and verdict.
             </p>
           </div>
           <button
             onClick={() => navigate('/compare')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-900"
           >
             Compare Products <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/30 to-[#0B1120] p-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 to-white p-6 shadow-sm">
           <div>
-            <GitCompare className="mb-3 h-7 w-7 text-blue-400" />
-            <h3 className="font-display mb-2 text-lg font-bold text-white">
+            <GitCompare className="mb-3 h-7 w-7 text-emerald-600" />
+            <h3 className="font-display mb-2 text-lg font-bold text-slate-900">
               Evaluation & AI Security Studio
             </h3>
-            <p className="mb-4 text-xs leading-relaxed text-slate-300">
+            <p className="mb-4 text-xs leading-relaxed text-slate-600">
               Inspect 136-question retrieval metrics, download CSV/JSON audit reports, and test OWASP guardrails live.
             </p>
           </div>
           <button
             onClick={() => navigate('/evaluation')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-900"
           >
             Open Evaluation Studio <ArrowRight className="h-3.5 w-3.5" />
           </button>

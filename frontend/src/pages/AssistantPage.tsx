@@ -256,21 +256,21 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Sidebar: Chat History & Active Constraints */}
       <aside className="space-y-4 lg:col-span-3">
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-4">
+        <div className="commerce-panel p-4">
           <button
             onClick={handleNewConversation}
-            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110"
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
           >
             <PlusCircle className="h-4 w-4" />
             New Shopping Session
           </button>
 
-          <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Recent Conversations ({conversations.length})
           </div>
           <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
             {conversations.length === 0 ? (
-              <p className="py-3 text-xs text-slate-500">No saved conversations yet.</p>
+              <p className="py-3 text-xs text-slate-400">No saved conversations yet.</p>
             ) : (
               conversations.map((c) => (
                 <div
@@ -278,15 +278,15 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   onClick={() => handleSelectConversation(c.conversation_id)}
                   className={`group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
                     activeConversationId === c.conversation_id
-                      ? 'border border-violet-500/40 bg-violet-600/20 text-white font-semibold'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+                      ? 'border border-orange-200 bg-orange-50 text-orange-900 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <span className="truncate pr-2">{c.title}</span>
                   <button
                     onClick={(e) => handleDeleteConversation(c.conversation_id, e)}
                     title="Delete Conversation"
-                    className="opacity-60 hover:text-rose-400 hover:opacity-100"
+                    className="opacity-60 hover:text-rose-600 hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -297,13 +297,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Active Extracted Constraints Panel */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-4">
-          <div className="mb-2.5 flex items-center gap-2 text-xs font-bold text-violet-300">
+        <div className="commerce-panel p-4">
+          <div className="mb-2.5 flex items-center gap-2 text-xs font-bold text-orange-700">
             <SlidersHorizontal className="h-3.5 w-3.5" />
             Conversation State Constraints
           </div>
           {Object.keys(activeConstraints).length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Ask a shopping question to see dynamically extracted budget, category, brand, and spec filters preserved across turns.
             </p>
           ) : (
@@ -311,10 +311,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               {Object.entries(activeConstraints).map(([k, v]) => (
                 <div
                   key={k}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5"
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5"
                 >
-                  <span className="font-medium capitalize text-slate-400">{k.replace(/_/g, ' ')}:</span>
-                  <span className="font-bold text-cyan-300">
+                  <span className="font-medium capitalize text-slate-500">{k.replace(/_/g, ' ')}:</span>
+                  <span className="font-bold text-teal-700">
                     {Array.isArray(v) ? v.join(', ') : String(v)}
                   </span>
                 </div>
@@ -325,13 +325,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
         {/* Suggested Shopping Prompts */}
         <div className="commerce-panel p-4">
-          <div className="mb-2.5 text-xs font-bold text-slate-200">Quick Shopping Prompts</div>
+          <div className="mb-2.5 text-xs font-bold text-slate-900">Quick Shopping Prompts</div>
           <div className="space-y-1.5">
             {suggestedPrompts.map((prompt) => (
               <button
                 key={prompt}
                 onClick={() => handleSendMessage(prompt)}
-                className="w-full rounded-xl border border-slate-800/90 bg-slate-900/60 p-2.5 text-left text-[11px] leading-snug text-slate-300 transition hover:border-violet-500/50 hover:text-violet-200"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left text-[11px] leading-snug text-slate-700 transition hover:border-orange-300 hover:bg-orange-50/50 hover:text-orange-900"
               >
                 {prompt}
               </button>
@@ -343,14 +343,14 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       {/* Main Conversational Interface */}
       <div className="commerce-panel flex flex-col lg:col-span-9 min-h-[75vh]">
         {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600/25 to-blue-600/25 text-violet-300 border border-violet-500/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="font-display text-sm font-bold text-white">ShopMind AI Shopping Concierge</h1>
-              <p className="text-[11px] text-slate-400">
+              <h1 className="font-display text-sm font-bold text-slate-900">ShopMind AI Shopping Concierge</h1>
+              <p className="text-[11px] text-slate-500">
                 Verified Catalog Specs • Real-Time Price & Feature Matching • Single-Winner Verdict
               </p>
             </div>
@@ -371,14 +371,14 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-violet-500/50 hover:text-white"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-orange-300 hover:text-orange-700"
               >
-                <Download className="h-3.5 w-3.5 text-cyan-400" />
+                <Download className="h-3.5 w-3.5 text-teal-600" />
                 Export .md
               </button>
             )}
             {activeConversationId && (
-              <span className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-slate-400">
+              <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-mono text-slate-500">
                 Session: {activeConversationId}
               </span>
             )}
@@ -389,13 +389,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         <div ref={messagesContainerRef} className="relative flex-1 space-y-6 overflow-y-auto p-5 max-h-[65vh]">
           {turns.length === 0 ? (
             <div className="mx-auto my-6 max-w-2xl text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/20 to-blue-600/20 text-violet-300">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-orange-200 bg-orange-50 text-orange-600">
                 <Sparkles className="h-7 w-7" />
               </div>
-              <h2 className="font-display mb-2 text-xl font-extrabold text-white">
+              <h2 className="font-display mb-2 text-xl font-extrabold text-slate-900">
                 How Can I Help You Shop Today?
               </h2>
-              <p className="mx-auto mb-6 max-w-lg text-xs leading-relaxed text-slate-400">
+              <p className="mx-auto mb-6 max-w-lg text-xs leading-relaxed text-slate-500">
                 Ask for product matches by budget, exclusions (&ldquo;not ASUS&rdquo;), gifts, side-by-side comparisons, or explore what&apos;s in our catalog.
               </p>
               <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
@@ -421,10 +421,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     key={card.title}
                     type="button"
                     onClick={() => handleSendMessage(card.sub)}
-                    className="rounded-2xl border border-slate-800 bg-[#080D1B] p-4 transition hover:border-violet-500/50 hover:bg-slate-900/90"
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-orange-300 hover:bg-orange-50/40"
                   >
-                    <div className="font-display text-xs font-bold text-violet-300">{card.title}</div>
-                    <div className="mt-1 text-[11px] leading-relaxed text-slate-300">{card.sub}</div>
+                    <div className="font-display text-xs font-bold text-orange-700">{card.title}</div>
+                    <div className="mt-1 text-[11px] leading-relaxed text-slate-600">{card.sub}</div>
                   </button>
                 ))}
               </div>
@@ -439,57 +439,57 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 <div
                   className={`max-w-4xl rounded-2xl p-4 ${
                     turn.role === 'user'
-                      ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-lg'
-                      : 'w-full border border-slate-800 bg-slate-900/75 text-slate-100'
+                      ? 'bg-[#131921] text-white shadow-md'
+                      : 'w-full border border-slate-200 bg-slate-50/60 text-slate-900'
                   }`}
                 >
                   {/* Security & RAG Telemetry Badges for Assistant */}
                   {turn.role === 'assistant' && (
-                    <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-slate-800 pb-2.5 text-[11px]">
+                    <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2.5 text-[11px]">
                       {turn.security_status && !turn.security_status.safe ? (
-                        <span className="flex items-center gap-1 rounded-full bg-rose-500/20 px-2.5 py-0.5 font-bold text-rose-300 border border-rose-500/40">
+                        <span className="flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 font-bold text-rose-700 border border-rose-200">
                           <ShieldAlert className="h-3.5 w-3.5" />
                           Security Block ({turn.security_status.risk_category})
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 border border-emerald-500/30">
+                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 border border-emerald-200">
                           <ShieldCheck className="h-3.5 w-3.5" />
                           Safe Query
                         </span>
                       )}
 
                       {turn.grounding_verified !== undefined && (
-                        <span className="flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 font-semibold text-blue-300 border border-blue-500/30">
+                        <span className="flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-800 border border-teal-200">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified Catalog Data
                         </span>
                       )}
 
                       {turn.intent && (
-                        <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 font-semibold text-violet-300 border border-violet-500/30">
+                        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 border border-orange-200">
                           Intent: {turn.intent}
                         </span>
                       )}
 
                       {turn.confidence_score !== undefined && (
-                        <span className="rounded-full bg-slate-800 px-2.5 py-0.5 font-semibold text-cyan-300">
+                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-semibold text-slate-700">
                           Evidence Confidence: {(turn.confidence_score * 100).toFixed(0)}%
                         </span>
                       )}
 
                       {turn.latency_ms !== undefined && (
-                        <span className="flex items-center gap-1 text-slate-400">
+                        <span className="flex items-center gap-1 text-slate-500">
                           <Clock className="h-3 w-3" /> {turn.latency_ms.toFixed(0)} ms
                         </span>
                       )}
                     </div>
                   )}
 
-                  {/* 1st: Flipkart-Style Product Cards (Image First, All Product Info Below) */}
+                  {/* 1st: Product Cards (Image First, All Product Info Below) */}
                   {turn.recommended_products && turn.recommended_products.length > 0 && (
                     <div className="mb-5">
-                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
-                        <Layers className="h-3.5 w-3.5 text-violet-400" />
+                      <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+                        <Layers className="h-3.5 w-3.5 text-orange-600" />
                         Recommended Products ({turn.recommended_products.length})
                       </div>
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -510,13 +510,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
                   {/* 2nd: Inline Comparison Table when intent is product_comparison */}
                   {turn.comparison_table && turn.comparison_table.length >= 2 && (
-                    <div className="mb-4 overflow-x-auto rounded-xl border border-slate-800 bg-[#070B14] p-3">
-                      <div className="mb-2 text-xs font-bold text-violet-300">
+                    <div className="mb-4 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
+                      <div className="mb-2 text-xs font-bold text-orange-700">
                         Structured Specification & Value Comparison Matrix
                       </div>
                       <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className="border-b border-slate-800 text-slate-400">
+                          <tr className="border-b border-slate-200 text-slate-500">
                             <th className="py-2 pr-3">Product</th>
                             <th className="py-2 px-3">Price</th>
                             <th className="py-2 px-3">Rating</th>
@@ -524,26 +524,26 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                             <th className="py-2 pl-3">Value Score</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800/60">
+                        <tbody className="divide-y divide-slate-100">
                           {turn.comparison_table.map((row) => (
                             <tr key={row.product_id}>
-                              <td className="py-2.5 pr-3 font-bold text-white">
+                              <td className="py-2.5 pr-3 font-bold text-slate-900">
                                 {row.name}{' '}
-                                <span className="text-[11px] font-mono text-violet-400">({row.product_id})</span>
+                                <span className="text-[11px] font-mono text-orange-600">({row.product_id})</span>
                               </td>
-                              <td className="py-2.5 px-3 font-bold text-emerald-400">
+                              <td className="price-tabular py-2.5 px-3 font-bold text-emerald-700">
                                 ₹{row.price.toLocaleString('en-IN')}
                               </td>
-                              <td className="py-2.5 px-3 text-amber-400">
+                              <td className="py-2.5 px-3 text-amber-600 font-semibold">
                                 {row.rating}/5 ({row.review_count})
                               </td>
-                              <td className="py-2.5 px-3 text-slate-300">
+                              <td className="py-2.5 px-3 text-slate-600">
                                 {Object.entries(row.specifications || {})
                                   .slice(0, 3)
                                   .map(([k, v]) => `${k}: ${v}`)
                                   .join(' | ')}
                               </td>
-                              <td className="py-2.5 pl-3 font-bold text-cyan-300">
+                              <td className="price-tabular py-2.5 pl-3 font-bold text-teal-700">
                                 {row.value_for_money_score}/100
                               </td>
                             </tr>
@@ -555,9 +555,9 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
                   {/* 3rd: Concise Final AI Verdict */}
                   {turn.recommended_products && turn.recommended_products.length > 0 ? (
-                    <div className="rounded-xl border border-slate-800/90 bg-[#070B14]/70 p-4">
-                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-violet-300">
-                        <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                    <div className="rounded-xl border border-orange-200 bg-white p-4 shadow-sm">
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700">
+                        <Sparkles className="h-3.5 w-3.5 text-orange-600" />
                         Final AI Verdict
                       </div>
                       <FormattedMarkdown content={turn.content} />
@@ -568,7 +568,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
                   {/* Assistant Footer: Provider & Feedback Buttons */}
                   {turn.role === 'assistant' && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[11px] text-slate-500">
                       <span>Verified against ShopMind Catalog</span>
                       <div className="flex items-center gap-2">
                         <button
@@ -578,11 +578,11 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                             setCopiedTurnId(turn.id);
                             setTimeout(() => setCopiedTurnId(null), 1800);
                           }}
-                          className="flex items-center gap-1 rounded border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 transition hover:border-violet-500/50 hover:text-white"
+                          className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-orange-300 hover:text-orange-700"
                         >
                           {copiedTurnId === turn.id ? (
                             <>
-                              <Check className="h-3 w-3 text-emerald-400" /> Copied
+                              <Check className="h-3 w-3 text-emerald-600" /> Copied
                             </>
                           ) : (
                             <>
@@ -594,7 +594,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         <button
                           onClick={() => handleFeedback(turn.id, 'up')}
                           className={`rounded p-1 ${
-                            turn.feedback === 'up' ? 'bg-emerald-500/20 text-emerald-400' : 'hover:text-white'
+                            turn.feedback === 'up' ? 'bg-emerald-100 text-emerald-700' : 'hover:text-slate-900'
                           }`}
                         >
                           <ThumbsUp className="h-3.5 w-3.5" />
@@ -602,7 +602,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         <button
                           onClick={() => handleFeedback(turn.id, 'down')}
                           className={`rounded p-1 ${
-                            turn.feedback === 'down' ? 'bg-rose-500/20 text-rose-400' : 'hover:text-white'
+                            turn.feedback === 'down' ? 'bg-rose-100 text-rose-700' : 'hover:text-slate-900'
                           }`}
                         >
                           <ThumbsDown className="h-3.5 w-3.5" />
@@ -616,8 +616,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           )}
 
           {loading && (
-            <div className="flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-violet-400 border-t-transparent" />
+            <div className="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 text-xs font-medium text-orange-900">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-orange-600 border-t-transparent" />
               Searching verified catalog, comparing specs & prices, and preparing recommendations...
             </div>
           )}
@@ -629,20 +629,20 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
             e.preventDefault();
             handleSendMessage();
           }}
-          className="border-t border-slate-800 p-4"
+          className="border-t border-slate-200 bg-slate-50/70 p-4 rounded-b-2xl"
         >
-          <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 focus-within:border-violet-500">
+          <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 shadow-sm focus-within:border-orange-500">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about products, budgets, comparisons, or follow up on your preferences..."
-              className="w-full bg-transparent text-sm text-white placeholder-slate-400 focus:outline-none"
+              className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               Send

@@ -18,11 +18,11 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default:
 
 const PageLoader: React.FC = () => (
   <div className="space-y-4 py-10">
-    <div className="h-32 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+    <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white" />
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
-      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
-      <div className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+      <div className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white" />
     </div>
   </div>
 );
@@ -90,7 +90,7 @@ export const App: React.FC = () => {
 
   return (
     <BrowserRouter>
-      <div className="flex min-h-screen flex-col text-slate-100">
+      <div className="flex min-h-screen flex-col text-slate-900">
         <Navbar user={user} setUser={setUser} compareList={compareList} savedCount={savedList.length} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 sm:px-6">
           <Suspense fallback={<PageLoader />}>

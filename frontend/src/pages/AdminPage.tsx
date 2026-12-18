@@ -150,12 +150,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       <div className="commerce-panel flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2.5">
-            <Settings className="h-6 w-6 text-violet-400" />
-            <h1 className="font-display text-2xl font-extrabold text-white">
+            <Settings className="h-6 w-6 text-orange-600" />
+            <h1 className="font-display text-2xl font-extrabold text-slate-900">
               Admin Operations, Data Ingestion & MLOps Control Center
             </h1>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             Manage product datasets (CSV/JSON/Manual), trigger vector store re-indexing, inspect ingestion jobs, and review audit logs
           </p>
         </div>
@@ -165,7 +165,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             <button
               onClick={handleQuickAdminLogin}
               disabled={loading}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg"
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm"
             >
               <Lock className="h-4 w-4" />
               Authenticate as Admin Architect
@@ -174,7 +174,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             <button
               onClick={handleReindex}
               disabled={loading}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg"
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Re-Index Vector Knowledge Base
@@ -184,14 +184,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       </div>
 
       {statusMessage && (
-        <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-xs font-semibold text-emerald-300">
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           {statusMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-950/30 p-4 text-xs font-semibold text-rose-300">
+        <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           {errorMessage}
         </div>
@@ -200,51 +200,51 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       {/* System Health Overview */}
       {health && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
-            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
+          <div className="commerce-panel p-5">
+            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
               <span>Database Engine</span>
-              <Database className="h-4 w-4 text-emerald-400" />
+              <Database className="h-4 w-4 text-emerald-600" />
             </div>
-            <div className="mt-2 text-lg font-extrabold text-white">
+            <div className="font-display mt-2 text-lg font-extrabold text-slate-900">
               {health.components.database.status} ({health.components.database.engine})
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
-            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
+          <div className="commerce-panel p-5">
+            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
               <span>Vector Index</span>
-              <Activity className="h-4 w-4 text-violet-400" />
+              <Activity className="h-4 w-4 text-orange-600" />
             </div>
-            <div className="mt-2 text-lg font-extrabold text-white">
+            <div className="price-tabular font-display mt-2 text-lg font-extrabold text-slate-900">
               {health.components.vector_store.indexed_vectors} Vectors ({health.components.vector_store.dimension}D)
             </div>
-            <div className="mt-1 truncate text-[11px] text-slate-400">
+            <div className="mt-1 truncate text-[11px] text-slate-500">
               {health.components.vector_store.embedding_backend}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
-            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
+          <div className="commerce-panel p-5">
+            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
               <span>Gemini LLM Config</span>
-              <Settings className="h-4 w-4 text-blue-400" />
+              <Settings className="h-4 w-4 text-teal-600" />
             </div>
-            <div className="mt-2 text-lg font-extrabold text-white">
+            <div className="font-display mt-2 text-lg font-extrabold text-slate-900">
               {health.components.llm_provider.configured_model}
             </div>
-            <div className="mt-1 line-clamp-1 text-[11px] text-slate-400" title={health.components.llm_provider.mode}>
+            <div className="mt-1 line-clamp-1 text-[11px] text-slate-500" title={health.components.llm_provider.mode}>
               {health.components.llm_provider.mode}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
-            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-400">
+          <div className="commerce-panel p-5">
+            <div className="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
               <span>Security Guardrails</span>
-              <Lock className="h-4 w-4 text-cyan-400" />
+              <Lock className="h-4 w-4 text-emerald-600" />
             </div>
-            <div className="mt-2 text-lg font-extrabold text-emerald-400">
+            <div className="font-display mt-2 text-lg font-extrabold text-emerald-700">
               {health.components.security_guardrails.status}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">
+            <div className="mt-1 text-[11px] text-slate-500">
               Rate Limit: {health.components.security_guardrails.rate_limit_per_minute} req/min
             </div>
           </div>
@@ -253,53 +253,53 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
 
       {/* Live API Observability & Latency Telemetry */}
       {metrics && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-5">
+        <div className="commerce-panel p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-cyan-400" />
-              <h2 className="text-sm font-bold text-white">Live API Observability & Latency Telemetry</h2>
+              <Activity className="h-4 w-4 text-teal-600" />
+              <h2 className="font-display text-sm font-bold text-slate-900">Live API Observability & Latency Telemetry</h2>
             </div>
-            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-300">
+            <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-mono text-[11px] text-teal-800">
               Prometheus Ready • /api/metrics/prometheus
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">HTTP Requests</div>
-              <div className="mt-1 text-lg font-extrabold text-white">{metrics.total_requests}</div>
-              <div className="text-[10px] text-slate-400">5xx Errors: {metrics.error_requests_5xx}</div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-500">HTTP Requests</div>
+              <div className="price-tabular mt-1 text-lg font-extrabold text-slate-900">{metrics.total_requests}</div>
+              <div className="text-[10px] text-slate-500">5xx Errors: {metrics.error_requests_5xx}</div>
             </div>
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Latency p50 / p95</div>
-              <div className="mt-1 text-lg font-extrabold text-emerald-400">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Latency p50 / p95</div>
+              <div className="price-tabular mt-1 text-lg font-extrabold text-emerald-700">
                 {metrics.latency_ms?.p50 ?? 0} / {metrics.latency_ms?.p95 ?? 0} ms
               </div>
-              <div className="text-[10px] text-slate-400">Avg: {metrics.latency_ms?.avg ?? 0} ms</div>
+              <div className="text-[10px] text-slate-500">Avg: {metrics.latency_ms?.avg ?? 0} ms</div>
             </div>
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Query Cache Hit Rate</div>
-              <div className="mt-1 text-lg font-extrabold text-violet-300">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Query Cache Hit Rate</div>
+              <div className="price-tabular mt-1 text-lg font-extrabold text-orange-700">
                 {metrics.cache?.hit_rate_pct ?? 0}%
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-[10px] text-slate-500">
                 {metrics.cache?.hits ?? 0} hits / {metrics.query_cache_entries ?? 0} cached
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Gemini Live Calls</div>
-              <div className="mt-1 text-lg font-extrabold text-blue-300">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Gemini Live Calls</div>
+              <div className="price-tabular mt-1 text-lg font-extrabold text-teal-700">
                 {metrics.llm_calls?.gemini_live ?? 0}
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-[10px] text-slate-500">
                 Fallback: {metrics.llm_calls?.deterministic_fallback ?? 0}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800/80 bg-slate-900/60 p-3">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Server Uptime</div>
-              <div className="mt-1 text-lg font-extrabold text-slate-100">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[10px] font-bold uppercase text-slate-500">Server Uptime</div>
+              <div className="price-tabular mt-1 text-lg font-extrabold text-slate-900">
                 {Math.floor((metrics.uptime_seconds ?? 0) / 60)}m {Math.round((metrics.uptime_seconds ?? 0) % 60)}s
               </div>
-              <div className="text-[10px] text-slate-400">X-Process-Time-Ms active</div>
+              <div className="text-[10px] text-slate-500">X-Process-Time-Ms active</div>
             </div>
           </div>
         </div>
@@ -307,18 +307,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
 
       {/* RBAC Gate Notice if not Admin */}
       {user?.role !== 'admin' ? (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-950/20 p-8 text-center">
-          <Lock className="mx-auto mb-3 h-8 w-8 text-amber-400" />
-          <h3 className="text-base font-bold text-white">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
+          <Lock className="mx-auto mb-3 h-8 w-8 text-amber-600" />
+          <h3 className="font-display text-base font-bold text-slate-900">
             Administrator Role Required for Dataset Ingestion & Audit Logs
           </h3>
-          <p className="mx-auto mt-1 max-w-md text-xs text-slate-300">
+          <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
             Administrative endpoints enforce strict JWT Role-Based Access Control.
             Click below to sign in with the pre-seeded Admin Architect credentials.
           </p>
           <button
             onClick={handleQuickAdminLogin}
-            className="mt-4 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-500"
+            className="mt-4 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
           >
             Sign In as Admin (admin@shopmind.ai)
           </button>
@@ -328,21 +328,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
           {/* Upload Dataset & Add Manual Product */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* CSV / JSON File Upload */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
-              <div className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-                <Upload className="h-5 w-5 text-violet-400" />
+            <div className="commerce-panel p-6">
+              <div className="font-display mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
+                <Upload className="h-5 w-5 text-orange-600" />
                 Upload Product Dataset (.CSV or .JSON)
               </div>
-              <p className="mb-4 text-xs leading-relaxed text-slate-400">
+              <p className="mb-4 text-xs leading-relaxed text-slate-500">
                 Files are validated for extension (.csv, .json), UTF-8 encoding, maximum size (10MB), price bounds, duplicate detection, and indirect prompt injection sanitization before incremental vector indexing.
               </p>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/60 p-8 text-center transition hover:border-violet-500">
-                <Upload className="mb-2 h-8 w-8 text-violet-400" />
-                <span className="text-xs font-bold text-white">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center transition hover:border-orange-400 hover:bg-orange-50/40">
+                <Upload className="mb-2 h-8 w-8 text-orange-600" />
+                <span className="text-xs font-bold text-slate-900">
                   Click to select a .CSV or .JSON product file
                 </span>
-                <span className="mt-1 text-[11px] text-slate-400">
+                <span className="mt-1 text-[11px] text-slate-500">
                   Executables or malformed schemas are automatically blocked and logged
                 </span>
                 <input
@@ -355,21 +355,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
 
               {analytics?.kpis && (
                 <div className="mt-5 grid grid-cols-3 gap-3 text-center text-xs">
-                  <div className="rounded-xl bg-slate-900 p-3">
-                    <div className="text-slate-400">Catalog Size</div>
-                    <div className="mt-1 text-base font-extrabold text-white">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-slate-500">Catalog Size</div>
+                    <div className="price-tabular mt-1 text-base font-extrabold text-slate-900">
                       {analytics.kpis.total_products}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-slate-900 p-3">
-                    <div className="text-slate-400">Eval Runs</div>
-                    <div className="mt-1 text-base font-extrabold text-violet-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-slate-500">Eval Runs</div>
+                    <div className="price-tabular mt-1 text-base font-extrabold text-orange-700">
                       {analytics.kpis.total_evaluation_runs}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-slate-900 p-3">
-                    <div className="text-slate-400">Security Events</div>
-                    <div className="mt-1 text-base font-extrabold text-cyan-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="text-slate-500">Security Events</div>
+                    <div className="price-tabular mt-1 text-base font-extrabold text-teal-700">
                       {analytics.kpis.total_security_events}
                     </div>
                   </div>
@@ -378,45 +378,45 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
             </div>
 
             {/* Manual Product Entry Form */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
-              <div className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-                <PlusCircle className="h-5 w-5 text-blue-400" />
+            <div className="commerce-panel p-6">
+              <div className="font-display mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
+                <PlusCircle className="h-5 w-5 text-teal-600" />
                 Add New Product to Catalog
               </div>
 
               <form onSubmit={handleManualSubmit} className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">Product Name</label>
+                    <label className="mb-1 block font-semibold text-slate-700">Product Name</label>
                     <input
                       type="text"
                       required
                       value={prodName}
                       onChange={(e) => setProdName(e.target.value)}
                       placeholder="ASUS ROG Zephyrus G14"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">Brand</label>
+                    <label className="mb-1 block font-semibold text-slate-700">Brand</label>
                     <input
                       type="text"
                       required
                       value={prodBrand}
                       onChange={(e) => setProdBrand(e.target.value)}
                       placeholder="ASUS"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">Category</label>
+                    <label className="mb-1 block font-semibold text-slate-700">Category</label>
                     <select
                       value={prodCategory}
                       onChange={(e) => setProdCategory(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     >
                       <option value="Laptops">Laptops</option>
                       <option value="Smartphones">Smartphones</option>
@@ -432,7 +432,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">Price (₹ INR)</label>
+                    <label className="mb-1 block font-semibold text-slate-700">Price (₹ INR)</label>
                     <input
                       type="number"
                       required
@@ -440,44 +440,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
                       value={prodPrice}
                       onChange={(e) => setProdPrice(e.target.value)}
                       placeholder="89990"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-semibold text-slate-300">Description</label>
+                  <label className="mb-1 block font-semibold text-slate-700">Description</label>
                   <textarea
                     required
                     rows={2}
                     value={prodDesc}
                     onChange={(e) => setProdDesc(e.target.value)}
                     placeholder="Verified product overview and primary engineering/shopping use cases..."
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">
+                    <label className="mb-1 block font-semibold text-slate-700">
                       Specifications (key: value; ...)
                     </label>
                     <input
                       type="text"
                       value={prodSpecs}
                       onChange={(e) => setProdSpecs(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-300">
+                    <label className="mb-1 block font-semibold text-slate-700">
                       Features (comma-separated)
                     </label>
                     <input
                       type="text"
                       value={prodFeatures}
                       onChange={(e) => setProdFeatures(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900"
                     />
                   </div>
                 </div>
@@ -485,7 +485,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 py-2.5 font-bold text-white shadow-lg"
+                  className="w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 py-2.5 font-bold text-white shadow-sm"
                 >
                   Ingest & Index Product
                 </button>
@@ -496,52 +496,52 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
           {/* Ingestion Jobs & Audit Logs */}
           {analytics && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-                  <Database className="h-4 w-4 text-violet-400" />
+              <div className="commerce-panel p-6">
+                <h3 className="font-display mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Database className="h-4 w-4 text-orange-600" />
                   Ingestion Job History & Failure Inspector
                 </h3>
                 <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1 text-xs">
                   {(analytics.ingestion_jobs || []).map((job: any) => (
                     <div
                       key={job.job_id}
-                      className="rounded-xl border border-slate-800 bg-slate-900/75 p-3"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                     >
-                      <div className="flex items-center justify-between font-bold text-white">
+                      <div className="flex items-center justify-between font-bold text-slate-900">
                         <span>
                           {job.job_id} ({job.source_type}: {job.filename})
                         </span>
-                        <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">
+                        <span className="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] text-emerald-700">
                           {job.status}
                         </span>
                       </div>
-                      <div className="mt-1 flex gap-4 text-[11px] text-slate-400">
+                      <div className="mt-1 flex gap-4 text-[11px] text-slate-500">
                         <span>Total: {job.total_records}</span>
-                        <span className="text-emerald-400">Ingested: {job.ingested_count}</span>
-                        <span className="text-blue-300">Updated: {job.updated_count}</span>
-                        <span className="text-rose-400">Failed: {job.failed_count}</span>
+                        <span className="text-emerald-700">Ingested: {job.ingested_count}</span>
+                        <span className="text-teal-700">Updated: {job.updated_count}</span>
+                        <span className="text-rose-600">Failed: {job.failed_count}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-[#0B1120] p-6">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-                  <FileText className="h-4 w-4 text-cyan-400" />
+              <div className="commerce-panel p-6">
+                <h3 className="font-display mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <FileText className="h-4 w-4 text-teal-600" />
                   Administrative Audit Trail
                 </h3>
                 <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1 text-xs">
                   {(analytics.audit_logs || []).map((log: any) => (
                     <div
                       key={log.id}
-                      className="rounded-xl border border-slate-800 bg-slate-900/75 p-3"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                     >
-                      <div className="flex items-center justify-between font-bold text-white">
-                        <span className="text-violet-300">{log.action}</span>
-                        <span className="text-[11px] text-slate-400">{log.actor_email}</span>
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span className="text-orange-700">{log.action}</span>
+                        <span className="text-[11px] text-slate-500">{log.actor_email}</span>
                       </div>
-                      <div className="mt-1 text-[11px] text-slate-300">
+                      <div className="mt-1 text-[11px] text-slate-600">
                         Resource: {log.resource_type} ({log.resource_id})
                       </div>
                     </div>

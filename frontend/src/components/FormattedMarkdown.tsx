@@ -10,14 +10,14 @@ function renderInline(text: string): React.ReactNode[] {
   return tokens.map((token, idx) => {
     if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
       return (
-        <strong key={idx} className="font-bold text-white">
+        <strong key={idx} className="font-bold text-slate-900">
           {token.slice(2, -2)}
         </strong>
       );
     }
     if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       return (
-        <em key={idx} className="italic text-violet-200">
+        <em key={idx} className="italic text-orange-700">
           {token.slice(1, -1)}
         </em>
       );
@@ -26,7 +26,7 @@ function renderInline(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[12px] text-cyan-300"
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-teal-700 border border-slate-200"
         >
           {token.slice(1, -1)}
         </code>
@@ -48,7 +48,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
     blocks.push(
       <ListTag
         key={`${keyPrefix}-list`}
-        className={`my-2 space-y-1.5 pl-5 ${isOrdered ? 'list-decimal' : 'list-disc'} text-slate-200`}
+        className={`my-2 space-y-1.5 pl-5 ${isOrdered ? 'list-decimal' : 'list-disc'} text-slate-700`}
       >
         {listItems.map((item, idx) => (
           <li key={idx} className="leading-relaxed">
@@ -75,8 +75,8 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
       const level = headingMatch[1].length;
       const headingClass =
         level <= 2
-          ? 'mt-3 mb-1.5 text-base font-extrabold text-white'
-          : 'mt-2.5 mb-1 text-sm font-bold text-violet-300';
+          ? 'mt-3 mb-1.5 font-display text-base font-extrabold text-slate-900'
+          : 'mt-2.5 mb-1 font-display text-sm font-bold text-orange-700';
       blocks.push(
         <div key={`h-${idx}`} className={headingClass}>
           {renderInline(headingMatch[2])}
@@ -105,7 +105,7 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
     flushList(`p-${idx}`);
     blocks.push(
-      <p key={`p-${idx}`} className="my-1.5 leading-relaxed text-slate-200">
+      <p key={`p-${idx}`} className="my-1.5 leading-relaxed text-slate-700">
         {renderInline(trimmed)}
       </p>
     );
@@ -113,5 +113,5 @@ export const FormattedMarkdown: React.FC<FormattedMarkdownProps> = ({ content, c
 
   flushList('end');
 
-  return <div className={`text-sm ${className}`}>{blocks}</div>;
+  return <div className={`space-y-1 text-sm ${className}`}>{blocks}</div>;
 };

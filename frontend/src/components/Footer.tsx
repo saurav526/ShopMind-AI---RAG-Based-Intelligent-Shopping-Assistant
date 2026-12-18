@@ -25,12 +25,12 @@ const SHOP_CATEGORIES = [
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="mt-16 border-t border-slate-800/80 bg-[#050811]">
+    <footer className="mt-16 bg-[#131921] text-slate-300">
       {/* Trust Pillars Bar */}
-      <div className="border-b border-slate-800/60 bg-[#090F1E]/70">
+      <div className="border-b border-slate-800 bg-[#1B2430]">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
@@ -39,16 +39,16 @@ export const Footer: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 text-amber-400">
               <Layers className="h-5 w-5" />
             </div>
             <div>
               <div className="text-xs font-bold text-white">Hybrid Semantic + BM25 Search</div>
-              <div className="text-[11px] text-slate-400">FAISS + RRF reranking across 11 categories</div>
+              <div className="text-[11px] text-slate-400">FAISS + RRF reranking across 11 departments</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400">
               <BarChart3 className="h-5 w-5" />
             </div>
             <div>
@@ -57,7 +57,7 @@ export const Footer: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
               <Lock className="h-5 w-5" />
             </div>
             <div>
@@ -72,15 +72,15 @@ export const Footer: React.FC = () => {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
         <div>
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-blue-600 shadow-lg shadow-violet-600/25">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-950/40">
               <Sparkles className="h-4 w-4 text-white" />
             </div>
             <div>
               <span className="font-display text-base font-extrabold tracking-tight text-white">
-                ShopMind AI
+                ShopMind<span className="text-amber-400">AI</span>
               </span>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-violet-400">
-                Intelligent Commerce
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Smart Retail Store
               </p>
             </div>
           </Link>
@@ -91,7 +91,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div>
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">
             Shop Departments
           </h3>
           <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-xs">
@@ -99,7 +99,7 @@ export const Footer: React.FC = () => {
               <Link
                 key={cat}
                 to={`/explorer?category=${encodeURIComponent(cat)}`}
-                className="text-slate-400 transition hover:text-violet-300"
+                className="text-slate-400 transition hover:text-amber-300"
               >
                 {cat}
               </Link>
@@ -108,25 +108,25 @@ export const Footer: React.FC = () => {
         </div>
 
         <div>
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">
             Shopping Experience
           </h3>
           <ul className="space-y-2 text-xs text-slate-400">
             <li>
               <Link to="/explorer" className="inline-flex items-center gap-1.5 hover:text-white">
-                <Compass className="h-3.5 w-3.5 text-violet-400" />
+                <Compass className="h-3.5 w-3.5 text-amber-400" />
                 Catalog Explorer
               </Link>
             </li>
             <li>
               <Link to="/assistant" className="inline-flex items-center gap-1.5 hover:text-white">
-                <MessageSquare className="h-3.5 w-3.5 text-blue-400" />
+                <MessageSquare className="h-3.5 w-3.5 text-orange-400" />
                 AI Shopping Concierge
               </Link>
             </li>
             <li>
               <Link to="/compare" className="inline-flex items-center gap-1.5 hover:text-white">
-                <GitCompare className="h-3.5 w-3.5 text-cyan-400" />
+                <GitCompare className="h-3.5 w-3.5 text-teal-400" />
                 Side-by-Side & URL Compare
               </Link>
             </li>
@@ -140,7 +140,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div>
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">
             AI Studio & Governance
           </h3>
           <ul className="space-y-2 text-xs text-slate-400">
@@ -169,7 +169,7 @@ export const Footer: React.FC = () => {
       </div>
 
       {/* Bottom Copyright */}
-      <div className="border-t border-slate-800/60 px-4 py-4 text-center text-[11px] text-slate-500 sm:px-6">
+      <div className="border-t border-slate-800 bg-[#0D1117] px-4 py-4 text-center text-[11px] text-slate-400 sm:px-6">
         ShopMind AI • Grounded E-Commerce Intelligence • Built with FastAPI, LangGraph, FAISS & React
       </div>
     </footer>

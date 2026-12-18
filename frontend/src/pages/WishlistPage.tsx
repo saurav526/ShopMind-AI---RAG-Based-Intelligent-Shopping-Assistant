@@ -153,28 +153,28 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <Heart className="h-5 w-5 fill-rose-400 text-rose-400" />
-              <h1 className="font-display text-2xl font-extrabold text-white">
+              <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
+              <h1 className="font-display text-2xl font-extrabold text-slate-900">
                 Wishlist, Price Alerts & Comparison Vault
               </h1>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Track favorite products, configure automatic target price-drop alerts, and revisit saved comparisons.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!user && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-950/30 px-3.5 py-2 text-xs text-amber-200">
-                <Lock className="h-4 w-4 text-amber-400" />
+              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+                <Lock className="h-4 w-4 text-amber-600" />
                 <span>Sign in to sync wishlist & target alerts across sessions.</span>
               </div>
             )}
             <button
               type="button"
               onClick={() => navigate('/explorer')}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-200 hover:border-violet-500 hover:text-white"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-orange-300 hover:text-orange-700"
             >
-              <Compass className="h-3.5 w-3.5 text-violet-400" />
+              <Compass className="h-3.5 w-3.5 text-orange-600" />
               Browse Catalog
             </button>
           </div>
@@ -182,39 +182,39 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
 
         {/* Vault Summary KPIs */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-[#080D1B] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
               <span>Saved Items</span>
-              <Heart className="h-3.5 w-3.5 text-rose-400" />
+              <Heart className="h-3.5 w-3.5 text-rose-500" />
             </div>
-            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-white">
+            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-slate-900">
               {vaultStats.count}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#080D1B] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
               <span>Total Cart Value</span>
-              <Wallet className="h-3.5 w-3.5 text-violet-400" />
+              <Wallet className="h-3.5 w-3.5 text-orange-600" />
             </div>
-            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-white">
+            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-slate-900">
               ₹{vaultStats.totalValue.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#080D1B] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
               <span>Active Discounts</span>
-              <Tag className="h-3.5 w-3.5 text-emerald-400" />
+              <Tag className="h-3.5 w-3.5 text-emerald-600" />
             </div>
-            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-emerald-400">
+            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-emerald-700">
               Save ₹{vaultStats.totalSavings.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-[#080D1B] p-3.5">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-400">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
               <span>Price Drops Hit</span>
-              <BellRing className="h-3.5 w-3.5 text-amber-400" />
+              <BellRing className="h-3.5 w-3.5 text-amber-600" />
             </div>
-            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-amber-300">
+            <div className="price-tabular font-display mt-1 text-xl font-extrabold text-amber-700">
               {vaultStats.triggeredAlerts} Triggered
             </div>
           </div>
@@ -224,7 +224,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
       {/* Wishlist Grid */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-white">
+          <h2 className="font-display text-lg font-bold text-slate-900">
             Saved Products ({user ? wishlistItems.length : localProducts.length})
           </h2>
         </div>
@@ -232,21 +232,21 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
         {loading ? (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl border border-slate-800 bg-[#0B1120]" />
+              <div key={i} className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
             ))}
           </div>
         ) : user ? (
           wishlistItems.length === 0 ? (
             <div className="commerce-panel p-12 text-center">
-              <Sparkles className="mx-auto mb-2.5 h-8 w-8 text-violet-400" />
-              <p className="font-display text-sm font-bold text-white">Your persisted wishlist is empty.</p>
-              <p className="mt-1 text-xs text-slate-400">
+              <Sparkles className="mx-auto mb-2.5 h-8 w-8 text-orange-500" />
+              <p className="font-display text-sm font-bold text-slate-900">Your persisted wishlist is empty.</p>
+              <p className="mt-1 text-xs text-slate-500">
                 Click the heart icon on any product in Catalog or AI Concierge to save and set price alerts.
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/explorer')}
-                className="mt-4 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-2 text-xs font-bold text-white"
+                className="mt-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2 text-xs font-bold text-white"
               >
                 Explore Products
               </button>
@@ -266,12 +266,12 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
                     />
                     <div className="commerce-panel space-y-2 p-3.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                          <BellRing className="h-3.5 w-3.5 text-amber-400" />
+                        <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                          <BellRing className="h-3.5 w-3.5 text-amber-600" />
                           Price-Drop Target (₹)
                         </span>
                         {item.alert_triggered && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" />
                             Drop Hit!
                           </span>
@@ -286,18 +286,18 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
                           onChange={(e) =>
                             setTargetInputs((prev) => ({ ...prev, [item.product_id]: e.target.value }))
                           }
-                          className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:border-violet-500 focus:outline-none"
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 focus:border-orange-500 focus:bg-white focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => handleSetTargetPrice(item.product_id)}
-                          className="shrink-0 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-violet-500"
+                          className="shrink-0 rounded-xl bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-orange-500"
                         >
                           Set Alert
                         </button>
                       </div>
                       {alertFeedback[item.product_id] && (
-                        <div className="text-[11px] text-emerald-300">{alertFeedback[item.product_id]}</div>
+                        <div className="text-[11px] font-medium text-emerald-700">{alertFeedback[item.product_id]}</div>
                       )}
                     </div>
                   </div>
@@ -307,15 +307,15 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
           )
         ) : localProducts.length === 0 ? (
           <div className="commerce-panel p-12 text-center">
-            <Heart className="mx-auto mb-2.5 h-8 w-8 text-slate-600" />
-            <p className="font-display text-sm font-bold text-white">No shortlisted products yet.</p>
-            <p className="mt-1 text-xs text-slate-400">
+            <Heart className="mx-auto mb-2.5 h-8 w-8 text-slate-300" />
+            <p className="font-display text-sm font-bold text-slate-900">No shortlisted products yet.</p>
+            <p className="mt-1 text-xs text-slate-500">
               Save items using the heart icon on any product card across the store.
             </p>
             <button
               type="button"
               onClick={() => navigate('/explorer')}
-              className="mt-4 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-5 py-2 text-xs font-bold text-white"
+              className="mt-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2 text-xs font-bold text-white"
             >
               Start Shopping
             </button>
@@ -340,18 +340,18 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
       {/* Saved Comparisons */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
-          <GitCompare className="h-5 w-5 text-violet-400" />
-          <h2 className="font-display text-lg font-bold text-white">
+          <GitCompare className="h-5 w-5 text-orange-600" />
+          <h2 className="font-display text-lg font-bold text-slate-900">
             Saved Comparisons ({savedComparisons.length})
           </h2>
         </div>
 
         {!user ? (
-          <div className="commerce-panel p-8 text-center text-xs text-slate-400">
+          <div className="commerce-panel p-8 text-center text-xs text-slate-500">
             Sign in with Demo Shopper or Admin to save and revisit comparison snapshots.
           </div>
         ) : savedComparisons.length === 0 ? (
-          <div className="commerce-panel p-8 text-center text-xs text-slate-400">
+          <div className="commerce-panel p-8 text-center text-xs text-slate-500">
             No saved comparisons yet. Select 2–4 products in Compare and click &ldquo;Save Comparison&rdquo;.
           </div>
         ) : (
@@ -364,10 +364,10 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-violet-300">
+                      <span className="rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 font-mono text-[10px] font-bold text-orange-700">
                         {cmp.comparison_uid}
                       </span>
-                      <h3 className="font-display mt-2 text-base font-bold text-white">
+                      <h3 className="font-display mt-2 text-base font-bold text-slate-900">
                         {cmp.title}
                       </h3>
                     </div>
@@ -375,7 +375,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
                       type="button"
                       onClick={() => handleDeleteComparison(cmp.comparison_uid)}
                       title="Delete saved comparison"
-                      className="rounded-lg border border-slate-800 p-2 text-slate-400 hover:border-rose-500/40 hover:text-rose-400"
+                      className="rounded-lg border border-slate-200 p-2 text-slate-400 hover:border-rose-300 hover:text-rose-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -384,19 +384,19 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
                     {cmp.product_ids.map((pid) => (
                       <span
                         key={pid}
-                        className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-200"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700"
                       >
                         {pid}
                       </span>
                     ))}
                   </div>
-                  {cmp.notes && <p className="mt-2 text-xs text-slate-400">{cmp.notes}</p>}
+                  {cmp.notes && <p className="mt-2 text-xs text-slate-500">{cmp.notes}</p>}
                 </div>
-                <div className="mt-4 flex items-center justify-end border-t border-slate-800 pt-3">
+                <div className="mt-4 flex items-center justify-end border-t border-slate-100 pt-3">
                   <button
                     type="button"
                     onClick={() => handleOpenComparison(cmp.product_ids)}
-                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                    className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-105"
                   >
                     Open Comparison Matrix
                     <ArrowRight className="h-3.5 w-3.5" />
