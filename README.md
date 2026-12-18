@@ -1,7 +1,7 @@
 <div align="center">
 
 # ShopMind AI — Enterprise RAG-Based Intelligent Shopping Assistant
-### *Hybrid Dense-Sparse Retrieval • LangGraph Agentic Orchestration • 136-Query RAGAS/DeepEval Benchmark • OWASP LLM Top 10 Security Guardrails*
+### *Hybrid Dense-Sparse Retrieval • LangGraph Agentic Orchestration • 156-Query RAGAS/DeepEval Benchmark • OWASP LLM Top 10 Security Guardrails*
 
 [![CI Pipeline](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/saurav526/ShopMind-AI---RAG-Based-Intelligent-Shopping-Assistant/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
@@ -26,7 +26,7 @@
 Unlike basic wrapper chatbots that hallucinate prices or unverified specifications, **ShopMind AI** enforces a **12-stage grounded RAG and AI Security pipeline**:
 
 1. **Zero-Hallucination Policy**: Every product recommendation, price (in `₹`), technical specification, rating, and availability claim is grounded strictly in retrieved knowledge base documents and verified against retrieved Product IDs (`PROD-XXX-NNN`) prior to response delivery.
-2. **Measurable Quality Engineering**: Ships with a repeatable **136-question labeled ground-truth evaluation suite** across **14 categories** measuring retrieval (**Precision@K**, **Recall@K**, **MRR**, **Hit Rate@K**, **NDCG@K**), generation (**Faithfulness**, **Answer Relevancy**, **Context Precision**, **Context Recall**, **Response Correctness**, **Hallucination Rate**), and latency/cost telemetry, enforced automatically via [ci_gate.py](backend/app/evaluation/ci_gate.py) in CI.
+2. **Measurable Quality Engineering**: Ships with a repeatable **156-question labeled ground-truth evaluation suite** across **15 categories** (including **20 `small_talk` conversational queries**) measuring retrieval (**Precision@K**, **Recall@K**, **MRR**, **Hit Rate@K**, **NDCG@K**), generation (**Faithfulness**, **Answer Relevancy**, **Context Precision**, **Context Recall**, **Response Correctness**, **Hallucination Rate**), and latency/cost telemetry, enforced automatically via [ci_gate.py](backend/app/evaluation/ci_gate.py) in CI.
 3. **Defense-in-Depth AI Security**: Implements **OWASP Top 10 for LLM Applications** protections against direct prompt injection, indirect prompt injection inside product descriptions, jailbreaks, system prompt extraction, SQL injection, XSS, tampered JWTs, and unauthorized tool invocation, backed by a **10-vector automated penetration scanner**.
 
 ---
@@ -157,9 +157,9 @@ Agent Action       : Retrieves Puma Velocity Nitro 3 (₹8,499) and Nike Air Zoo
 
 ## 5. Mandatory AI Evaluation Framework & Actual Measured Results
 
-ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/evaluator.py`) tested against **136 synthetic, ground-truth labeled benchmark queries** (`data/evaluation_questions.json`) across **14 evaluation categories** (10 core + 30 testing negation, superlatives, gifting, and multi-turn follow-ups).
+ShopMind AI includes a dedicated evaluation package (`backend/app/evaluation/evaluator.py`) tested against **156 synthetic, ground-truth labeled benchmark queries** (`data/evaluation_questions.json`) across **15 evaluation categories** (10 core + 30 testing negation, superlatives, gifting, and multi-turn follow-ups + **20 `small_talk`** covering greetings, Hinglish, identity, emotions, insults, jokes, and gibberish).
 
-> **Synthetic Benchmark Disclaimer**: All 136 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
+> **Synthetic Benchmark Disclaimer**: All 156 evaluation queries and reference answers are synthetic benchmark examples engineered for reproducible RAG evaluation and contain zero customer PII.
 
 ### Measured Benchmark Telemetry (Phase 0 Baseline `EVAL-C7DE57B1` vs Final 136-Query Run `EVAL-36C1401D`)
 
@@ -201,7 +201,7 @@ ShopMind AI implements a multi-layered AI security architecture (`backend/app/se
 ## 7. Full-Stack Application Pages (9 Interactive Modules)
 
 1. **Overview / Landing Page (`/`)**: Hero product search bar, one-click RAG prompt chips, live telemetry cards (indexed catalog size, measured RAG quality score, hallucination rate, OWASP security status), and a visual breakdown of the 12-stage RAG pipeline.
-2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with live **SSE token streaming** (`POST /api/chat/stream` with automatic `/api/chat` fallback), multi-turn refinements (`"cheaper than the first one"`, `"same but in black"`, `"show only Samsung"`, `"Why not ...?"`), gift & occasion mode, security & grounding verification badges, Flipkart-style image-first product cards, inline comparison tables, hybrid retrieval citations (`Dense`, `BM25`, `Rerank`), and helpfulness feedback buttons.
+2. **AI Shopping Assistant (`/assistant`)**: Full conversational interface with live **SSE token streaming** (`POST /api/chat/stream` with automatic `/api/chat` fallback), natural **`small_talk` persona** powered by [`docs/PERSONA_PROMPT.md`](docs/PERSONA_PROMPT.md) (12 sub-types with Hinglish support, grounded guest/profile identity, and quick-action chips: *"Laptops under ₹60k"*, *"Running shoes"*, *"Compare phones"*), multi-turn refinements (`"cheaper than the first one"`, `"same but in black"`, `"show only Samsung"`, `"Why not ...?"`), gift & occasion mode, security & grounding verification badges, Flipkart-style image-first product cards, inline comparison tables, and helpfulness feedback buttons.
 3. **Product Explorer (`/explorer`)**: Filterable 114-product catalog across all 11 categories and 70 brands with price slider, rating filter, sorting, technical specification modal, wishlist heart toggle, and vector-retrieved similar product recommendations.
 4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 catalog products**, one-click **Save Comparison** to database, plus **Universal External URL Comparison** (`url_extractor.py`) to paste product links from external stores with SSRF validation, structured spec extraction, pros & cons, `0–100` value-for-money score, and a Gemini/grounded verdict.
 5. **Wishlist & Price-Drop Alerts (`/wishlist`)**: Authenticated persisted wishlist and saved comparison vault with inline INR target-price configuration, background/on-demand price-drop alert evaluation, and a live **Navbar notification bell badge**.
@@ -344,7 +344,7 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── config.py               # Pydantic Settings (GEMINI_API_KEY, GEMINI_MODEL) & SensitiveLogFilter
 │   │   │   └── security.py             # bcrypt hashing, PyJWT signing/verification & RateLimiter
 │   │   ├── database/
-│   │   │   ├── seed_generator.py       # Generates 114-product CSV & 136-question evaluation JSON
+│   │   │   ├── seed_generator.py       # Generates 114-product CSV & 156-question evaluation JSON
 │   │   │   └── session.py              # SQLAlchemy engine (PostgreSQL primary + SQLite fallback)
 │   │   ├── evaluation/
 │   │   │   ├── ci_gate.py              # CI threshold gate verifying evaluation metrics against Settings
@@ -366,19 +366,20 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   └── main.py                     # FastAPI app bootstrapper, price-drop background loop & X-Request-ID logging
 │   ├── migrations/                     # Alembic migrations (0001 initial + 0002 wishlist & saved comparisons)
 │   ├── evaluation_dataset/
-│   │   └── evaluation_questions.json   # Reproducible 136-question labeled evaluation benchmark
+│   │   └── evaluation_questions.json   # Reproducible 156-question labeled evaluation benchmark
 │   ├── tests/
 │   │   ├── test_shopmind.py            # Core pytest suite (RAG, SSE, gift mode, wishlist, alerts, RBAC, security)
-│   │   └── test_edge_cases_and_features.py # Expanded edge-case & feature suite (46 total tests)
+│   │   └── test_edge_cases_and_features.py # Expanded edge-case, small-talk & feature suite (66 total tests)
 │   ├── alembic.ini
 │   ├── Dockerfile
 │   └── requirements.txt
 │
 ├── data/
 │   ├── sample_products.csv             # 114 multi-category products with JSON specifications & metadata
-│   └── evaluation_questions.json       # 136-question ground-truth evaluation dataset
+│   └── evaluation_questions.json       # 156-question ground-truth evaluation dataset
 │
 ├── docs/
+│   ├── PERSONA_PROMPT.md               # Golden ShopMind AI small-talk & non-shopping conversational rules
 │   ├── ARCHITECTURE.md                 # System architecture, container flow & component matrix
 │   ├── DESIGN_DECISIONS.md             # 7 Architecture Decision Records (ADRs) & trade-offs
 │   ├── EVALUATION.md                   # 136-query benchmark, Phase 0 vs Phase 1 vs Final & ablation results

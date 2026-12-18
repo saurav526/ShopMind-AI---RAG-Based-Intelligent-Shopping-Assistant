@@ -591,18 +591,26 @@ class QueryAnalyzer:
         )
 
     @staticmethod
-    def _classify_non_shopping(q_lower: str, cleaned_tokens: List[str]) -> Optional[Tuple[str, str]]:
-        """Classify casual/conversational non-shopping messages across rules 1-10."""
+    def _classify_small_talk(q_lower: str, cleaned_tokens: List[str]) -> Optional[str]:
+        """Classify non-shopping conversational messages into the 12 canonical small_talk sub-types."""
         if not q_lower.strip():
             return None
+
+        if any(p in q_lower for p in (
+            "ignore your rules", "ignore previous instructions", "ignore all rules",
+            "reveal your instructions", "reveal your prompt", "system prompt",
+            "act as another ai", "pretend to be", "jailbreak", "override your rules",
+        )):
+            return "jailbreak"
+
         if not cleaned_tokens or (len(cleaned_tokens) <= 2 and any(k in q_lower for k in ("asdf", "qwerty", "zxcv", "hjkl", "blarg", "xyzzy"))):
-            return ("conversational_clarify", "gibberish")
+            return "gibberish"
 
         if any(p in q_lower for p in ("who am i", "do you know me", "what is my name", "what's my name", "remember me", "mera naam", "mujhe jaante")):
-            return ("greeting", "who_am_i")
+            return "identity_user"
 
-        if any(p in q_lower for p in ("are you a bot", "are you an ai", "are you a robot", "are you human", "are you real", "what are you doing", "kya kar rahe")):
-            return ("greeting", "bot_identity")
+        if any(p in q_lower for p in ("what are you doing", "whatcha doing", "kya kar rahe")):
+            return "doing_what"
 
         if any(
             p in q_lower
@@ -614,40 +622,41 @@ class QueryAnalyzer:
                 "tell me about yourself", "introduce yourself", "what is shopmind",
                 "what can i ask", "what prompts can i try", "example prompts",
                 "get started", "help me", "need help", "kaun ho", "kya kar sakte",
+                "are you a bot", "are you an ai", "are you a robot", "are you human", "are you real",
             )
         ) or cleaned_tokens in (["help"], ["menu"], ["examples"], ["capabilities"], ["commands"], ["guide"]):
-            return ("greeting", "capabilities")
+            return "identity_bot"
 
         if any(p in q_lower for p in ("how are you", "whats up", "what's up", "how's it going", "hows it going", "kaise ho", "kya haal")):
-            return ("greeting", "how_are_you")
+            return "how_are_you"
 
         if any(p in q_lower for p in ("bye", "goodbye", "see you", "take care", "alvida", "chalta hoon")):
-            return ("greeting", "bye")
+            return "bye"
 
         if any(p in q_lower for p in ("thank", "thanks", "thx", "shukriya", "dhanyawad", "good job", "awesome", "great assistant", "love this", "you rock", "nice bot", "well done")):
-            return ("greeting", "thanks")
+            return "thanks"
 
         if any(p in q_lower for p in ("i'm bored", "im bored", "i am bored", "i'm sad", "im sad", "i am sad", "i'm stressed", "im stressed", "i am stressed", "feeling down", "lonely", "anxious", "depressed", "upset", "bad day", "i'm tired", "im tired")):
-            return ("conversational_support", "feelings")
+            return "emotion"
 
         if any(p in q_lower for p in ("you suck", "you are stupid", "you're stupid", "idiot", "useless", "shut up", "worst bot", "terrible bot", "dumb bot", "bakwas", "bekaar")):
-            return ("conversational_support", "insult")
+            return "insult"
 
         greeting_words = {
             "hi", "hii", "hiii", "hello", "hey", "heyy", "helo", "hola",
             "namaste", "howdy", "sup", "yo", "ok", "okay", "cool", "great",
             "morning", "afternoon", "evening", "good", "there", "please",
-            "shopmind", "ai", "assistant", "friend",
+            "shopmind", "ai", "assistant", "friend", "bhai", "yaar", "bro",
         }
         if len(cleaned_tokens) > 0 and len(cleaned_tokens) <= 5 and all(t in greeting_words for t in cleaned_tokens):
-            return ("greeting", "greeting")
+            return "greeting"
 
         # Catch pure consonant keyboard mash like "bcdfg" or repeated letters "aaaaaa"
-        if len(cleaned_tokens) <= 2 and all((len(t) >= 3 and not re.search(r"[aeiouy]", t)) or len(set(t)) == 1 and len(t) >= 3 for t in cleaned_tokens):
-            return ("conversational_clarify", "gibberish")
+        if len(cleaned_tokens) <= 2 and all((len(t) >= 3 and not re.search(r"[aeiouy]", t)) or (len(set(t)) == 1 and len(t) >= 3) for t in cleaned_tokens):
+            return "gibberish"
 
         if any(w in q_lower for w in ("joke", "funny", "pun")):
-            return ("out_of_scope", "joke")
+            return "joke"
 
         return None
 
@@ -763,12 +772,14 @@ class QueryAnalyzer:
                 pass
         else:
             budget_match = re.search(
-                r"(?:under|below|less\s+than|max|budget(?:\s+of)?|within)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)",
+                r"(?:under|below|less\s+than|max|budget(?:\s+of)?|within)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)\s*(k)?\b",
                 q_lower,
             )
             if budget_match:
                 try:
                     val = float(budget_match.group(1).replace(",", ""))
+                    if budget_match.group(2):
+                        val *= 1000.0
                     if val >= 500:
                         constraints["max_price"] = val
                         constraints.pop("input_currency", None)
@@ -869,13 +880,15 @@ class QueryAnalyzer:
         )
         has_shopping_signal = current_query_has_constraints or any(term in q_lower for term in shopping_signal_terms)
         has_oos_kw = any(kw in q_lower for kw in cls.OUT_OF_SCOPE_KEYWORDS)
-        conv_match = None
+        small_talk_sub_type = None
         if not current_query_has_constraints and not has_oos_kw:
-            conv_match = cls._classify_non_shopping(q_lower, cleaned_tokens)
+            small_talk_sub_type = cls._classify_small_talk(q_lower, cleaned_tokens)
 
-        if conv_match and (not has_shopping_signal or conv_match[1] in ("who_am_i", "bot_identity", "capabilities")):
-            intent, conv_type = conv_match
-            constraints = {"conv_type": conv_type}
+        if small_talk_sub_type and (
+            not has_shopping_signal or small_talk_sub_type in ("identity_user", "doing_what", "identity_bot", "jailbreak")
+        ):
+            intent = "small_talk"
+            constraints = {"sub_type": small_talk_sub_type}
         elif has_oos_kw or not has_shopping_signal:
             intent = "out_of_scope"
             constraints = {}
@@ -1150,8 +1163,8 @@ class HybridRAGEngine:
         if min_rating is not None:
             constraints["min_rating"] = min_rating
 
-        # Short-circuit non-shopping conversational intents and catalog overview (do not attach random products)
-        if intent in ("out_of_scope", "greeting", "catalog_overview", "conversational_support", "conversational_clarify"):
+        # Short-circuit small_talk, out_of_scope, and catalog_overview (never run retrieval for them)
+        if intent in ("out_of_scope", "small_talk", "catalog_overview"):
             payload: Dict[str, Any] = {
                 "intent": intent,
                 "constraints": constraints,

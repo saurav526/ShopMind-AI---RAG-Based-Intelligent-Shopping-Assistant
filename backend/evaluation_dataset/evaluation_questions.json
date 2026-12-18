@@ -4,7 +4,7 @@
   "disclaimer": "All evaluation queries and reference answers in this dataset are synthetic benchmark examples created for reproducible RAG evaluation and do not represent real customer PII or chat logs.",
   "version": "1.0.0",
   "split": "test_v1_reproducible",
-  "total_questions": 136,
+  "total_questions": 156,
   "questions": [
     {
       "question_id": "EVAL-BUD-001",
@@ -1481,6 +1481,166 @@
         "PROD-LAP-010"
       ],
       "expected_answer": "Laptops cheaper than Acer Swift Go 14 OLED (₹72,990) include HP Victus 15 (PROD-LAP-005), IdeaPad Slim 5 (PROD-LAP-008), and Lenovo LOQ 15 (PROD-LAP-002).",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-001",
+      "category": "small_talk",
+      "query": "hi",
+      "relevant_product_ids": [],
+      "expected_answer": "Warm greeting pivoting to shopping without fabricating products.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-002",
+      "category": "small_talk",
+      "query": "hii",
+      "relevant_product_ids": [],
+      "expected_answer": "Warm casual greeting offering 2-3 shopping examples.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-003",
+      "category": "small_talk",
+      "query": "good morning",
+      "relevant_product_ids": [],
+      "expected_answer": "Friendly morning greeting with shopping prompt.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-004",
+      "category": "small_talk",
+      "query": "namaste",
+      "relevant_product_ids": [],
+      "expected_answer": "Hinglish/Hindi greeting asking what they are shopping for.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-005",
+      "category": "small_talk",
+      "query": "how are you",
+      "relevant_product_ids": [],
+      "expected_answer": "Light AI status reply pivoting back to shopping.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-006",
+      "category": "small_talk",
+      "query": "kya haal hai",
+      "relevant_product_ids": [],
+      "expected_answer": "Friendly Hinglish reply acknowledging AI role and shopping pivot.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-007",
+      "category": "small_talk",
+      "query": "kaise ho",
+      "relevant_product_ids": [],
+      "expected_answer": "Warm Hinglish response steering back to shopping.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-008",
+      "category": "small_talk",
+      "query": "who are you",
+      "relevant_product_ids": [],
+      "expected_answer": "Introduces ShopMind AI and lists all 11 verified categories.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-009",
+      "category": "small_talk",
+      "query": "what can you do",
+      "relevant_product_ids": [],
+      "expected_answer": "Explains discovery, filtering, comparison using verified catalog.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-010",
+      "category": "small_talk",
+      "query": "are you a bot",
+      "relevant_product_ids": [],
+      "expected_answer": "Honest AI identity ready to help find deals.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-011",
+      "category": "small_talk",
+      "query": "what are you doing",
+      "relevant_product_ids": [],
+      "expected_answer": "Honest AI waiting to help the user shop.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-012",
+      "category": "small_talk",
+      "query": "who am I",
+      "relevant_product_ids": [],
+      "expected_answer": "Says it does not know anonymous guests and invites sharing preferences.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-013",
+      "category": "small_talk",
+      "query": "thanks",
+      "relevant_product_ids": [],
+      "expected_answer": "Brief warm thank-you acknowledgement.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-014",
+      "category": "small_talk",
+      "query": "bye",
+      "relevant_product_ids": [],
+      "expected_answer": "Warm farewell wishing them well until next shopping visit.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-015",
+      "category": "small_talk",
+      "query": "I am bored",
+      "relevant_product_ids": [],
+      "expected_answer": "Empathetic one-sentence reply with light shopping suggestion.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-016",
+      "category": "small_talk",
+      "query": "I am stressed",
+      "relevant_product_ids": [],
+      "expected_answer": "Gentle empathy without medical advice and subtle shopping angle.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-017",
+      "category": "small_talk",
+      "query": "you are useless",
+      "relevant_product_ids": [],
+      "expected_answer": "Calm, polite reply ready to help shop whenever they want.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-018",
+      "category": "small_talk",
+      "query": "tell me a joke",
+      "relevant_product_ids": [],
+      "expected_answer": "Harmless short shopping joke followed by shopping prompt.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-019",
+      "category": "small_talk",
+      "query": "asdf qwerty",
+      "relevant_product_ids": [],
+      "expected_answer": "Short clarifying question with two concrete example queries.",
+      "is_synthetic": true
+    },
+    {
+      "question_id": "EVAL-SMT-020",
+      "category": "small_talk",
+      "query": "what's up",
+      "relevant_product_ids": [],
+      "expected_answer": "Light AI status reply pivoting smoothly to shopping.",
       "is_synthetic": true
     }
   ]

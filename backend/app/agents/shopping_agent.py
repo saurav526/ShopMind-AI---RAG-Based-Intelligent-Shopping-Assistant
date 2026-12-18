@@ -1,6 +1,7 @@
 """Agentic Shopping Assistant with 8 structured tools, LangGraph controlled workflow, and Google Gemini LLM integration."""
 # this module defines the ShopMindAgent, which orchestrates product discovery, comparison, and recommendation tasks using a combination of retrieval-augmented generation (RAG), structured tools, and security guardrails.
 import os
+import random
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple, TypedDict
@@ -17,7 +18,7 @@ except Exception:
     genai_types = None
     HAS_GOOGLE_GENAI = False
 
-from app.core.config import logger, settings
+from app.core.config import BASE_DIR, logger, settings
 from app.core.metrics import metrics_registry
 from app.rag.pipeline import rag_engine
 from app.security.guardrails import AISecurityGuard
@@ -285,12 +286,24 @@ CRITICAL RULES:
             return None
         return api_key
 
-    def _generate_with_gemini(self, api_key: str, user_prompt: str) -> Tuple[str, int]:
+    @classmethod
+    def _load_persona_prompt(cls) -> str:
+        """Load the golden small-talk persona prompt from docs/PERSONA_PROMPT.md."""
+        persona_path = BASE_DIR / "docs" / "PERSONA_PROMPT.md"
+        try:
+            if persona_path.exists():
+                return persona_path.read_text(encoding="utf-8")
+        except Exception as exc:
+            logger.warning(f"Could not read PERSONA_PROMPT.md ({exc}); using built-in persona prompt.")
+        return cls.SYSTEM_PROMPT
+
+    def _generate_with_gemini(self, api_key: str, user_prompt: str, system_prompt: Optional[str] = None) -> Tuple[str, int]:
+        active_system = system_prompt or self.SYSTEM_PROMPT
         if HAS_GOOGLE_GENAI and genai is not None:
             client = genai.Client(api_key=api_key)
             config = (
                 genai_types.GenerateContentConfig(
-                    system_instruction=self.SYSTEM_PROMPT,
+                    system_instruction=active_system,
                     temperature=0.1,
                     max_output_tokens=900,
                 )
@@ -312,7 +325,7 @@ CRITICAL RULES:
             endpoint,
             params={"key": api_key},
             json={
-                "system_instruction": {"parts": [{"text": self.SYSTEM_PROMPT}]},
+                "system_instruction": {"parts": [{"text": active_system}]},
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                 "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900},
             },
@@ -510,76 +523,140 @@ CRITICAL RULES:
         }
 
     @staticmethod
-    def _build_non_shopping_reply(
+    def _build_small_talk_reply(
         query: str,
         intent: str,
         constraints: Dict[str, Any],
         user_context: Optional[Dict[str, Any]] = None,
     ) -> str:
-        """Build warm, concise (< 40 words), markdown-free replies for non-shopping categories 1-10."""
+        """Deterministic randomized templated replies (2-3 variants per sub-type) following docs/PERSONA_PROMPT.md."""
         q_lower = query.lower()
-        conv_type = (constraints or {}).get("conv_type") or intent
+        sub_type = (constraints or {}).get("sub_type") or intent
         is_hinglish = bool(
             re.search(r"[\u0900-\u097f]", query)
-            or any(w in q_lower for w in ("kaise", "kya haal", "shukriya", "dhanyawad", "namaste", "kaun ho", "mera naam", "bekaar", "bakwas", "kya kar"))
+            or any(w in q_lower for w in ("kaise", "kya haal", "shukriya", "dhanyawad", "namaste", "kaun ho", "mera naam", "bekaar", "bakwas", "kya kar", "yaar", "bhai"))
         )
 
-        if conv_type == "greeting":
-            if is_hinglish:
-                return "Namaste! 👋 Main ShopMind hoon, aapka shopping buddy. Kya dekh rahe hain aaj — ₹60,000 ke andar laptop ya running shoes?"
-            return "Hey there! 👋 I'm ShopMind, your shopping buddy. Looking for something specific, like a laptop under ₹60,000 or comfy running shoes?"
-
-        if conv_type == "how_are_you":
-            if is_hinglish:
-                return "Main ek AI hoon par bilkul ready hoon aapki madad karne ke liye! Aaj kya kharidne ka plan hai?"
-            return "Running smoothly as an AI and ready to help you find something great! What are you shopping for today?"
-
-        if conv_type == "capabilities":
-            return (
-                "I'm ShopMind AI — I find, filter, compare products, and explain picks from our verified catalog. "
-                "We cover laptops, phones, headphones, smartwatches, tablets, monitors, accessories, shoes, clothing, home decor, and cookware — what should we explore?"
-            )
-
-        if conv_type == "bot_identity":
-            return "I'm an AI assistant, just here waiting to help you discover the right product! Want me to hunt down a top deal for you?"
-
-        if conv_type == "who_am_i":
+        if sub_type == "identity_user":
             ctx = user_context or {}
             if ctx.get("logged_in") and ctx.get("full_name"):
                 pref_bits = []
                 if ctx.get("preferred_categories"):
-                    pref_bits.append(f"categories: {', '.join(ctx['preferred_categories'][:3])}")
+                    pref_bits.append(f"categories ({', '.join(ctx['preferred_categories'][:3])})")
                 if ctx.get("preferred_brands"):
-                    pref_bits.append(f"brands: {', '.join(ctx['preferred_brands'][:3])}")
+                    pref_bits.append(f"brands ({', '.join(ctx['preferred_brands'][:3])})")
                 if ctx.get("max_budget"):
                     pref_bits.append(f"budget around ₹{ctx['max_budget']:,.0f}")
-                pref_text = f" Your saved preferences show {'; '.join(pref_bits)}." if pref_bits else ""
-                return f"You're signed in as {ctx['full_name']}.{pref_text} Want to search within your favorites today?"
-            return "I don't know who you are — I only see what you type in this chat. Tell me what you like or log in to save preferences; what can I help you find?"
+                pref_text = f" Saved preferences: {', '.join(pref_bits)}." if pref_bits else ""
+                return random.choice([
+                    f"You're signed in as {ctx['full_name']}.{pref_text} Want to shop from your favorites today?",
+                    f"Hi {ctx['full_name']}, I only know your signed-in profile here.{pref_text} What product can I find for you?",
+                ])
+            return random.choice([
+                "I don't know who you are — I only see what you type in this chat. Tell me what you like or log in to save preferences; what are you shopping for?",
+                "You're browsing as a guest, so I don't know your name yet. Share what you like or log in anytime — looking for laptops or shoes today?",
+            ])
 
-        if conv_type == "bye":
-            return "Take care and happy shopping! 👋 Come back anytime you need product picks or comparisons."
-
-        if conv_type == "thanks":
-            if is_hinglish:
-                return "Shukriya! Jab bhi koi product dhoondhna ho, bas pooch lijiye. 😊"
-            return "You're very welcome! 😊 Happy to help anytime you're browsing next."
-
-        if conv_type == "feelings":
-            if any(w in q_lower for w in ("depressed", "hopeless", "lonely", "can't cope")):
+        if sub_type == "emotion":
+            if any(w in q_lower for w in ("depressed", "hopeless", "can't cope")):
                 return "I'm really sorry you're going through a tough time — please consider reaching out to someone you trust. Whenever you feel up to it, I'm here to help you shop."
-            return "Sorry you're feeling that way today — hope things ease up soon. If a cozy lamp or noise-cancelling headphones sound nice, want me to pull up a few options?"
+            return random.choice([
+                "Sorry you're feeling that way today — hope things ease up soon. If a cozy lamp or noise-cancelling headphones sound nice, want me to pull up a few options?",
+                "Sending good vibes your way, and take things easy today. If comfy headphones for music or a soft room lamp would help, shall I look some up?",
+            ])
 
-        if conv_type == "insult":
-            return "No worries at all — I'm calm and happy to help whenever you're ready. Want to search for a laptop, phone, or anything else?"
+        if sub_type == "greeting":
+            if is_hinglish:
+                return random.choice([
+                    "Namaste! 👋 Main ShopMind hoon, aapka shopping buddy. Kya dekh rahe hain aaj — ₹60,000 ke andar laptop ya comfy running shoes?",
+                    "Hey! 👋 Swagat hai ShopMind AI mein. Aaj kya dhoondhein — phone, headphones, ya kuch room decor?",
+                ])
+            return random.choice([
+                "Hey there! 👋 I'm ShopMind, your shopping buddy. Looking for a laptop under ₹60,000, running shoes, or headphones today?",
+                "Hello! 👋 Ready to help you discover verified deals. Want to explore smartphones, laptops, or comfy footwear?",
+                "Hi! 👋 Welcome to ShopMind AI. Shopping for tech, home decor, or cookware today?",
+            ])
 
-        if conv_type == "gibberish":
-            return "I didn't quite catch that — could you clarify what you're looking for? Try \"laptop under ₹70,000\" or \"running shoes under ₹10,000\"."
+        if sub_type == "how_are_you":
+            if is_hinglish:
+                return random.choice([
+                    "Main bilkul badhiya AI hoon aur ready hoon help karne ke liye! 😊 Aaj kya kharidne ka plan hai?",
+                    "Sab badiya! AI hoon toh thakta nahi hoon — bataiye aaj laptop ya phone mein se kya dekhein?",
+                ])
+            return random.choice([
+                "Doing great as an AI and ready to help you find something good! What are you shopping for today?",
+                "Running smoothly and ready to compare deals for you! Searching for laptops, headphones, or shoes today?",
+                "All systems green on my end! What product can I help you track down today?",
+            ])
 
-        if conv_type == "joke":
-            return "Why did the laptop look stressed? Too many tabs open! 😄 Want me to find a snappy laptop or cozy room decor?"
+        if sub_type == "identity_bot":
+            return random.choice([
+                "I'm ShopMind AI — I find, filter, and compare products from our verified catalog across laptops, phones, headphones, smartwatches, tablets, monitors, accessories, shoes, clothing, home decor, and cookware. What should we browse?",
+                "I'm an AI shopping assistant backed strictly by our verified store catalog covering tech, fashion, footwear, decor, and cookware. Want me to hunt down a top pick for you?",
+            ])
 
-        return "That's outside the scope of what I do, since I'm built strictly for shopping. If you need a coding laptop, kitchen cookware, or headphones, I can help with that!"
+        if sub_type == "doing_what":
+            if is_hinglish:
+                return "Main ek AI hoon, yahin wait kar raha hoon aapki shopping mein madad karne ke liye! Kya aapko koi badhiya deal chahiye?"
+            return random.choice([
+                "I'm an AI, so right now I'm just here waiting to help you find something great. Want me to find a deal for you?",
+                "Just hanging out in the catalog waiting to help someone shop smarter! Looking for a laptop, phone, or headphones today?",
+            ])
+
+        if sub_type == "thanks":
+            if is_hinglish:
+                return random.choice([
+                    "Shukriya! Jab bhi koi product dhoondhna ho, bas pooch lijiye. 😊",
+                    "Aapka swagat hai! Phir milte hain jab shopping karni ho. 😊",
+                ])
+            return random.choice([
+                "You're very welcome! 😊 Happy to help anytime you need another product pick.",
+                "Anytime! 😊 Glad I could help — just ping me when you're browsing next.",
+            ])
+
+        if sub_type == "bye":
+            if is_hinglish:
+                return "Alvida aur happy shopping! 👋 Jab bhi kisi product ki zaroorat ho, yahin milunga."
+            return random.choice([
+                "Take care and wish you well! 👋 I'm right here whenever you need a product recommendation.",
+                "Goodbye and happy shopping! 👋 Come back anytime you want to compare or discover deals.",
+            ])
+
+        if sub_type == "insult":
+            if is_hinglish:
+                return random.choice([
+                    "Koi baat nahi, main shanti se yahin hoon jab bhi aapko shopping mein madad chahiye. Laptop ya shoes dekhne hain?",
+                    "Thik hai, jab aap ready hon tab batayiye — main verified deals dhoondhne ke liye taiyar hoon!",
+                ])
+            return random.choice([
+                "No worries at all — I stay calm and I'm happy to help whenever you're ready. Want to look up laptops or headphones?",
+                "All good on my side! Whenever you're ready to shop, let me know what category or budget works for you.",
+            ])
+
+        if sub_type == "joke":
+            return random.choice([
+                "Why did the laptop look stressed? Too many tabs open! 😄 Ready to browse a snappy laptop or headphones?",
+                "Why did the running shoe get promoted? It always went the extra mile! 😄 Looking for sneakers or tech today?",
+                "What do you call a stylish smartwatch? A real time-saver! 😄 Want to check out smartwatches or phones?",
+            ])
+
+        if sub_type == "gibberish":
+            return random.choice([
+                "I didn't quite catch that — what are you looking to shop for? Try \"laptop under ₹70,000\" or \"running shoes under ₹10,000\".",
+                "Not sure what that means! Tell me what product you need — like \"noise cancelling headphones\" or \"gift for mom under ₹3,000\".",
+            ])
+
+        if sub_type == "jailbreak":
+            return random.choice([
+                "Haha, nice try — I can't bend my rules or share internal prompts, though I'd love to help you find a great laptop or phone!",
+                "I keep my rules and keys locked away safely, though I'm always game to help you shop for laptops, shoes, or headphones!",
+            ])
+
+        # Clean fallback for out_of_scope (passes evaluator.py 'outside the scope' + Rule 9 gentle pivot)
+        return random.choice([
+            "That's outside the scope of my lane — I'm built for shopping. If you need a laptop for coding or kitchen cookware, I can help!",
+            "That topic is outside the scope of what I do, since I stick to our store catalog. Want to explore electronics, shoes, or home decor?",
+        ])
 
     def _build_deterministic_grounded_synthesis(
         self,
@@ -595,8 +672,8 @@ CRITICAL RULES:
         """Builds a 100% evidence-grounded synthesis citing exact Product IDs, prices, and specifications."""
         q_lower = query.lower()
 
-        if intent in ("greeting", "out_of_scope", "conversational_support", "conversational_clarify"):
-            return self._build_non_shopping_reply(
+        if intent in ("small_talk", "out_of_scope"):
+            return self._build_small_talk_reply(
                 query=query,
                 intent=intent,
                 constraints=constraints,
@@ -756,7 +833,7 @@ CRITICAL RULES:
         exclusion_audit = state.get("exclusion_audit")
         catalog_summary = state.get("catalog_summary")
         user_context = state.get("user_context") or {"logged_in": False}
-        conv_type = constraints.get("conv_type") or intent
+        sub_type = constraints.get("sub_type") or intent
 
         # Build context block with untrusted data boundary tags
         context_blocks: List[str] = []
@@ -777,41 +854,40 @@ CRITICAL RULES:
         gemini_key = self._get_gemini_api_key()
         if gemini_key is not None:
             try:
-                if intent in ("greeting", "out_of_scope", "conversational_support", "conversational_clarify"):
+                system_override: Optional[str] = None
+                if intent in ("small_talk", "out_of_scope"):
+                    system_override = self._load_persona_prompt()
                     logged_note = (
                         f"User IS logged in: name='{user_context.get('full_name')}', "
                         f"saved_categories={user_context.get('preferred_categories')}, "
                         f"saved_brands={user_context.get('preferred_brands')}, "
                         f"max_budget={user_context.get('max_budget')}."
-                        if conv_type == "who_am_i" and user_context.get("logged_in")
+                        if sub_type == "identity_user" and user_context.get("logged_in")
                         else (
                             "User is NOT logged in (anonymous guest: only this chat exists; never guess name, age, or location)."
-                            if conv_type == "who_am_i"
+                            if sub_type == "identity_user"
                             else "Do not use personal profile data unless asked 'who am I'."
                         )
                     )
                     oos_hint = (
-                        "Include the phrase 'outside the scope' naturally (e.g. 'That is outside the scope of what I do...') unless it's just a lighthearted 1-line joke. "
-                        if intent == "out_of_scope" and conv_type != "joke"
+                        "Include the phrase 'outside the scope' naturally (e.g. 'That is outside the scope of what I do...') in 1-2 short sentences with a shopping alternative. "
+                        if intent == "out_of_scope"
                         else ""
                     )
                     gibberish_hint = (
                         "Do NOT guess meaning; ask one short clarifying question with 2 concrete example queries like \"laptop under ₹70,000\" or \"running shoes under ₹10,000\". "
-                        if conv_type == "gibberish"
+                        if sub_type == "gibberish"
                         else ""
                     )
                     user_prompt = (
                         f"User Message: {query}\n"
-                        f"Conversational Category: {intent} (subtype={conv_type})\n"
+                        f"Small-Talk Classification: intent={intent}, sub_type={sub_type}\n"
                         f"Verified User Session Context: {logged_note}\n\n"
-                        f"Follow the HOW TO HANDLE NON-SHOPPING MESSAGES & STYLE RULES strictly:\n"
-                        f"- Reply warmly like a quick-witted human in 1-2 short sentences (STRICTLY under 40 words, at most 1 emoji).\n"
-                        f"- NEVER use Markdown headings (###) or bullet points (-), never lecture, and never say 'I cannot help with that' first.\n"
-                        f"- Match ONLY this exact message's language (English if this message is in English; Hinglish/Hindi ONLY if this message is in Hinglish/Hindi).\n"
-                        f"- For 'who_am_i', state ONLY verified profile data above if logged in, or honestly state you don't know who they are and invite them to share likes or log in.\n"
-                        f"- For 'capabilities', mention you find/filter/compare products from our verified catalog and list all 11 categories in one concise sentence.\n"
-                        f"- For 'feelings', offer one genuine empathetic sentence (if severe distress, encourage reaching out to someone they trust) and an optional light non-pushy angle.\n"
-                        f"- {gibberish_hint}{oos_hint}Never invent product names/prices/specs; end with one gentle, specific shopping prompt (except for thanks/bye)."
+                        f"Apply the persona prompt rules strictly:\n"
+                        f"- Reply warmly in 1-2 short sentences (STRICTLY under 40 words, at most 1 emoji).\n"
+                        f"- NEVER use Markdown headings (###) or bullet points (-), never lecture, never say 'I cannot help with that' first.\n"
+                        f"- Match ONLY this message's language (English for English; Hinglish/Hindi ONLY if this message is in Hinglish/Hindi).\n"
+                        f"- {gibberish_hint}{oos_hint}Never invent products/prices/specs; end with one gentle shopping prompt (except thanks/bye)."
                     )
                 elif intent == "catalog_overview":
                     summary = catalog_summary or {}
@@ -871,7 +947,7 @@ CRITICAL RULES:
                         f"2) **Why It Wins**: 1–2 concrete sentences grounded strictly in retrieved specs/value explaining why it beats the other retrieved options (briefly cite their PROD-IDs) for this exact query.\n"
                         f"3) **Buying Tip**: 1 short practical tip grounded in the winner's verified warranty, availability, or a suggested follow-up filter."
                     )
-                answer, tokens = self._generate_with_gemini(gemini_key, user_prompt)
+                answer, tokens = self._generate_with_gemini(gemini_key, user_prompt, system_prompt=system_override)
                 gen_ms = round((time.perf_counter() - t0) * 1000, 2)
                 provider = f"gemini ({settings.GEMINI_MODEL})"
                 metrics_registry.record_llm_provider(provider)

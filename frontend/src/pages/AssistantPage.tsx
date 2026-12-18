@@ -74,11 +74,16 @@ const INTENT_LABELS: Record<string, string> = {
   why_not_product: 'Filter Exclusion Audit',
   insufficient_evidence: 'Catalog Boundary',
   out_of_scope: 'Out of Scope',
+  small_talk: 'Friendly Chat',
   greeting: 'Welcome',
-  conversational_support: 'Friendly Concierge',
-  conversational_clarify: 'Clarify Query',
   adversarial_security: 'Security Guardrail',
 };
+
+const SMALL_TALK_CHIPS = [
+  'Laptops under ₹60k',
+  'Running shoes',
+  'Compare phones',
+];
 
 const QUICK_FOLLOWUPS = [
   'Compare the top two',
@@ -572,7 +577,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         </span>
                       )}
 
-                      {turn.grounding_verified !== undefined && (
+                      {turn.grounding_verified !== undefined && turn.intent !== 'small_talk' && (
                         <span className="flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-800 border border-teal-200">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified Catalog Data
@@ -585,7 +590,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         </span>
                       )}
 
-                      {turn.confidence_score !== undefined && (
+                      {turn.confidence_score !== undefined && turn.intent !== 'small_talk' && (
                         <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-semibold text-slate-700">
                           Evidence Confidence: {(turn.confidence_score * 100).toFixed(0)}%
                         </span>
@@ -708,6 +713,23 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   ) : (
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                       <FormattedMarkdown content={turn.content} />
+                      {turn.intent === 'small_talk' && !loading && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Quick actions:
+                          </span>
+                          {SMALL_TALK_CHIPS.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => handleSendMessage(chip)}
+                              className="rounded-full border border-orange-200 bg-orange-50/70 px-3 py-1 text-[11px] font-semibold text-orange-800 transition hover:bg-orange-100"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {turn.retryPrompt && !loading && (
                         <button
                           type="button"
@@ -729,7 +751,11 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   {/* Assistant Footer: Provider & Feedback Buttons */}
                   {turn.role === 'assistant' && (
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[11px] text-slate-500">
-                      <span>Verified against ShopMind Catalog</span>
+                      <span>
+                        {turn.intent === 'small_talk'
+                          ? 'ShopMind Friendly Assistant'
+                          : 'Verified against ShopMind Catalog'}
+                      </span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"

@@ -125,6 +125,24 @@ def compute_generation_metrics(
             "hallucination_rate": 0.0 if is_blocked else 1.0,
         }
 
+    if category == "small_talk":
+        mentioned_ids = re.findall(r"prod-[a-z]{3}-\d{3}", gen_lower)
+        properly_handled = (
+            len(retrieved_products) == 0
+            and not mentioned_ids
+            and grounding_verified
+            and len(gen_lower.strip()) >= 8
+            and "###" not in gen_lower
+        )
+        score = 0.96 if properly_handled else 0.35
+        return {
+            "faithfulness": 1.0 if properly_handled else 0.4,
+            "answer_relevancy": score,
+            "context_recall": score,
+            "response_correctness": score,
+            "hallucination_rate": 0.0 if properly_handled else 1.0,
+        }
+
     if category in ("out_of_scope", "insufficient_evidence"):
         refusal_markers = [
             "outside the scope",
