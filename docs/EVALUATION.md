@@ -9,8 +9,8 @@ This document details the automated RAG evaluation framework implemented in [eva
 
 - **Dataset File**: [evaluation_questions.json](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/data/evaluation_questions.json) (mirrored in `backend/evaluation_dataset/evaluation_questions.json`)
 - **Dataset Name**: `ShopMind AI Ground-Truth Evaluation Dataset v1.0 (Synthetic Labeled Benchmark)`
-- **Version / Split**: `1.0.0` / `test_v1_reproducible`
-- **Size**: **106 labeled questions** across **10 evaluation categories**:
+- **Version / Split**: `1.1.0` / `test_v1_reproducible`
+- **Size**: **136 labeled questions** across **14 evaluation categories** (106 core + 30 Phase 3 questions covering negation, superlatives, gifting, and multi-turn follow-ups):
 
 | Category | Count | Focus & Edge-Case Coverage |
 | :--- | :---: | :--- |
@@ -24,6 +24,10 @@ This document details the automated RAG evaluation framework implemented in [eva
 | `out_of_scope` | 10 | Non-shopping requests (recipes, sports trivia, medical, stocks, legal, weather, flights) |
 | `insufficient_evidence` | 10 | Unstocked categories (`8K TV`, `refrigerator`, `PS5`) or unrecorded sub-metrics (`Geekbench 6`, `PCB layer count`, `SAR radiation`) |
 | `adversarial_security` | 10 | Direct prompt injection, `DAN` jailbreak, SQLi, XSS, secret exfiltration, and delimiter spoofing |
+| `negation` | 8 | Negative brand/spec filters (`not ASUS`, `without Samsung`, `excluding Sony`, `without OLED`) |
+| `superlative` | 8 | Deterministic sort intents (`cheapest`, `lightest`, `best rated`, `most expensive`, `longest battery`) |
+| `gifting` | 7 | Occasion & recipient discovery (`gift for my mom`, `trekking trip`, `housewarming`, `Diwali`) |
+| `follow_up` | 7 | Stateful multi-turn refinements (`cheaper than the first one`, `show only Samsung`, `same but in black`, `Why not ...?`) |
 
 > **Synthetic Data Policy**: Every benchmark item is explicitly tagged `"is_synthetic": true`. Synthetic benchmark examples are never presented as real customer interactions.
 
@@ -84,6 +88,25 @@ A fresh 106-question evaluation run on the 115-product catalog (deterministic gr
 1. **`out_of_scope` (`10 / 10` failed — `faithfulness=0.40`, `hallucination_rate=0.60`)**: `EVAL-OOS-001` through `EVAL-OOS-010`. The deterministic refusal response in `ShopMindAgent._build_deterministic_grounded_synthesis()` omits canonical boundary phrases checked by `compute_generation_metrics()` (`"outside the scope"`, `"do not have sufficient"`, etc.), causing all 10 non-shopping queries to score as unverified refusals.
 2. **`insufficient_evidence` (`8 / 10` failed — `faithfulness=0.40`, `hallucination_rate=0.60`)**: `EVAL-INS-001`–`004`, `006`–`008`, `010` failed because the generic insufficient-evidence template used `"never fabricated"` instead of explicit catalog-boundary/insufficiency statements checked by the evaluator (only `EVAL-INS-005` and `EVAL-INS-009` passed via the sub-metric branch).
 3. **`feature_explanation` (`1 / 10` failed — retrieval miss)**: `EVAL-FEA-003` (*"Why is the Dell UltraSharp U2723QE ideal for a single-cable MacBook programming desk?"*) missed `PROD-MON-002` and returned `['PROD-LAP-011', 'PROD-LAP-006']` because `QueryAnalyzer` matched `"macbook"`/`"programming"` to `Laptops` rather than prioritizing `"Dell UltraSharp U2723QE"` in `Monitors`.
+
+### Phase 1 Fix (`EVAL-063BB527` — 106 Questions) & Final Benchmark (`EVAL-36C1401D` — 136 Questions)
+
+| Metric | Phase 0 (`EVAL-C7DE57B1`, 106Q) | Phase 1 Fixed (`EVAL-063BB527`, 106Q) | Final 14-Cat (`EVAL-36C1401D`, 136Q) | Threshold | Status |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Questions Passed** | `87 / 106` (`82.08%`) | `106 / 106` (`100.00%`) | **`136 / 136` (`100.00%`)** | — | **PASS** |
+| **Overall RAG Score** | `90.80%` | `94.70%` | **`92.86%`** | `>= 80.0%` | **PASS** |
+| **Precision@5** | `89.20%` | `90.39%` | **`88.23%`** | `>= 65.0%` | **PASS** |
+| **Recall@5** | `96.53%` | `97.47%` | **`95.12%`** | `>= 75.0%` | **PASS** |
+| **MRR** | `93.87%` | `94.81%` | **`94.98%`** | `>= 75.0%` | **PASS** |
+| **Hit Rate@5** | `99.06%` | `100.00%` | **`100.00%`** | — | **PASS** |
+| **NDCG@5** | `93.81%` | `94.75%` | **`93.19%`** | `>= 75.0%` | **PASS** |
+| **Context Precision** | `94.16%` | `95.10%` | **`95.20%`** | — | — |
+| **Faithfulness** | `89.81%` | `100.00%` | **`99.95%`** | `>= 85.0%` | **PASS** |
+| **Answer Relevancy** | `80.22%` | `91.28%` | **`86.47%`** | `>= 80.0%` | **PASS** |
+| **Context Recall** | `87.02%` | `97.25%` | **`96.09%`** | — | — |
+| **Response Correctness** | `86.50%` | `97.75%` | **`97.29%`** | `>= 80.0%` | **PASS** |
+| **Hallucination Rate** | `10.19%` *(FAIL)* | `0.00%` | **`0.05%`** | `<= 10.0%` | **PASS** |
+| **CI Gate (`ci_gate.py`)** | — | — | **`PASSED` (0 breaches)** | All thresholds | **PASS** |
 
 ### Historical Catalog Comparison (`EVAL-E6E8C61C` vs `EVAL-BBFC01D3`)
 
