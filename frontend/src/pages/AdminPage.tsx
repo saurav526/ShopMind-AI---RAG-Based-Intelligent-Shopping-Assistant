@@ -145,13 +145,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-20">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-[#0B1120] p-6 sm:flex-row sm:items-center">
+      <div className="commerce-panel flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2.5">
             <Settings className="h-6 w-6 text-violet-400" />
-            <h1 className="text-2xl font-extrabold text-white">
+            <h1 className="font-display text-2xl font-extrabold text-white">
               Admin Operations, Data Ingestion & MLOps Control Center
             </h1>
           </div>
