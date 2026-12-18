@@ -53,6 +53,7 @@ interface ChatTurn {
   latency_ms?: number;
   llm_provider?: string;
   feedback?: 'up' | 'down';
+  retryPrompt?: string;
 }
 
 interface AssistantPageProps {
@@ -268,15 +269,28 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         setActiveConstraints(res.extracted_constraints || {});
         setTurns((prev) => [...prev, toAssistantTurn(res, res.answer)]);
         loadConversationList();
-      } catch (err: any) {
-        setTurns((prev) => [
-          ...prev,
-          {
-            id: `err-${Date.now()}`,
-            role: 'assistant',
-            content: err?.response?.data?.detail || 'Unable to reach the ShopMind AI shopping assistant. Please try again.',
-          },
-        ]);
+      } catch {
+        // Brief automatic retry for transient backend hiccups or restarts
+        await new Promise((r) => window.setTimeout(r, 650));
+        try {
+          const retryRes: ChatResponseData = await chatService.sendMessage(msg, activeConversationId);
+          setActiveConversationId(retryRes.conversation_id);
+          setActiveConstraints(retryRes.extracted_constraints || {});
+          setTurns((prev) => [...prev, toAssistantTurn(retryRes, retryRes.answer)]);
+          loadConversationList();
+        } catch (err: any) {
+          setTurns((prev) => [
+            ...prev,
+            {
+              id: `err-${Date.now()}`,
+              role: 'assistant',
+              content:
+                err?.response?.data?.detail ||
+                'Unable to reach the ShopMind AI shopping assistant. Please click Retry below.',
+              retryPrompt: msg,
+            },
+          ]);
+        }
       }
     } finally {
       isSendingRef.current = false;
@@ -692,6 +706,15 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   ) : (
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                       <FormattedMarkdown content={turn.content} />
+                      {turn.retryPrompt && !loading && (
+                        <button
+                          type="button"
+                          onClick={() => handleSendMessage(turn.retryPrompt)}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:brightness-105"
+                        >
+                          Retry Prompt
+                        </button>
+                      )}
                       {loading && idx === turns.length - 1 && (
                         <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-orange-600">
                           <span className="h-2 w-2 animate-ping rounded-full bg-orange-500" />
