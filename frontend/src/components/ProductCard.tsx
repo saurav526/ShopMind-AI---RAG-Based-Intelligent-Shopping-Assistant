@@ -3,14 +3,16 @@ import {
   Star,
   ExternalLink,
   CheckCircle2,
-  Sparkles,
-  GitCompare,
+  Bot,
+  ArrowLeftRight,
   Heart,
-  Eye,
+  SlidersHorizontal,
   AlertCircle,
-  Package,
+  BadgeCheck,
+  Flame,
 } from 'lucide-react';
 import { Product } from '../types';
+import { getCategoryTheme } from '../utils/commerceTheme';
 
 interface ProductCardProps {
   product: Product;
@@ -45,90 +47,120 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const savingsAmount = mrpPrice ? Math.max(0, mrpPrice - product.price) : 0;
   const isInStock = !product.availability?.toLowerCase().includes('out');
 
+  const theme = getCategoryTheme(product.category);
+  const DeptIcon = theme.icon;
+
   return (
-    <div className="commerce-card group relative flex flex-col justify-between overflow-hidden hover:-translate-y-1 hover:border-orange-300 hover:shadow-lg hover:shadow-slate-900/10">
+    <div className="commerce-card group relative flex flex-col justify-between overflow-hidden hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl hover:shadow-slate-900/10">
       <div>
-        {/* Studio Image Frame */}
-        <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-          {product.image_url && !imgError ? (
-            <img
-              src={product.image_url}
-              alt={product.name}
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-slate-100 to-slate-200 text-xs text-slate-500">
-              <Package className="h-8 w-8 text-orange-500/70" />
-              <span>{product.category}</span>
+        {/* Editorial Amazon / Flipkart / Myntra Studio Stage Backdrop */}
+        <div
+          className={`relative overflow-hidden bg-gradient-to-br ${theme.stageGradient} p-3.5 pb-4`}
+        >
+          {/* Studio Overhead Radial Light + Subtle Department Pattern */}
+          <div
+            className={`pointer-events-none absolute -top-10 left-1/2 h-36 w-52 -translate-x-1/2 rounded-full ${theme.spotGlow} blur-2xl`}
+          />
+          <DeptIcon
+            className={`pointer-events-none absolute -bottom-3 -right-3 h-24 w-24 rotate-[-12deg] ${theme.accentText} opacity-[0.07]`}
+          />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.85),transparent_55%)]" />
+
+          {/* Studio Pedestal Soft Floor Shadow */}
+          <div className="pointer-events-none absolute bottom-2.5 left-1/2 h-3 w-3/4 -translate-x-1/2 rounded-full bg-slate-900/15 blur-md" />
+
+          {/* Inner Matted Product Frame */}
+          <div className="relative h-44 w-full overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-black/5">
+            {product.image_url && !imgError ? (
+              <img
+                src={product.image_url}
+                alt={product.name}
+                onError={() => setImgError(true)}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-white to-slate-100 text-xs text-slate-500">
+                <DeptIcon className={`h-9 w-9 ${theme.accentText} opacity-75`} />
+                <span className="font-semibold">{product.category}</span>
+              </div>
+            )}
+
+            {/* Subtle Bottom Vignette Inside Frame */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/45 to-transparent" />
+
+            {/* Top-Left: Flipkart/Amazon Deal & Bestseller Ribbons */}
+            <div className="absolute left-2.5 top-2.5 flex flex-wrap items-center gap-1.5">
+              {spotlightBadge && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#131921] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 shadow">
+                  <Flame className="h-2.5 w-2.5 text-orange-400" />
+                  {spotlightBadge}
+                </span>
+              )}
+              {product.discount > 0 && (
+                <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white shadow">
+                  {product.discount}% OFF
+                </span>
+              )}
             </div>
-          )}
 
-          {/* Subtle bottom contrast bar for labels */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/60 to-transparent" />
-
-          {/* Top-Left: Discount & Spotlight Pills */}
-          <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-            {spotlightBadge && (
-              <span className="rounded-full bg-[#131921] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 shadow">
-                {spotlightBadge}
-              </span>
+            {/* Top-Right: Floating Circular Wishlist Button */}
+            {onToggleSave && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSave(product.product_id);
+                }}
+                aria-label={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
+                title={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
+                className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition ${
+                  isSaved
+                    ? 'border-rose-300 bg-rose-500 text-white'
+                    : 'border-white/80 bg-white/95 text-slate-600 hover:text-rose-600'
+                }`}
+              >
+                <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : ''}`} />
+              </button>
             )}
-            {product.discount > 0 && (
-              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white shadow">
-                {product.discount}% OFF
+
+            {/* Bottom-Left: Myntra-Style Frosted Rating Pill */}
+            <div className="absolute bottom-2 left-2.5 flex items-center gap-1 rounded-lg bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-900 shadow-sm backdrop-blur-sm">
+              <span>{product.rating.toFixed(1)}</span>
+              <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+              <span className="text-slate-300">|</span>
+              <span className="font-semibold text-slate-600">
+                {product.review_count >= 1000
+                  ? `${(product.review_count / 1000).toFixed(1)}k`
+                  : product.review_count}
               </span>
-            )}
-          </div>
+            </div>
 
-          {/* Top-Right: Floating Wishlist Heart */}
-          {onToggleSave && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleSave(product.product_id);
-              }}
-              aria-label={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
-              title={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
-              className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-md transition ${
-                isSaved
-                  ? 'border-rose-300 bg-rose-500 text-white'
-                  : 'border-white/70 bg-white/90 text-slate-600 hover:text-rose-600'
-              }`}
-            >
-              <Heart className={`h-4 w-4 ${isSaved ? 'fill-white' : ''}`} />
-            </button>
-          )}
-
-          {/* Bottom-Left: Category & SKU */}
-          <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
-            <span className="rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-800 backdrop-blur-sm">
-              {product.category}
-            </span>
-            <span className="rounded-md bg-slate-900/75 px-2 py-0.5 font-mono text-[10px] text-slate-100 backdrop-blur-sm">
-              {product.product_id}
+            {/* Bottom-Right: Flipkart-Style Assured Badge */}
+            <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 rounded-lg bg-[#131921]/85 px-2 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur-sm">
+              <BadgeCheck className="h-3 w-3 text-emerald-400" />
+              Assured
             </span>
           </div>
         </div>
 
         {/* Content Body */}
-        <div className="p-4 pb-3">
-          {/* Brand & Rating */}
+        <div className="p-4 pt-3.5 pb-3">
+          {/* Brand, Department & SKU */}
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-teal-700">
-              {product.brand}
-            </span>
-            <div className="flex shrink-0 items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px]">
-              <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-              <span className="font-bold text-amber-900">{product.rating.toFixed(1)}</span>
-              <span className="text-slate-500">
-                ({product.review_count >= 1000
-                  ? `${(product.review_count / 1000).toFixed(1)}k`
-                  : product.review_count})
+            <div className="flex items-center gap-1.5 min-w-0">
+              <DeptIcon className={`h-3.5 w-3.5 shrink-0 ${theme.accentText}`} />
+              <span className="truncate text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                {product.brand}
+              </span>
+              <span className="text-slate-300">•</span>
+              <span className="truncate text-[10px] font-semibold text-slate-500">
+                {product.category}
               </span>
             </div>
+            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500">
+              {product.product_id}
+            </span>
           </div>
 
           {/* Product Name */}
@@ -224,8 +256,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {product.why_recommended && (
             <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-2.5 text-xs">
               <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-bold text-orange-800">
-                <Sparkles className="h-3 w-3 text-orange-600" />
-                Match Reason
+                <Bot className="h-3.5 w-3.5 text-orange-600" />
+                AI Match Reason
               </div>
               <p
                 className={`${
@@ -245,9 +277,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             type="button"
             onClick={() => onViewDetails(product)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-100"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:border-orange-300 hover:text-orange-700"
           >
-            <Eye className="h-3.5 w-3.5 text-slate-600" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-600" />
             Quick View
           </button>
         )}
@@ -261,8 +293,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 : 'border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-700'
             }`}
           >
-            <GitCompare className="h-3.5 w-3.5" />
-            {isCompared ? 'In Compare' : 'Compare'}
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            {isCompared ? 'Comparing' : 'Compare'}
           </button>
         )}
         <a
