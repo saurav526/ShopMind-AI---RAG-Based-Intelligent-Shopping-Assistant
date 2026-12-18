@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ShoppingBag,
   Search,
@@ -31,6 +32,20 @@ interface LandingPageProps {
   savedList?: string[];
   onToggleSave?: (productId: string) => void;
 }
+
+const HERO_STARS = Array.from({ length: 34 }, (_, idx) => {
+  const palette = ['#FFFFFF', '#FDE68A', '#FDBA74', '#5EEAD4'];
+  return {
+    id: idx,
+    left: `${(idx * 29 + 7) % 97}%`,
+    top: `${(idx * 19 + 11) % 94}%`,
+    size: idx % 5 === 0 ? 3 : idx % 2 === 0 ? 2 : 1.5,
+    color: palette[idx % palette.length],
+    duration: `${4.5 + (idx % 6) * 0.9}s`,
+    delay: `-${((idx * 0.7) % 5).toFixed(1)}s`,
+    reverse: idx % 2 === 1,
+  };
+});
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   compareList = [],
@@ -142,14 +157,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="space-y-12 pb-16">
-      {/* Split Flagship Retail Hero (Deep Commerce Graphite + Retail Sunset Orange) */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#131921] via-[#1C2634] to-[#232F3E] px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-orange-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl" />
+      {/* Split Flagship Retail Hero (Deep Commerce Graphite + Retail Sunset Orange + 3D Starfield) */}
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: 'easeOut' }}
+        className="perspective-stage relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#131921] via-[#1C2634] to-[#232F3E] px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12"
+      >
+        {/* Subtle Moving Tiny Stars Background */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          {HERO_STARS.map((star) => (
+            <span
+              key={star.id}
+              className="absolute rounded-full"
+              style={{
+                left: star.left,
+                top: star.top,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                backgroundColor: star.color,
+                boxShadow: `0 0 ${star.size * 3}px ${star.color}`,
+                animation: `${star.reverse ? 'starDriftReverse' : 'starDrift'} ${star.duration} ease-in-out ${star.delay} infinite`,
+              }}
+            />
+          ))}
+        </div>
+
+        <div className="animate-orb-breath pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-orange-500/25 blur-3xl" />
+        <div
+          className="animate-orb-breath pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-amber-400/20 blur-3xl"
+          style={{ animationDelay: '-3.5s' }}
+        />
 
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           {/* Left Hero Column */}
-          <div className="lg:col-span-7">
+          <motion.div
+            initial={{ opacity: 0, y: 20, rotateX: 6 }}
+            animate={{ opacity: 1, y: 0, rotateX: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            style={{ transformPerspective: 1000 }}
+            className="lg:col-span-7"
+          >
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/15 px-3.5 py-1 text-[11px] font-bold text-amber-300">
               <BadgeCheck className="h-3.5 w-3.5 text-amber-400" />
               Verified Retail Catalog • 11 Departments • Any-URL Compare
@@ -157,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <h1 className="font-display mb-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.1]">
               Shop Smarter with{' '}
-              <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent">
+              <span className="animate-color-flash inline-block bg-gradient-to-r from-amber-200 via-orange-400 to-rose-400 bg-clip-text text-transparent">
                 Verified Intelligence
               </span>
             </h1>
@@ -235,15 +283,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          </motion.div>
 
-          {/* Right Hero Column: Crisp White Spotlight Product Card with Studio Stage */}
-          <div className="lg:col-span-5">
+          {/* Right Hero Column: Crisp White Spotlight Product Card with 3D Flip & Studio Stage */}
+          <div className="perspective-stage lg:col-span-5">
             {activeSpotlight ? (() => {
               const spotTheme = getCategoryTheme(activeSpotlight.category);
               const SpotIcon = spotTheme.icon;
               return (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSpotlight.product_id}
+                  initial={{ opacity: 0, rotateY: -9, scale: 0.96, y: 10 }}
+                  animate={{ opacity: 1, rotateY: 0, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, rotateY: 9, scale: 0.96, y: -8 }}
+                  whileHover={{ y: -4, rotateX: 2, rotateY: -2 }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  style={{ transformPerspective: 1100 }}
+                  className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl"
+                >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700">
                     <Flame className="h-3 w-3 text-orange-600" /> Spotlight Deal
@@ -367,18 +425,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     />
                   ))}
                 </div>
-              </div>
+                </motion.div>
+              </AnimatePresence>
               );
             })() : (
               <div className="h-80 animate-pulse rounded-2xl bg-slate-800/60" />
             )}
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Shop by Department Grid */}
       {categoryCards.length > 0 && (
-        <section className="space-y-5">
+        <motion.section
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.48, ease: 'easeOut' }}
+          className="space-y-5"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-orange-600">
@@ -396,18 +461,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {categoryCards.map((cat) => {
+          <div className="perspective-stage grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {categoryCards.map((cat, idx) => {
               const imgIndex = catImgIdx[cat.category] ?? 0;
               const imgSrc = cat.images[imgIndex];
               const catTheme = getCategoryTheme(cat.category);
               const CatIcon = catTheme.icon;
               return (
-                <button
+                <motion.button
                   key={cat.category}
                   type="button"
+                  initial={{ opacity: 0, y: 16, rotateX: 8 }}
+                  whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                  whileHover={{ y: -5, rotateX: 3, rotateY: -3, scale: 1.02 }}
+                  viewport={{ once: true, amount: 0.1 }}
+                  transition={{ duration: 0.35, delay: Math.min(idx * 0.03, 0.25) }}
+                  style={{ transformPerspective: 900 }}
                   onClick={() => navigate(`/explorer?category=${encodeURIComponent(cat.category)}`)}
-                  className="commerce-card group overflow-hidden p-2.5 text-left hover:-translate-y-1 hover:border-orange-300"
+                  className="commerce-card group overflow-hidden p-2.5 text-left hover:border-orange-300"
                 >
                   <div className={`relative mb-2.5 h-24 w-full overflow-hidden rounded-xl bg-gradient-to-br ${catTheme.stageGradient} p-1.5`}>
                     <div className="relative h-full w-full overflow-hidden rounded-lg bg-white shadow-sm">
@@ -441,16 +512,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="price-tabular text-[11px] font-semibold text-emerald-700">
                     From ₹{cat.minPrice.toLocaleString('en-IN')}
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* Curated Deals & Trending Bestsellers */}
       {showcasedProducts.length > 0 && (
-        <section className="space-y-5">
+        <motion.section
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.48, ease: 'easeOut' }}
+          className="space-y-5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-teal-700">
@@ -483,28 +560,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {showcasedProducts.map((prod, idx) => (
-              <ProductCard
-                key={prod.product_id}
-                product={prod}
-                compact
-                spotlightBadge={idx === 0 ? 'Bestseller' : undefined}
-                onSelectForCompare={onToggleCompare}
-                isCompared={compareList.includes(prod.product_id)}
-                onToggleSave={onToggleSave}
-                isSaved={savedList.includes(prod.product_id)}
-                onViewDetails={() =>
-                  navigate(`/explorer?search=${encodeURIComponent(prod.product_id)}`)
-                }
-              />
-            ))}
-          </div>
-        </section>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={dealTab}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.3 }}
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {showcasedProducts.map((prod, idx) => (
+                <ProductCard
+                  key={prod.product_id}
+                  product={prod}
+                  compact
+                  spotlightBadge={idx === 0 ? 'Bestseller' : undefined}
+                  onSelectForCompare={onToggleCompare}
+                  isCompared={compareList.includes(prod.product_id)}
+                  onToggleSave={onToggleSave}
+                  isSaved={savedList.includes(prod.product_id)}
+                  onViewDetails={() =>
+                    navigate(`/explorer?search=${encodeURIComponent(prod.product_id)}`)
+                  }
+                />
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </motion.section>
       )}
 
       {/* Live Measured Telemetry Banner */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.48, ease: 'easeOut' }}
+        className="perspective-stage grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
         <div className="commerce-panel p-5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -570,10 +662,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               : 'Direct/Indirect Injection, SQLi, XSS, RBAC'}
           </p>
         </div>
-      </section>
+      </motion.section>
 
       {/* How ShopMind AI Works */}
-      <section className="commerce-panel p-8">
+      <motion.section
+        initial={{ opacity: 0, y: 22 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="commerce-panel p-8"
+      >
         <div className="mb-8 text-center">
           <span className="text-[11px] font-bold uppercase tracking-widest text-orange-600">
             Engineered Buying Intelligence
@@ -609,12 +707,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               desc: 'Shows rich product cards first, then delivers a verified 1-winner buying recommendation tied to retrieved SKUs.',
               icon: Zap,
             },
-          ].map((card) => {
+          ].map((card, idx) => {
             const Icon = card.icon;
             return (
-              <div
+              <motion.div
                 key={card.step}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition hover:border-orange-300 hover:bg-white"
+                initial={{ opacity: 0, y: 18, rotateX: 8 }}
+                whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                whileHover={{ y: -5, rotateX: 2, rotateY: -2 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.38, delay: idx * 0.06 }}
+                style={{ transformPerspective: 950 }}
+                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 transition hover:border-orange-300 hover:bg-white hover:shadow-md"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span className="font-mono text-[11px] font-bold text-orange-600">{card.step}</span>
@@ -624,14 +728,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <h3 className="font-display mb-2 text-base font-bold text-slate-900">{card.title}</h3>
                 <p className="text-xs leading-relaxed text-slate-600">{card.desc}</p>
-              </div>
+              </motion.div>
             );
           })}
         </div>
-      </section>
+      </motion.section>
 
       {/* Feature Shortcuts */}
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <motion.section
+        initial={{ opacity: 0, y: 22 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+        className="perspective-stage grid grid-cols-1 gap-6 md:grid-cols-3"
+      >
         <div className="flex flex-col justify-between rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/90 to-white p-6 shadow-sm">
           <div>
             <Bot className="mb-3 h-7 w-7 text-orange-600" />
@@ -685,7 +795,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             Open Evaluation Studio <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
-      </section>
+      </motion.section>
     </div>
   );
 };
