@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  GitCompare,
-  Sparkles,
+  ArrowLeftRight,
+  Bot,
   CheckCircle2,
   AlertCircle,
   Trash2,
@@ -11,7 +11,7 @@ import {
   Link2,
   Globe,
   ExternalLink,
-  ShieldCheck,
+  BadgeCheck,
   Trophy,
   ChevronDown,
   ChevronUp,
@@ -20,6 +20,7 @@ import {
 import { authService, productService, wishlistService } from '../services/api';
 import { ComparisonRow, ExternalCompareResponse, Product } from '../types';
 import { FormattedMarkdown } from '../components/FormattedMarkdown';
+import { getCategoryTheme } from '../utils/commerceTheme';
 
 const SPEC_ACRONYMS = new Set([
   'ram', 'gpu', 'cpu', 'os', 'anc', 'dpi', 'usb', 'hdr', 'ssd', 'hdd',
@@ -172,7 +173,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <GitCompare className="h-5 w-5 text-orange-600" />
+              <ArrowLeftRight className="h-5 w-5 text-orange-600" />
               <h1 className="font-display text-2xl font-extrabold text-slate-900">
                 Universal Product Comparison & Grounded Conclusion
               </h1>
@@ -205,7 +206,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <GitCompare className="h-3.5 w-3.5" />
+              <ArrowLeftRight className="h-3.5 w-3.5" />
               Compare from Catalog ({compareList.length})
             </button>
           </div>
@@ -222,7 +223,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                 </span>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <BadgeCheck className="h-3.5 w-3.5" />
                 SSRF & Indirect Injection Protected
               </span>
             </div>
@@ -309,7 +310,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   disabled={extLoading}
                   className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:opacity-50"
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <Bot className="h-4 w-4" />
                   {extLoading ? 'Fetching & Comparing Links...' : 'Fetch & Compare Products'}
                 </button>
               </div>
@@ -506,7 +507,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
               {/* AI Grounded Narrative Summary */}
               <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/70 to-white p-6 shadow-sm">
                 <div className="mb-3 flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-orange-600" />
+                  <Bot className="h-5 w-5 text-orange-600" />
                   <h2 className="font-display text-base font-bold text-slate-900">
                     Detailed Comparison Analysis
                   </h2>
@@ -687,7 +688,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
             </div>
           ) : comparisonRows.length < 2 ? (
             <div className="commerce-panel p-12 text-center">
-              <GitCompare className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+              <ArrowLeftRight className="mx-auto mb-3 h-10 w-10 text-slate-400" />
               <h3 className="font-display text-base font-bold text-slate-900">
                 Select at least 2 products (up to 4) to compare
               </h3>
@@ -701,7 +702,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
               <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/70 to-white p-6 shadow-sm">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-orange-600" />
+                    <Bot className="h-5 w-5 text-orange-600" />
                     <h2 className="font-display text-base font-bold text-slate-900">
                       AI-Generated Grounded Comparison Summary
                     </h2>
@@ -726,15 +727,19 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       <th className="w-44 p-4 font-bold uppercase tracking-wider text-slate-500">
                         Dimension
                       </th>
-                      {comparisonRows.map((row) => (
+                      {comparisonRows.map((row) => {
+                        const rowTheme = getCategoryTheme(row.category);
+                        return (
                         <th key={row.product_id} className="p-4 align-top">
-                          <div className="relative mb-2 h-32 w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
-                            <img src={row.image_url} alt={row.name} className="h-full w-full object-cover" />
-                            {row.value_for_money_score === bestValueScore && (
-                              <span className="absolute left-2 top-2 rounded-full bg-[#131921] px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow">
-                                Top Value Pick
-                              </span>
-                            )}
+                          <div className={`relative mb-2 rounded-xl bg-gradient-to-br ${rowTheme.stageGradient} p-2`}>
+                            <div className="relative h-28 w-full overflow-hidden rounded-lg bg-white shadow-sm">
+                              <img src={row.image_url} alt={row.name} className="h-full w-full object-cover" />
+                              {row.value_for_money_score === bestValueScore && (
+                                <span className="absolute left-2 top-2 rounded-full bg-[#131921] px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow">
+                                  Top Value Pick
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
                             {row.product_id}
@@ -742,7 +747,8 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                           <div className="font-display mt-1 text-sm font-extrabold text-slate-900">{row.name}</div>
                           <div className="text-[11px] font-semibold text-teal-700">{row.brand}</div>
                         </th>
-                      ))}
+                        );
+                      })}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
