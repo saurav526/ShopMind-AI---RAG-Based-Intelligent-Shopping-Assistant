@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
-  MessageSquare,
-  Compass,
-  GitCompare,
+  ShoppingBag,
+  Bot,
+  Home,
+  ArrowLeftRight,
   BarChart3,
   ShieldAlert,
   Settings,
@@ -18,8 +18,7 @@ import {
   Bell,
   Search,
   ChevronDown,
-  Store,
-  ShieldCheck,
+  BadgeCheck,
 } from 'lucide-react';
 import { authService, wishlistService } from '../services/api';
 import { PriceDropAlertData, User } from '../types';
@@ -84,13 +83,13 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
   }, []);
 
   const primaryShopNav = [
-    { path: '/', label: 'Home', icon: Store },
-    { path: '/explorer', label: 'Catalog', icon: Compass },
-    { path: '/assistant', label: 'AI Concierge', icon: MessageSquare },
+    { path: '/', label: 'Home', icon: Home },
+    { path: '/explorer', label: 'Catalog', icon: ShoppingBag },
+    { path: '/assistant', label: 'AI Concierge', icon: Bot },
     {
       path: '/compare',
       label: 'Compare',
-      icon: GitCompare,
+      icon: ArrowLeftRight,
       badge: compareList.length > 0 ? compareList.length : undefined,
     },
     {
@@ -184,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:px-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-              <ShieldCheck className="h-3 w-3" /> Verified Storefront
+              <BadgeCheck className="h-3 w-3" /> Verified Storefront
             </span>
             <span className="text-slate-300">
               115+ grounded catalog products across 11 departments • Live INR price-drop alerts
@@ -206,22 +205,22 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#131921] text-white shadow-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Logo */}
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 group">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-600/30 transition group-hover:scale-105">
-              <Sparkles className="h-5 w-5 text-white" />
+          <Link to="/" className="flex shrink-0 items-center gap-2 group">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-600/30 transition group-hover:scale-105">
+              <ShoppingBag className="h-4 w-4 text-white" />
             </div>
             <div>
-              <span className="font-display block whitespace-nowrap text-lg font-extrabold tracking-tight text-white">
+              <span className="font-display block whitespace-nowrap text-base font-extrabold tracking-tight text-white sm:text-lg">
                 ShopMind<span className="text-amber-400">AI</span>
               </span>
-              <span className="hidden sm:block whitespace-nowrap text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+              <span className="hidden 2xl:block whitespace-nowrap text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                 Smart Retail Store
               </span>
             </div>
           </Link>
 
           {/* Primary Shopper Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex shrink-0 items-center gap-0.5 xl:gap-1">
             {primaryShopNav.map((item) => {
               const Icon = item.icon;
               const active = location.pathname === item.path;
@@ -229,7 +228,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-1.5 xl:px-2.5 xl:py-2 text-xs font-semibold transition-all ${
                     active
                       ? 'bg-[#232F3E] text-amber-300 border border-amber-400/40'
                       : 'text-slate-200 hover:bg-[#232F3E] hover:text-white'
@@ -251,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
               <button
                 type="button"
                 onClick={() => setShowStudioMenu((prev) => !prev)}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-1.5 xl:px-2.5 xl:py-2 text-xs font-semibold transition-all ${
                   isStudioActive || showStudioMenu
                     ? 'border border-teal-400/40 bg-[#232F3E] text-teal-300'
                     : 'text-slate-300 hover:bg-[#232F3E] hover:text-white'
@@ -296,18 +295,18 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
             </div>
           </nav>
 
-          {/* Compact White E-Commerce Search Box (Desktop XL) */}
+          {/* Compact White E-Commerce Search Box (Desktop XL+) */}
           <form
             onSubmit={handleHeaderSearch}
-            className="hidden xl:flex flex-1 max-w-xs items-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-orange-500"
+            className="hidden xl:flex flex-1 min-w-[170px] max-w-[220px] items-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-orange-500"
           >
-            <Search className="ml-2.5 mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <Search className="ml-2.5 mr-1.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
             <input
               type="text"
               value={headerQuery}
               onChange={(e) => setHeaderQuery(e.target.value)}
-              placeholder="Search products or ask AI..."
-              className="w-full bg-transparent py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+              placeholder="Search products..."
+              className="min-w-0 flex-1 bg-transparent py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
             />
             {headerQuery.trim() && (
               <button
@@ -322,7 +321,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
             <button
               type="submit"
               aria-label="Search store"
-              className="bg-orange-600 px-2.5 py-2 text-white hover:bg-orange-500 transition"
+              className="shrink-0 bg-orange-600 px-2.5 py-2 text-white hover:bg-orange-500 transition"
             >
               <Search className="h-3.5 w-3.5" />
             </button>
@@ -386,7 +385,7 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
 
             {user ? (
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex flex-col items-end">
+                <div className="hidden 2xl:flex flex-col items-end">
                   <span className="text-xs font-bold text-white">{user.full_name}</span>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">
                     {user.role}
@@ -397,7 +396,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                     authService.logout();
                     setUser(null);
                   }}
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-[#232F3E] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-rose-400 hover:text-rose-300"
+                  title={`Signed in as ${user.full_name} (${user.role})`}
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-700 bg-[#232F3E] px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-rose-400 hover:text-rose-300"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Sign Out</span>
