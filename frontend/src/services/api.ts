@@ -69,6 +69,7 @@ export const chatService = {
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let receivedDone = false;
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
@@ -87,8 +88,14 @@ export const chatService = {
         const parsed = JSON.parse(dataLine);
         if (eventName === 'metadata') handlers.onMetadata?.(parsed);
         else if (eventName === 'token') handlers.onToken?.(parsed.token || '');
-        else if (eventName === 'done') handlers.onDone?.(parsed);
+        else if (eventName === 'done') {
+          receivedDone = true;
+          handlers.onDone?.(parsed);
+        }
       }
+    }
+    if (!receivedDone) {
+      throw new Error('SSE stream terminated before completion event.');
     }
   },
   getHistory: async (conversation_id?: string) => {
