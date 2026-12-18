@@ -67,7 +67,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   const [loading, setLoading] = useState(false);
   const [copiedTurnId, setCopiedTurnId] = useState<string | null>(null);
   const [activeConstraints, setActiveConstraints] = useState<Record<string, any>>({});
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const latestTurnRef = useRef<HTMLDivElement>(null);
+  const isSendingRef = useRef(false);
+  const prevTurnCountRef = useRef(0);
 
   const suggestedPrompts = [
     'Suggest the best laptop under ₹80,000 for machine learning and programming.',
@@ -89,17 +92,30 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   };
 
   useEffect(() => {
-    loadConversationList();
-    const initialQ = searchParams.get('q');
-    if (initialQ) {
-      setSearchParams({});
-      handleSendMessage(initialQ);
-    }
+    const initialQ = searchParams.get('q')?.trim();
+    const timer = window.setTimeout(() => {
+      loadConversationList();
+      if (initialQ) {
+        setSearchParams({}, { replace: true });
+        handleSendMessage(initialQ);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [turns, loading]);
+    // Only scroll when a brand-new turn is added, and align to the TOP of the new turn inside the chat container
+    // so product cards and top recommendations stay visible instead of jumping to the bottom on every streamed token.
+    if (turns.length > prevTurnCountRef.current) {
+      const container = messagesContainerRef.current;
+      const target = latestTurnRef.current;
+      if (container && target) {
+        const offsetTop = target.offsetTop - container.offsetTop - 12;
+        container.scrollTo({ top: Math.max(0, offsetTop), behavior: 'smooth' });
+      }
+    }
+    prevTurnCountRef.current = turns.length;
+  }, [turns.length]);
 
   const handleSelectConversation = async (convId: string) => {
     try {
@@ -148,7 +164,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
   const handleSendMessage = async (textOverride?: string) => {
     const msg = (textOverride ?? input).trim();
-    if (!msg || loading) return;
+    if (!msg || loading || isSendingRef.current) return;
+    isSendingRef.current = true;
     if (!textOverride) setInput('');
 
     const userTurn: ChatTurn = {
@@ -178,6 +195,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
     setLoading(true);
 
     let streamTurnInserted = false;
+    let streamDone = false;
     try {
       await chatService.streamMessage(msg, activeConversationId, {
         onMetadata: (meta) => {
@@ -196,9 +214,16 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
             );
           }
         },
+        onDone: () => {
+          streamDone = true;
+        },
       });
       loadConversationList();
     } catch {
+      if (streamDone) {
+        loadConversationList();
+        return;
+      }
       if (streamTurnInserted) {
         setTurns((prev) => prev.filter((t) => t.id !== streamId));
       }
@@ -219,6 +244,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         ]);
       }
     } finally {
+      isSendingRef.current = false;
       setLoading(false);
     }
   };
@@ -361,7 +387,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Messages Stream */}
-        <div className="flex-1 space-y-6 overflow-y-auto p-5 max-h-[65vh]">
+        <div ref={messagesContainerRef} className="relative flex-1 space-y-6 overflow-y-auto p-5 max-h-[65vh]">
           {turns.length === 0 ? (
             <div className="my-12 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-600/15 text-violet-400 border border-violet-500/30">
@@ -375,9 +401,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               </p>
             </div>
           ) : (
-            turns.map((turn) => (
+            turns.map((turn, idx) => (
               <div
                 key={turn.id}
+                ref={idx === turns.length - 1 ? latestTurnRef : undefined}
                 className={`flex flex-col ${turn.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
@@ -598,7 +625,6 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               Searching verified catalog, comparing specs & prices, and preparing recommendations...
             </div>
           )}
-          <div ref={chatEndRef} />
         </div>
 
         {/* Input Box */}
