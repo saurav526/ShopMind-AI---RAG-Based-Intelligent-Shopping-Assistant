@@ -7,16 +7,18 @@ import {
   Star,
   X,
   CheckCircle2,
-  GitCompare,
-  Sparkles,
+  ArrowLeftRight,
+  Bot,
   Heart,
   SlidersHorizontal,
   ExternalLink,
-  Compass,
+  ShoppingBag,
+  BadgeCheck,
 } from 'lucide-react';
 import { productService } from '../services/api';
 import { Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
+import { getCategoryTheme } from '../utils/commerceTheme';
 
 interface ExplorerPageProps {
   compareList: string[];
@@ -140,7 +142,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-orange-600">
-              <Compass className="h-3.5 w-3.5" /> Grounded Store Catalog
+              <ShoppingBag className="h-3.5 w-3.5" /> Grounded Store Catalog
             </div>
             <h1 className="font-display text-2xl font-extrabold text-slate-900 sm:text-3xl">
               Explore Verified Products
@@ -201,20 +203,25 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
           >
             All Departments
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => handleCategoryPick(cat)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                selectedCategory === cat
-                  ? 'bg-[#131921] text-amber-300 shadow-sm'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-300 hover:text-orange-700'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const cTheme = getCategoryTheme(cat);
+            const CIcon = cTheme.icon;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => handleCategoryPick(cat)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  selectedCategory === cat
+                    ? 'bg-[#131921] text-amber-300 shadow-sm'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-orange-300 hover:text-orange-700'
+                }`}
+              >
+                <CIcon className="h-3.5 w-3.5" />
+                {cat}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -395,7 +402,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
               {/* Ask AI Helper CTA */}
               <div className="rounded-xl border border-orange-200 bg-orange-50/80 p-3.5">
                 <div className="mb-1 flex items-center gap-1.5 text-xs font-bold text-orange-800">
-                  <Sparkles className="h-3.5 w-3.5 text-orange-600" /> Need buying advice?
+                  <Bot className="h-3.5 w-3.5 text-orange-600" /> Need buying advice?
                 </div>
                 <p className="mb-2.5 text-[11px] leading-relaxed text-slate-600">
                   Tell our AI Concierge your exact use case and exclusions.
@@ -526,13 +533,25 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
             </button>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-              <div className="md:col-span-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                <img
-                  src={activeProduct.image_url}
-                  alt={activeProduct.name}
-                  className="h-72 w-full object-cover"
-                />
-              </div>
+              {(() => {
+                const modalTheme = getCategoryTheme(activeProduct.category);
+                const ModalIcon = modalTheme.icon;
+                return (
+                  <div className={`md:col-span-5 relative overflow-hidden rounded-2xl bg-gradient-to-br ${modalTheme.stageGradient} p-4`}>
+                    <ModalIcon className={`pointer-events-none absolute -bottom-3 -right-3 h-24 w-24 ${modalTheme.accentText} opacity-[0.08]`} />
+                    <div className="relative overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-black/5">
+                      <img
+                        src={activeProduct.image_url}
+                        alt={activeProduct.name}
+                        className="h-72 w-full object-cover"
+                      />
+                      <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg bg-[#131921]/85 px-2.5 py-1 text-[10px] font-bold text-amber-300">
+                        <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" /> Assured
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="md:col-span-7">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -604,7 +623,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
                         : 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
                     }`}
                   >
-                    <GitCompare className="h-4 w-4" />
+                    <ArrowLeftRight className="h-4 w-4" />
                     {compareList.includes(activeProduct.product_id)
                       ? 'In Comparison Tray'
                       : 'Add to Compare'}
@@ -640,7 +659,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
                     }}
                     className="flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-bold text-orange-800 hover:bg-orange-100"
                   >
-                    <Sparkles className="h-3.5 w-3.5" /> Ask AI Concierge
+                    <Bot className="h-3.5 w-3.5" /> Ask AI Concierge
                   </button>
 
                   {activeProduct.product_url && (
@@ -683,7 +702,7 @@ export const ExplorerPage: React.FC<ExplorerPageProps> = ({
             {similarProducts.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <ShoppingBag className="h-3.5 w-3.5" />
                   Similar Products in {activeProduct.category}
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
