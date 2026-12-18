@@ -461,5 +461,14 @@ def test_system_capability_and_cold_start_predefined_prompts():
     assert all(p["price"] <= 10000 for p in chd["recommended_products"])
     assert chd["extracted_constraints"].get("cold_start_note") == "cheaper_than"
 
+    # Expired / stale Bearer token on optional-auth chat endpoints must fall back to guest cleanly
+    stale_headers = {"Authorization": "Bearer expired.or.invalid.token"}
+    chat_stale = client.post("/api/chat", json={"message": "What categories do you sell?"}, headers=stale_headers)
+    assert chat_stale.status_code == 200
+    assert chat_stale.json()["intent"] == "catalog_overview"
+    with client.stream("POST", "/api/chat/stream", json={"message": "hi"}, headers=stale_headers) as s_resp:
+        assert s_resp.status_code == 200
+        assert "event: done" in "".join(s_resp.iter_text())
+
 
 
