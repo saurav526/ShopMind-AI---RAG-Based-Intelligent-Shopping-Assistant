@@ -8,7 +8,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React 18](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Gemini LLM](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Gemini LLM](https://img.shields.io/badge/Google%20Gemini-3.5%20Flash--Lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 [![FAISS + BM25](https://img.shields.io/badge/RAG-FAISS%20%2B%20BM25%20%2B%20RRF-8B5CF6?style=for-the-badge)](https://github.com/facebookresearch/faiss)
 [![OWASP LLM Top 10](https://img.shields.io/badge/Security-OWASP%20LLM%20Top%2010-10B981?style=for-the-badge)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Production%20Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
@@ -42,7 +42,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 6. [AI Security Architecture & OWASP LLM Top 10 Audit Results](#6-ai-security-architecture--owasp-llm-top-10-audit-results)
 7. [Full-Stack Application Pages (9 Interactive Modules)](#7-full-stack-application-pages-9-interactive-modules)
 8. [REST API Reference](#8-rest-api-reference)
-9. [Relational Database Schema (11 Tables)](#9-relational-database-schema-11-tables)
+9. [Relational Database Schema (13 Tables)](#9-relational-database-schema-13-tables)
 10. [Project Directory Structure](#10-project-directory-structure)
 11. [Installation, Configuration & Running the Application](#11-installation-configuration--running-the-application)
 12. [Testing, CI/CD & Production Deployment](#12-testing-cicd--production-deployment)
@@ -56,12 +56,13 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 | :--- | :--- | :--- |
 | **Architecture** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level container topology, 12-stage sequence diagram, component responsibilities matrix, and relational vs. vector store separation |
 | **Design Decisions** | [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md) | 7 Architecture Decision Records (ADRs) explaining hybrid FAISS+BM25+RRF, LangGraph control, Gemini fallback, and Bayesian shrinkage |
-| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 136-question dataset (14 categories), Phase 0 vs. Phase 1 vs. Final (`EVAL-EDFF0C9D`) comparison, ablation & bootstrap 95% CIs |
-| **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | `pytest` test suite (unit, integration, E2E, RBAC, security, negation, sorting, category gating), edge cases, frontend TypeScript build, and GitHub Actions CI |
-| **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
-| **Deployment** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations, and production checklist |
-| **API Reference** | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Complete REST API specification across Auth, Chat, Products (including External URL Compare), RAG, Evaluation, Security, Admin, and Data Science Lab |
-| **UI Walkthrough** | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Guided walkthrough of all 8 React routes, dark-tech design system, and live verification steps |
+| **Evaluation** | [`docs/EVALUATION.md`](docs/EVALUATION.md) | Mathematical metric definitions, 156-question dataset (15 categories), Phase 0 vs. Phase 1 vs. Final (`EVAL-36C1401D`) comparison, ablation & bootstrap 95% CIs |
+| **Testing** | [`docs/TESTING.md`](docs/TESTING.md) | 66-test `pytest` suite (unit, integration, E2E, RBAC, security, negation, sorting, category gating, small talk), edge cases, frontend TypeScript build, and GitHub Actions CI |
+| **Security** | [`docs/SECURITY.md`](docs/SECURITY.md) | Input/document/output validation, SSRF URL protection, secrets management & `SensitiveLogFilter`, JWT + RBAC, cross-user privacy isolation, and 10-vector security audit |
+| **Deployment** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Reproducible local setup, Docker Compose (PostgreSQL 16 + Redis 7 + FastAPI + Nginx), Alembic migrations (`0001`–`0002`), and production checklist |
+| **API Reference** | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Complete 39-endpoint REST API specification across Auth, Chat, Products (including External URL Compare), RAG, Evaluation, Security, Admin, Wishlist, Observability, and Data Science Lab |
+| **UI Walkthrough** | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Guided walkthrough of all 9 React routes, light retail storefront design system, and live verification steps |
+| **Engineering Playbook** | [`docs/engineering/README.md`](docs/engineering/README.md) | Production operations suite: SLOs & Prometheus alerting, incident runbooks, production readiness checklist, data governance, and contributor release guide |
 
 ---
 
@@ -69,7 +70,7 @@ Unlike basic wrapper chatbots that hallucinate prices or unverified specificatio
 
 ```mermaid
 flowchart TD
-    Client["React 18 + TypeScript Frontend (8 Modules)"] -->|REST API + JWT Bearer| RateLimit["1. Sliding-Window Rate Limiter & CORS Gate"]
+    Client["React 18 + TypeScript Frontend (9 Modules)"] -->|REST API + JWT Bearer| RateLimit["1. Sliding-Window Rate Limiter & CORS Gate"]
     RateLimit --> SecurityGate["2. OWASP LLM01 Input Guardrail (Direct Injection, SQLi, XSS, Tool Probe)"]
     SecurityGate -->|Blocked Attack| SecDB[("SecurityEvent Audit Table")]
     SecurityGate -->|Verified Safe| IntentEngine["3. Query Analyzer: Intent Classification & Constraint Extraction"]
@@ -81,7 +82,7 @@ flowchart TD
     SparseIndex --> RRF
     RRF --> Reranker["8. Cross-Feature & Specification Satisfaction Reranker"]
     Reranker --> BoundaryWrap["9. Untrusted Document Boundary Tagging (<UNTRUSTED_PRODUCT_EVIDENCE>)"]
-    BoundaryWrap --> LLMGen["10. Google Gemini LLM (gemini-2.5-flash) / Deterministic Grounded Synthesizer"]
+    BoundaryWrap --> LLMGen["10. Google Gemini LLM (gemini-3.5-flash-lite) / Deterministic Grounded Synthesizer"]
     LLMGen --> OutputGuard["11. Hallucination Verifier (Product ID Grounding + Secret Redaction)"]
     OutputGuard --> Response["12. Grounded Answer + Product Cards + Hybrid Citations + Confidence Score"]
 ```
@@ -92,10 +93,10 @@ flowchart TD
 
 | Layer | Technology | Engineering Rationale |
 | :--- | :--- | :--- |
-| **Frontend UI** | React 18, TypeScript 5.6, Vite 5, Tailwind CSS 3 | Type-safe component architecture, ultra-fast HMR, and a dark shopping-tech aesthetic (`#070B14` navy/charcoal with electric blue & violet accents). |
+| **Frontend UI** | React 18, TypeScript 5.6, Vite 5, Tailwind CSS 3 | Type-safe component architecture, ultra-fast HMR, and a light retail storefront aesthetic (`#F5F7FA` canvas, `#131921` graphite header, orange/amber & teal accents, `Plus Jakarta Sans` + `Inter`). |
 | **Data Visualization** | Recharts, Lucide React | Interactive bar and line charts for retrieval/generation evaluation metrics, category pass rates, and run-over-run historical comparisons. |
 | **Backend API** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn | High-throughput REST endpoints with strict Pydantic schema validation and automatic Swagger/OpenAPI documentation (`/docs`). |
-| **LLM Generation** | Google Gemini SDK (`gemini-2.5-flash`) | Fast, low-latency multimodal/text inference for grounded recommendation synthesis, product comparisons, and natural-language explanations, configurable via `GEMINI_MODEL`. |
+| **LLM Generation** | Google Gemini SDK (`gemini-3.5-flash-lite`) | Fast, low-latency multimodal/text inference for grounded recommendation synthesis, product comparisons, and natural-language explanations, configurable via `GEMINI_MODEL`. |
 | **Embeddings & Vector Store** | Hugging Face `sentence-transformers/all-MiniLM-L6-v2` (384-D) + **FAISS** | 100% local, zero-cost dense semantic embeddings paired with FAISS inner-product search and an automatic L2-normalized TF-IDF dense fallback for offline resilience. |
 | **Hybrid Retrieval & Reranking** | Okapi BM25 + Reciprocal Rank Fusion (RRF) + Cross-Feature Reranker | Combines semantic understanding (e.g., *"laptop for deep learning"*) with exact lexical precision (e.g., *"RTX 4060"*, *"QMK/VIA"*, *"304 stainless steel"*). |
 | **Agent Orchestration** | LangGraph `StateGraph` + 8 Scoped Tools | Enforces a deterministic, auditable state machine (`security_gate -> retrieve_and_tool_route -> generate_grounded_response -> verify_grounding`) rather than unrestricted autonomous loops. |
@@ -205,7 +206,7 @@ ShopMind AI implements a multi-layered AI security architecture (`backend/app/se
 3. **Product Explorer (`/explorer`)**: Filterable 114-product catalog across all 11 categories and 70 brands with price slider, rating filter, sorting, technical specification modal, wishlist heart toggle, and vector-retrieved similar product recommendations.
 4. **Product Comparison Matrix (`/compare`)**: Side-by-side comparison of up to **4 catalog products**, one-click **Save Comparison** to database, plus **Universal External URL Comparison** (`url_extractor.py`) to paste product links from external stores with SSRF validation, structured spec extraction, pros & cons, `0–100` value-for-money score, and a Gemini/grounded verdict.
 5. **Wishlist & Price-Drop Alerts (`/wishlist`)**: Authenticated persisted wishlist and saved comparison vault with inline INR target-price configuration, background/on-demand price-drop alert evaluation, and a live **Navbar notification bell badge**.
-6. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 136-question evaluation benchmark across 14 categories, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
+6. **RAG Evaluation Dashboard (`/evaluation`)**: Live execution of the 156-question evaluation benchmark across 15 categories, Recharts bar/line visualizations, pass/fail threshold indicators, before-and-after run comparison, question-level failure inspector, and downloadable **CSV** and **JSON** evaluation reports.
 7. **Data Science & ML Lab (`/datascience`)**: Interactive 2D PCA embedding manifold scatter plot (with K-Means clusters), 5-way retrieval ablation bar chart, Empirical Bayes & Price Z-Score Unicorn Deals table, and 400-iteration Bootstrap 95% confidence intervals.
 8. **AI Security Dashboard (`/security`)**: One-click 10-vector automated security penetration scanner, OWASP LLM control checklist, severity counters, and real-time blocked attack audit stream.
 9. **Admin MLOps Control Center (`/admin`)**: JWT Role-Based Access Control (`admin` role required) for uploading `.csv`/`.json` product datasets, adding manual products, re-indexing the FAISS + BM25 vector store, inspecting ingestion job logs, viewing system health, and auditing administrative actions.
@@ -233,7 +234,7 @@ Interactive Swagger UI is served at `http://127.0.0.1:8000/docs` and OpenAPI JSO
 | **RAG** | `POST /api/rag/search` | Public | Direct hybrid FAISS + BM25 + RRF search with score breakdown |
 | **RAG** | `POST /api/rag/reindex` | **Admin JWT** | Rebuild FAISS dense vectors and BM25 index from the database |
 | **RAG** | `GET /api/rag/status` | Public | Inspect vector count, embedding dimension, and Gemini configuration status |
-| **Evaluation** | `POST /api/evaluation/run` | Public | Run the 136-question RAG evaluation benchmark and store metrics |
+| **Evaluation** | `POST /api/evaluation/run` | Public | Run the 156-question RAG evaluation benchmark and store metrics |
 | **Evaluation** | `GET /api/evaluation/results` | Public | Retrieve full metrics and question results for the latest run |
 | **Evaluation** | `GET /api/evaluation/history` | Public | Retrieve historical evaluation runs for trend charts |
 | **Evaluation** | `GET /api/evaluation/report/{run_id}` | Public | Download evaluation report in `csv` or `json` format |
@@ -283,7 +284,7 @@ curl -s -X POST http://127.0.0.1:8000/api/security/test
 
 ---
 
-## 9. Relational Database Schema (11 Tables)
+## 9. Relational Database Schema (13 Tables)
 
 Defined in `backend/app/models/models.py` and managed via Alembic (`backend/migrations/`):
 
@@ -298,6 +299,8 @@ Defined in `backend/app/models/models.py` and managed via Alembic (`backend/migr
 - `security_events`: `id`, `event_type`, `severity`, `risk_category`, `endpoint`, `user_id`, `ip_address`, `payload_excerpt`, `mitigation_action`, `blocked`, `created_at`.
 - `ingestion_jobs`: `id`, `job_id`, `source_type`, `filename`, `total_records`, `ingested_count`, `updated_count`, `skipped_duplicates`, `failed_count`, `error_details` (JSON), `status`.
 - `audit_logs`: `id`, `actor_email`, `action`, `resource_type`, `resource_id`, `details` (JSON), `created_at`.
+- `wishlist_items`: `id`, `user_id` (FK), `product_id` (FK), `notes`, `target_price` (`CHECK target_price IS NULL OR target_price >= 0`), `alert_triggered`, `triggered_price`, `alert_triggered_at`, `last_checked_at`, `created_at`, unique `(user_id, product_id)`.
+- `saved_comparisons`: `id`, `comparison_uid` (unique indexed), `user_id` (FK), `title`, `product_ids` (JSON), `notes`, `comparison_snapshot` (JSON), `created_at`.
 
 ---
 
@@ -308,25 +311,30 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── Navbar.tsx              # Navigation header, RBAC status & JWT login modal
+│   │   │   ├── CompareDock.tsx         # Floating sticky product comparison dock
+│   │   │   ├── Footer.tsx              # Storefront footer & engineering links
+│   │   │   ├── FormattedMarkdown.tsx   # Safe Markdown renderer for grounded AI responses
+│   │   │   ├── Navbar.tsx              # Navigation header, price-drop alerts bell & JWT login modal
 │   │   │   └── ProductCard.tsx         # Grounded product card with specs & recommendation explanation
 │   │   ├── pages/
 │   │   │   ├── LandingPage.tsx         # Hero search, live telemetry & 12-stage RAG architecture
 │   │   │   ├── AssistantPage.tsx       # Multi-turn conversational RAG interface & citations
 │   │   │   ├── ExplorerPage.tsx        # 11-category catalog explorer, filters & similar products modal
-│   │   │   ├── ComparisonPage.tsx      # 4-product side-by-side matrix & AI comparison summary
-│   │   │   ├── EvaluationPage.tsx      # 136-query RAG evaluation dashboard, Recharts & CSV/JSON export
+│   │   │   ├── ComparisonPage.tsx      # 4-product side-by-side matrix & external URL comparator
+│   │   │   ├── EvaluationPage.tsx      # 156-query RAG evaluation dashboard, Recharts & CSV/JSON export
 │   │   │   ├── WishlistPage.tsx        # Persisted wishlist, target-price alerts & saved comparisons vault
 │   │   │   ├── DataSciencePage.tsx     # 2D PCA manifold, Bayesian deals, ablation & Bootstrap 95% CIs
 │   │   │   ├── SecurityPage.tsx        # OWASP LLM Top 10 dashboard & 10-vector penetration scanner
 │   │   │   └── AdminPage.tsx           # Admin dataset upload, manual product form, re-index & audit logs
 │   │   ├── services/
-│   │   │   └── api.ts                  # Typed Axios client with JWT interceptor
+│   │   │   └── api.ts                  # Typed Axios client with JWT interceptor & SSE streamer
 │   │   ├── types/
 │   │   │   └── index.ts                # TypeScript interfaces for Products, Chat, Evaluation & Security
-│   │   ├── App.tsx                     # Router & shared comparison tray state
+│   │   ├── utils/
+│   │   │   └── commerceTheme.ts        # Per-category storefront theme gradients & icon mapping
+│   │   ├── App.tsx                     # Router & shared comparison/wishlist state
 │   │   ├── main.tsx                    # React DOM entry point
-│   │   └── index.css                   # Tailwind CSS & custom dark theme styles
+│   │   └── index.css                   # Tailwind CSS & light retail theme styles
 │   ├── Dockerfile
 │   ├── package.json
 │   ├── tailwind.config.js
@@ -341,7 +349,9 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── deps.py                 # JWT auth, RBAC admin guard & sliding-window rate limiter
 │   │   │   └── routes.py               # All 39 REST API endpoints across 10 domain tags
 │   │   ├── core/
+│   │   │   ├── cache.py                # Thread-safe TTL query cache with catalog-update invalidation
 │   │   │   ├── config.py               # Pydantic Settings (GEMINI_API_KEY, GEMINI_MODEL) & SensitiveLogFilter
+│   │   │   ├── metrics.py              # Request/latency/cache/LLM telemetry & Prometheus exporter
 │   │   │   └── security.py             # bcrypt hashing, PyJWT signing/verification & RateLimiter
 │   │   ├── database/
 │   │   │   ├── seed_generator.py       # Generates 114-product CSV & 156-question evaluation JSON
@@ -350,7 +360,7 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   │   │   ├── ci_gate.py              # CI threshold gate verifying evaluation metrics against Settings
 │   │   │   └── evaluator.py            # Retrieval, RAGAS/DeepEval generation metrics & CSV/JSON exporter
 │   │   ├── models/
-│   │   │   └── models.py               # 11 SQLAlchemy 2.0 relational ORM models
+│   │   │   └── models.py               # 13 SQLAlchemy 2.0 relational ORM models
 │   │   ├── rag/
 │   │   │   ├── ingestion.py            # CSV/JSON/Manual ingestion, cleaning, dedup & upload validation
 │   │   │   └── pipeline.py             # SentenceTransformers, FAISS, BM25, RRF, QueryAnalyzer & Reranker
@@ -379,16 +389,23 @@ ShopMind AI — RAG-Based Intelligent Shopping Assistant/
 │   └── evaluation_questions.json       # 156-question ground-truth evaluation dataset
 │
 ├── docs/
+│   ├── engineering/                    # Real-world production operations, SLOs, runbooks & release guides
+│   │   ├── README.md                   # Engineering playbook index
+│   │   ├── OBSERVABILITY_AND_SLOS.md   # SLIs, SLOs, Prometheus rules & structured logging
+│   │   ├── INCIDENT_RUNBOOK.md         # Operational runbooks (Gemini outage, DB, Redis, FAISS, security)
+│   │   ├── PRODUCTION_READINESS_CHECKLIST.md # Launch gate, hardening & real-world gap remediation
+│   │   ├── DATA_AND_CATALOG_OPERATIONS.md    # Ingestion contracts, index sync & price-alert worker
+│   │   └── CONTRIBUTING_AND_RELEASE.md # Engineering workflow, Alembic migrations & release checklist
 │   ├── PERSONA_PROMPT.md               # Golden ShopMind AI small-talk & non-shopping conversational rules
 │   ├── ARCHITECTURE.md                 # System architecture, container flow & component matrix
 │   ├── DESIGN_DECISIONS.md             # 7 Architecture Decision Records (ADRs) & trade-offs
-│   ├── EVALUATION.md                   # 136-query benchmark, Phase 0 vs Phase 1 vs Final & ablation results
-│   ├── TESTING.md                      # Unit, integration, E2E, RBAC & CI testing guide
-│   ├── SECURITY.md                     # OWASP LLM security controls, secrets & penetration audit
+│   ├── EVALUATION.md                   # 156-query benchmark, Phase 0 vs Phase 1 vs Final & ablation results
+│   ├── TESTING.md                      # 66-test unit, integration, E2E, RBAC & CI testing guide
+│   ├── SECURITY.md                     # OWASP LLM security controls, SSRF, secrets & penetration audit
 │   ├── DEPLOYMENT.md                   # Local setup, Docker Compose & Alembic migration runbook
 │   ├── API_REFERENCE.md                # Complete 39-endpoint REST API specification
-│   └── SCREENSHOTS.md                  # 8-page frontend visual walkthrough & verification guide
-├── .github/workflows/ci.yml            # GitHub Actions CI pipeline (pytest + TypeScript production build)
+│   └── SCREENSHOTS.md                  # 9-page frontend visual walkthrough & verification guide
+├── .github/workflows/ci.yml            # GitHub Actions CI pipeline (pytest + CI eval gate + frontend build)
 ├── docker-compose.yml                  # Multi-container orchestration (PostgreSQL, Redis, Backend, Frontend)
 ├── .env.example                        # Environment configuration template
 ├── requirements.txt                    # Root Python dependency manifest
@@ -416,7 +433,7 @@ cp .env.example .env
 Edit `.env` to add your Google Gemini API key (optional for local offline testing):
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 DATABASE_URL=postgresql+psycopg2://shopmind:shopmind_secret@localhost:5432/shopmind_db
 SQLITE_FALLBACK_URL=sqlite:///./data/shopmind.db
@@ -469,27 +486,23 @@ npm run dev
 
 ## 12. Testing, CI/CD & Production Deployment
 
-### Execute Automated Pytest Suite
+### Execute Automated Pytest Suite (66 Tests Across 2 Modules)
 ```powershell
 # Windows PowerShell
 $env:PYTHONPATH="backend"
-python -m pytest backend/tests/test_shopmind.py -v
+python -m pytest backend/tests -v
 ```
 ```bash
 # macOS / Linux
-PYTHONPATH=backend python3 -m pytest backend/tests/test_shopmind.py -v
+PYTHONPATH=backend python3 -m pytest backend/tests -v
 ```
-Verifies:
-1. `test_data_cleaning_and_indirect_injection_sanitization`
-2. `test_embedding_generation_and_vector_store`
-3. `test_hybrid_retrieval_and_reranking`
-4. `test_similar_products_and_shopping_tools`
-5. `test_conversational_shopping_assistant_and_context`
-6. `test_product_endpoints_and_comparison`
-7. `test_authentication_rbac_and_cross_user_isolation`
-8. `test_ai_security_guardrails_and_automated_scanner`
-9. `test_evaluation_metrics_and_endpoints`
-10. `test_data_science_insights_endpoint`
+Runs all **21** tests in `backend/tests/test_shopmind.py` and **45** edge-case/feature tests in `backend/tests/test_edge_cases_and_features.py` (covering data cleaning, FAISS+BM25 retrieval, multi-turn chat, SSE streaming, gift mode, wishlist & price-drop alerts, SSRF external URL comparison, RBAC/cross-user isolation, 10-vector security scan, evaluation metrics, CI gate, and small-talk persona rules).
+
+To enforce evaluation thresholds locally just like GitHub Actions:
+```powershell
+$env:PYTHONPATH="backend"
+python -m app.evaluation.ci_gate
+```
 
 ### Build Production Frontend Bundle
 ```powershell
