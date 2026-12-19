@@ -5,7 +5,7 @@ Base URL (Local): `http://127.0.0.1:8000`
 Interactive OpenAPI / Swagger UI: `http://127.0.0.1:8000/docs`
 OpenAPI JSON Schema: `http://127.0.0.1:8000/openapi.json`
 
-All `/api/*` routes enforce sliding-window rate limiting (`RATE_LIMIT_PER_MINUTE=90`). Protected routes require `Authorization: Bearer <jwt_token>`.
+All `/api/*` routes enforce sliding-window rate limiting (default `RATE_LIMIT_PER_MINUTE=90` in `Settings`, `60` in `.env.example`). Protected routes require `Authorization: Bearer <jwt_token>`. A root liveness endpoint `GET /` is also served outside `/api`.
 
 ---
 
@@ -115,7 +115,7 @@ Returns `total_products_in_db`, `indexed_chunks`, `embedding_model`, `vector_dim
 ## 5. Evaluation Framework (`/api/evaluation/*`)
 
 ### `POST /api/evaluation/run`
-Executes evaluation over `data/evaluation_questions.json` (`EvaluationRunRequest`: optional `sample_size`, `top_k=5`, `thresholds`). Persists `EvaluationRun` and `EvaluationResult` rows.
+Executes evaluation over `data/evaluation_questions.json` (`156` questions across `15` categories; `EvaluationRunRequest`: optional `sample_size` `5..200`, `top_k=5` `1..10`, `thresholds`). Persists `EvaluationRun` and `EvaluationResult` rows.
 
 ### `GET /api/evaluation/results`
 Returns the latest `EvaluationRun` with `metric_pass_status`, `category_breakdown`, `question_results`, and `failed_cases`.
