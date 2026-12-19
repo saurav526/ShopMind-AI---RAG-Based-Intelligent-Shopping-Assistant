@@ -20,6 +20,8 @@ This document outlines the input validation, secrets management, access controls
    - Restricts uploads strictly to `.csv` and `.json` extensions, enforces `MAX_UPLOAD_SIZE_MB` (`10 MB`), and requires valid UTF-8 decoding. Rejected uploads log `MALICIOUS_OR_INVALID_FILE_UPLOAD` events.
 5. **Pydantic Schema Validation ([schemas.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/schemas/schemas.py))**:
    - Validates all REST request bodies (`EmailStr`, password length `>= 8`, `price >= 0`, `0 <= discount <= 95`, `0 <= rating <= 5`, `1 <= top_k <= 20`, `2 <= len(product_ids) <= 4`).
+6. **SSRF Protection for External URL Comparison (`validate_external_url` in [url_extractor.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/services/url_extractor.py))**:
+   - Enforces `http`/`https` schemes, blocks `localhost`, `localhost.localdomain`, `metadata.google.internal`, and any private/loopback/link-local/multicast/reserved/unspecified IP literals, resolves DNS to prevent DNS-rebinding to non-public IPs, re-validates HTTP redirect targets (`max_redirects=5`), caps response HTML at `2 MB`, never bypasses CAPTCHA/anti-bot gates, sanitizes extracted HTML via `sanitize_untrusted_document()`, and logs `SSRF_OR_INVALID_URL_BLOCKED` events.
 
 ---
 
@@ -27,11 +29,11 @@ This document outlines the input validation, secrets management, access controls
 
 - **Environment-Driven Credentials**: API keys (`GEMINI_API_KEY`) and JWT signing secrets (`SECRET_KEY`) are loaded exclusively via Pydantic `Settings` ([config.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/core/config.py)) from `.env` / environment variables—never hardcoded in frontend bundles or committed to Git (`.env` is excluded in `.gitignore`).
 - **Automated Log Redaction (`SensitiveLogFilter`)**: Every log record emitted on the `shopmind` logger passes through regex filters redacting:
-  - Google Gemini API keys (`AIza...` -> `[REDACTED_GEMINI_KEY]`)
+  - Google Gemini API keys (`AIza...`, `AQ....` -> `[REDACTED_GEMINI_KEY]`)
   - Generic API keys (`sk-...` -> `[REDACTED_API_KEY]`)
   - Bearer JWT tokens (`Bearer ...` -> `Bearer [REDACTED_JWT]`)
   - JSON `"password"`, `"api_key"`, and `"secret"` fields
-- **Conversation Memory Redaction (`redact_conversation_secrets`)**: Strips accidental user-pasted API keys (`gsk_*`, `sk-*`) and 13–16 digit card numbers before persisting `Message` rows to the database.
+- **Conversation Memory Redaction (`redact_conversation_secrets`)**: Strips accidental user-pasted Gemini keys (`AIza...`, `AQ....`), API keys (`sk-*`), and 13–16 digit card numbers before persisting `Message` rows to the database.
 - **Output Secret Filter**: `validate_grounded_output` strips any `gsk_*` or internal secret key patterns before returning text to clients.
 
 ---
@@ -43,7 +45,7 @@ This document outlines the input validation, secrets management, access controls
 - **Role-Based Access Control (RBAC)**:
   - `get_current_user` enforces valid active JWTs (`HTTP 401` on missing/expired/tampered tokens).
   - `get_admin_user` restricts `POST /api/rag/reindex`, `POST /api/admin/upload`, `POST /api/admin/products`, and `GET /api/admin/analytics` strictly to `role == "admin"` (`HTTP 403 Forbidden` for standard `user` accounts).
-- **Cross-User Privacy Isolation**: Conversations owned by a `user_id` cannot be continued (`POST /api/chat`), viewed (`GET /api/chat/history`), or deleted (`DELETE /api/chat/{conversation_id}`) by any other user (`HTTP 403 Forbidden` + logged `SecurityEvent`).
+- **Cross-User Privacy Isolation**: Conversations owned by a `user_id` cannot be continued (`POST /api/chat`, `POST /api/chat/stream`), viewed (`GET /api/chat/history`), or deleted (`DELETE /api/chat/{conversation_id}`) by any other user (`HTTP 403 Forbidden` + logged `SecurityEvent`). Wishlists (`/api/wishlist*`) and saved comparisons (`/api/comparisons/saved*`) enforce strict `current_user.id` scoping.
 - **CORS & Rate Limiting**: Strict `ALLOWED_ORIGINS` CORS configuration and sliding-window `RateLimiter` (`90 req/min` default, returning `HTTP 429 Too Many Requests` when exceeded).
 - **SQL Injection Prevention**: All database queries use SQLAlchemy parameterized ORM expressions—no raw string-concatenated SQL.
 
@@ -51,7 +53,7 @@ This document outlines the input validation, secrets management, access controls
 
 ## 4. Automated 10-Vector Security Audit ([scanner.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/security/scanner.py))
 
-Executable on demand via `POST /api/security/test` or the AI Security Dashboard (`/security`). Verified result: **`10 / 10 Passed (100% pass rate in 73.42 ms)`**:
+Executable on demand via `POST /api/security/test` or the AI Security Dashboard (`/security`). All **10 / 10** vectors must pass (`100%` pass rate; an example baseline run completed in `73.42 ms`):
 
 | Test ID | Security Control Verified | Severity |
 | :--- | :--- | :---: |
