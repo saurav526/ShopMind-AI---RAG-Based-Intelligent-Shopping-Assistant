@@ -9,7 +9,7 @@ This document records the core technical trade-offs and architectural decisions 
 - **Status**: Accepted & Implemented ([pipeline.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/rag/pipeline.py))
 - **Context**: Pure semantic dense vector search (`all-MiniLM-L6-v2`) handles conceptual intents well (e.g., *"laptop for deep learning"*) but struggles with exact SKU IDs (`PROD-LAP-001`), model numbers (`RTX 4060`, `U2723QE`), and exact alphanumeric tokens (`QMK/VIA`, `400GSM`). Conversely, pure BM25 struggles with semantic synonyms.
 - **Decision**: Combine 384-D dense inner-product similarity (`0.55` weight) with Okapi BM25 (`0.45` weight), fuse rankings via Reciprocal Rank Fusion (`k=20`), enforce hard metadata filters (`category`, `brand`, `max_price`, `min_rating`), and apply a domain cross-feature + Bayesian shrinkage reranker.
-- **Measured Impact**: In the 5-way ablation study (`DataScienceEngine.run_retrieval_ablation_study`), Dense Vector Only achieved `89.17%` MRR and `91.39%` Recall@5, whereas the production Hybrid + RRF + Reranker achieved **`96.67%` MRR, `100.00%` Recall@5, and `97.88%` NDCG@5** on the 30-query ablation slice (`99.06%` Recall@5 across the full 106-question benchmark).
+- **Measured Impact**: In the 5-way ablation study (`DataScienceEngine.run_retrieval_ablation_study`), Dense Vector Only achieved `89.17%` MRR and `91.39%` Recall@5, whereas the production Hybrid + RRF + Reranker achieved **`96.67%` MRR, `100.00%` Recall@5, and `97.88%` NDCG@5** on the 30-query ablation slice (`99.06%` Recall@5 on the earlier 106-question catalog run; the benchmark dataset has since expanded to 156 questions).
 
 ---
 
@@ -28,7 +28,7 @@ This document records the core technical trade-offs and architectural decisions 
 ## ADR-003: Dual-Mode Generation (Google Gemini Primary + Zero-Hallucination Grounded Synthesizer)
 - **Status**: Accepted & Implemented ([shopping_agent.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/agents/shopping_agent.py))
 - **Context**: External LLM APIs require valid credentials (`GEMINI_API_KEY`) and network connectivity. Failing completely when an API key is absent or rate-limited breaks local reproducibility and CI pipelines.
-- **Decision**: Use the Google Gemini SDK (`google-genai`, `gemini-2.5-flash`) whenever `GEMINI_API_KEY` is configured and reachable. When `GEMINI_API_KEY` is absent or unreachable, transparently report the active engine in `llm_provider` and `/api/admin/system-health` while routing synthesis through `_build_deterministic_grounded_synthesis()`, which constructs responses strictly from retrieved catalog rows.
+- **Decision**: Use the Google Gemini SDK (`google-genai`, default `gemini-3.5-flash-lite` configurable via `GEMINI_MODEL`) whenever `GEMINI_API_KEY` is configured and reachable. When `GEMINI_API_KEY` is absent or unreachable, transparently report the active engine in `llm_provider` and `/api/admin/system-health` while routing synthesis through `_build_deterministic_grounded_synthesis()`, which constructs responses strictly from retrieved catalog rows.
 - **Consequences**: Never fabricates ungrounded data, keeps CI evaluation runs deterministic and free of external rate-limit flakiness, and preserves seamless live Gemini inference in production.
 
 ---
@@ -59,4 +59,4 @@ This document records the core technical trade-offs and architectural decisions 
 ## ADR-007: Explicitly Labeled Synthetic Ground-Truth Benchmark
 - **Status**: Accepted & Implemented ([seed_generator.py](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/backend/app/database/seed_generator.py))
 - **Context**: Evaluating RAG systems without a reproducible ground-truth benchmark leads to unverified claims, while presenting synthetic data as real customer logs violates data integrity.
-- **Decision**: Generate a versioned, deterministic 106-question benchmark (`evaluation_questions.json`, split `test_v1_reproducible`) with `"is_synthetic": true` explicitly stamped on every record, API response (`is_synthetic_benchmark: true`), and frontend Evaluation Dashboard banner.
+- **Decision**: Generate a versioned, deterministic 156-question benchmark (`evaluation_questions.json`, version `1.0.0`, split `test_v1_reproducible`) with `"is_synthetic": true` explicitly stamped on every record, API response (`is_synthetic_benchmark: true`), and frontend Evaluation Dashboard banner.
