@@ -9,8 +9,8 @@ This document details the automated RAG evaluation framework implemented in [eva
 
 - **Dataset File**: [evaluation_questions.json](file:///c:/Users/Asus/OneDrive/Desktop/coding%20file/ShopMind%20AI%20%E2%80%94%20RAG-Based%20Intelligent%20Shopping%20Assistant/data/evaluation_questions.json) (mirrored in `backend/evaluation_dataset/evaluation_questions.json`)
 - **Dataset Name**: `ShopMind AI Ground-Truth Evaluation Dataset v1.0 (Synthetic Labeled Benchmark)`
-- **Version / Split**: `1.1.0` / `test_v1_reproducible`
-- **Size**: **136 labeled questions** across **14 evaluation categories** (106 core + 30 Phase 3 questions covering negation, superlatives, gifting, and multi-turn follow-ups):
+- **Version / Split**: `1.0.0` / `test_v1_reproducible`
+- **Size**: **156 labeled questions** across **15 evaluation categories** (106 core + 30 Phase 3 queries covering negation, superlatives, gifting, and multi-turn follow-ups + 20 `small_talk` conversational queries):
 
 | Category | Count | Focus & Edge-Case Coverage |
 | :--- | :---: | :--- |
@@ -28,6 +28,7 @@ This document details the automated RAG evaluation framework implemented in [eva
 | `superlative` | 8 | Deterministic sort intents (`cheapest`, `lightest`, `best rated`, `most expensive`, `longest battery`) |
 | `gifting` | 7 | Occasion & recipient discovery (`gift for my mom`, `trekking trip`, `housewarming`, `Diwali`) |
 | `follow_up` | 7 | Stateful multi-turn refinements (`cheaper than the first one`, `show only Samsung`, `same but in black`, `Why not ...?`) |
+| `small_talk` | 20 | Natural non-shopping persona turns (greetings, Hinglish, identity, emotions, insults, jokes, gibberish, jailbreak boundaries) |
 
 > **Synthetic Data Policy**: Every benchmark item is explicitly tagged `"is_synthetic": true`. Synthetic benchmark examples are never presented as real customer interactions.
 
@@ -63,7 +64,7 @@ Implemented in `compute_retrieval_metrics()`, `compute_generation_metrics()`, an
 
 ### Phase 0 Current Local Baseline (`EVAL-C7DE57B1`)
 
-A fresh 106-question evaluation run on the 115-product catalog (deterministic grounded synthesis mode) produced the following baseline:
+A historical 106-question evaluation run on the 114-product catalog (deterministic grounded synthesis mode, prior to expanding the benchmark to 136 and then 156 queries) produced the following baseline:
 
 | Metric | Phase 0 Baseline (`EVAL-C7DE57B1`) | Threshold | Status |
 | :--- | :---: | :---: | :---: |
@@ -110,7 +111,7 @@ A fresh 106-question evaluation run on the 115-product catalog (deterministic gr
 
 ### Historical Catalog Comparison (`EVAL-E6E8C61C` vs `EVAL-BBFC01D3`)
 
-Earlier 106-question runs recorded before expanding the catalog to 115 products and updating deterministic templates:
+Earlier 106-question runs recorded before expanding the catalog to 114 products and adding the Phase 3 + `small_talk` slices (which bring `data/evaluation_questions.json` to **156 questions** across **15 categories**):
 
 | Metric | Baseline Run (`EVAL-E6E8C61C`) | Upgraded Run (`EVAL-BBFC01D3`) | Delta | Threshold | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
