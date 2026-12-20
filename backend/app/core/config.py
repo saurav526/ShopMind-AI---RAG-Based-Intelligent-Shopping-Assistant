@@ -4,6 +4,7 @@
 import logging
 import os
 import re
+import tempfile
 from pathlib import Path
 from typing import List, Optional
 
@@ -12,6 +13,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+WRITABLE_DATA_DIR = (Path(tempfile.gettempdir()) / "shopmind_data") if IS_VERCEL else DATA_DIR
 
 
 class SensitiveLogFilter(logging.Filter):
@@ -62,11 +65,11 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     CROSS_ENCODER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     VECTOR_STORE_BACKEND: str = "faiss"
-    VECTOR_INDEX_DIR: str = str(DATA_DIR / "vector_index")
+    VECTOR_INDEX_DIR: str = str(WRITABLE_DATA_DIR / "vector_index")
 
     # Database & Redis
-    DATABASE_URL: str = f"sqlite:///{(DATA_DIR / 'shopmind.db').as_posix()}"
-    SQLITE_FALLBACK_URL: str = f"sqlite:///{(DATA_DIR / 'shopmind.db').as_posix()}"
+    DATABASE_URL: str = f"sqlite:///{(WRITABLE_DATA_DIR / 'shopmind.db').as_posix()}"
+    SQLITE_FALLBACK_URL: str = f"sqlite:///{(WRITABLE_DATA_DIR / 'shopmind.db').as_posix()}"
     USE_SQLITE_FALLBACK: bool = True
     REDIS_URL: str = "redis://localhost:6379/0"
 
@@ -95,7 +98,24 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> List[str]:
-        return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
+        for env_host in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")):
+            if env_host:
+                url = env_host if env_host.startswith("http") else f"https://{env_host}"
+                if url not in origins:
+                    origins.append(url)
+        return origins
+
+    @property
+    def normalized_database_url(self) -> str:
+        db_url = (self.DATABASE_URL or "").strip()
+        if db_url.startswith("postgres://"):
+            return "postgresql+psycopg2://" + db_url[len("postgres://") :]
+        if IS_VERCEL and db_url.startswith("sqlite:///"):
+            tmp_prefix = f"sqlite:///{WRITABLE_DATA_DIR.as_posix()}"
+            if not db_url.startswith(tmp_prefix):
+                return f"sqlite:///{(WRITABLE_DATA_DIR / 'shopmind.db').as_posix()}"
+        return db_url
 
     @property
     def gemini_configured(self) -> bool:

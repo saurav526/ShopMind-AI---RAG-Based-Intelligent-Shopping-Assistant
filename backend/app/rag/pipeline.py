@@ -128,6 +128,12 @@ class EmbeddingEngine:
         self._load_model()
 
     def _load_model(self) -> None:
+        if (self.model_name or "").strip().lower().startswith(("local", "scikit-learn")):
+            self.st_model = None
+            self.backend_name = "scikit-learn-tfidf-l2-dense"
+            self.dimension = 512
+            logger.info("Using lightweight scikit-learn TF-IDF dense vectorizer.")
+            return
         try:
             from sentence_transformers import SentenceTransformer
 
@@ -1035,26 +1041,29 @@ class HybridRAGEngine:
             self.faiss_index = NumpyInnerProductIndex(dim)
         self.faiss_index.add(embeddings)
 
-        # Persist FAISS index to disk using serialize_index + Python open() to support Unicode paths on Windows
-        index_dir = Path(settings.VECTOR_INDEX_DIR)
-        index_dir.mkdir(parents=True, exist_ok=True)
-        if HAS_FAISS and faiss is not None and isinstance(self.faiss_index, faiss.Index):
-            serialized_bytes = faiss.serialize_index(self.faiss_index)
-            with open(index_dir / "products.faiss", "wb") as f_idx:
-                f_idx.write(serialized_bytes.tobytes())
-        else:
-            np.save(index_dir / "products_vectors.npy", embeddings)
-        with open(index_dir / "metadata.json", "w", encoding="utf-8") as f:
-            json.dump(
-                {
-                    "count": len(self.products_cache),
-                    "dimension": dim,
-                    "embedding_backend": self.embedder.backend_name,
-                    "product_ids": [p["product_id"] for p in self.products_cache],
-                },
-                f,
-                indent=2,
-            )
+        # Persist vector index to disk using serialize_index + Python open() (best-effort on serverless read-only FS)
+        try:
+            index_dir = Path(settings.VECTOR_INDEX_DIR)
+            index_dir.mkdir(parents=True, exist_ok=True)
+            if HAS_FAISS and faiss is not None and isinstance(self.faiss_index, faiss.Index):
+                serialized_bytes = faiss.serialize_index(self.faiss_index)
+                with open(index_dir / "products.faiss", "wb") as f_idx:
+                    f_idx.write(serialized_bytes.tobytes())
+            else:
+                np.save(index_dir / "products_vectors.npy", embeddings)
+            with open(index_dir / "metadata.json", "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "count": len(self.products_cache),
+                        "dimension": dim,
+                        "embedding_backend": self.embedder.backend_name,
+                        "product_ids": [p["product_id"] for p in self.products_cache],
+                    },
+                    f,
+                    indent=2,
+                )
+        except OSError as exc:
+            logger.warning(f"Skipping persistent vector index write ({exc}); keeping in-memory index active.")
 
         # Fit BM25 Keyword Index
         self.bm25.fit(self.document_chunks)

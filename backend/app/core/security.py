@@ -10,7 +10,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.config import logger, settings
+from app.core.config import IS_VERCEL, logger, settings
 
 security_scheme = HTTPBearer(auto_error=False)
 
@@ -67,6 +67,9 @@ class RateLimiter:
     @staticmethod
     def _init_redis(redis_url: Optional[str]):
         if not redis_url:
+            return None
+        if IS_VERCEL and ("localhost" in redis_url or "127.0.0.1" in redis_url):
+            logger.info("Skipping localhost Redis on serverless; using in-memory sliding-window fallback.")
             return None
         try:
             import redis

@@ -11,13 +11,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from app.api.routes import api_router
-from app.core.config import DATA_DIR, logger, settings
+from app.core.config import BACKEND_DIR, DATA_DIR, IS_VERCEL, logger, settings
 from app.core.metrics import metrics_registry
 from app.core.security import hash_password
 from app.database.seed_generator import generate_datasets
 from app.database.session import Base, SessionLocal, engine
 from app.evaluation.evaluator import RAGEvaluator
-from app.models.models import AuditLog, EvaluationRun, Product, User
+from app.models.models import AuditLog, EvaluationRun, Product, SecurityEvent, User
 from app.rag.ingestion import ingest_from_csv_path
 from app.rag.pipeline import rag_engine
 from app.security.scanner import SecurityScanner
@@ -28,11 +28,20 @@ def initialize_system(db: Session) -> None:
     """Seeds default admin/demo users, product catalog, FAISS+BM25 vector store, baseline evaluation, and security scan."""
     Base.metadata.create_all(bind=engine)
 
-    # 1. Ensure datasets exist on disk
-    csv_path = DATA_DIR / "sample_products.csv"
-    eval_path = DATA_DIR / "evaluation_questions.json"
+    # 1. Ensure datasets exist on disk (supports both repo root data/ and serverless backend/evaluation_dataset/)
+    csv_candidates = [
+        DATA_DIR / "sample_products.csv",
+        BACKEND_DIR / "evaluation_dataset" / "sample_products.csv",
+    ]
+    eval_candidates = [
+        DATA_DIR / "evaluation_questions.json",
+        BACKEND_DIR / "evaluation_dataset" / "evaluation_questions.json",
+    ]
+    csv_path = next((p for p in csv_candidates if p.exists()), csv_candidates[0])
+    eval_path = next((p for p in eval_candidates if p.exists()), eval_candidates[0])
     if not csv_path.exists() or not eval_path.exists():
         generate_datasets()
+        csv_path = next((p for p in csv_candidates if p.exists()), csv_candidates[0])
 
     # 2. Seed default admin and demo shopper accounts if not present
     admin = db.query(User).filter(User.email == "admin@shopmind.ai").first()
@@ -80,9 +89,11 @@ def initialize_system(db: Session) -> None:
     rag_engine.build_index_from_db(db)
 
     # 5. Run baseline RAG Evaluation & Security Test Suite if database has no evaluation runs yet
-    if db.query(EvaluationRun).count() == 0:
+    # (Skip blocking 156-question evaluation during serverless cold starts; users run on-demand or use seeded Supabase)
+    if db.query(EvaluationRun).count() == 0 and not IS_VERCEL:
         logger.info("Running initial baseline RAG evaluation on ground-truth dataset...")
         RAGEvaluator.run_evaluation(db=db)
+    if db.query(SecurityEvent).count() == 0:
         SecurityScanner.run_security_test_suite(db=db)
 
 
@@ -107,15 +118,16 @@ async def lifespan(app: FastAPI):
         check_price_drop_alerts(db)
     finally:
         db.close()
-    bg_task = asyncio.create_task(_price_drop_background_loop())
+    bg_task = None if IS_VERCEL else asyncio.create_task(_price_drop_background_loop())
     try:
         yield
     finally:
-        bg_task.cancel()
-        try:
-            await bg_task
-        except asyncio.CancelledError:
-            pass
+        if bg_task is not None:
+            bg_task.cancel()
+            try:
+                await bg_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(

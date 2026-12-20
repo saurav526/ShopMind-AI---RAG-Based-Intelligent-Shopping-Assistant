@@ -7,9 +7,14 @@ from typing import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.core.config import DATA_DIR, logger, settings
+from app.core.config import DATA_DIR, IS_VERCEL, WRITABLE_DATA_DIR, logger, settings
 
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    WRITABLE_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not IS_VERCEL:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 
 
 class Base(DeclarativeBase):
@@ -17,20 +22,32 @@ class Base(DeclarativeBase):
 
 
 def _build_engine():
-    db_url = settings.DATABASE_URL
+    db_url = settings.normalized_database_url
     if db_url.startswith("postgresql"):
         try:
-            eng = create_engine(db_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+            pool_size = 3 if IS_VERCEL else 10
+            max_overflow = 5 if IS_VERCEL else 20
+            eng = create_engine(
+                db_url,
+                pool_pre_ping=True,
+                pool_size=pool_size,
+                max_overflow=max_overflow,
+                connect_args={"connect_timeout": 5},
+            )
             with eng.connect() as conn:
                 pass
             logger.info("Connected to PostgreSQL database successfully.")
             return eng
         except Exception as exc:
             if settings.USE_SQLITE_FALLBACK:
+                fallback_url = settings.SQLITE_FALLBACK_URL
+                tmp_prefix = f"sqlite:///{WRITABLE_DATA_DIR.as_posix()}"
+                if IS_VERCEL and fallback_url.startswith("sqlite:///") and not fallback_url.startswith(tmp_prefix):
+                    fallback_url = f"sqlite:///{(WRITABLE_DATA_DIR / 'shopmind.db').as_posix()}"
                 logger.warning(
-                    f"PostgreSQL connection unavailable ({exc}); falling back to SQLite at {settings.SQLITE_FALLBACK_URL}"
+                    f"PostgreSQL connection unavailable ({exc}); falling back to SQLite at {fallback_url}"
                 )
-                db_url = settings.SQLITE_FALLBACK_URL
+                db_url = fallback_url
             else:
                 raise
     connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}

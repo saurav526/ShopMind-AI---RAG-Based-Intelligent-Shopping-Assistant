@@ -18,7 +18,7 @@ except Exception:
     genai_types = None
     HAS_GOOGLE_GENAI = False
 
-from app.core.config import BASE_DIR, logger, settings
+from app.core.config import BACKEND_DIR, BASE_DIR, logger, settings
 from app.core.metrics import metrics_registry
 from app.rag.pipeline import rag_engine
 from app.security.guardrails import AISecurityGuard
@@ -289,12 +289,15 @@ CRITICAL RULES:
     @classmethod
     def _load_persona_prompt(cls) -> str:
         """Load the golden small-talk persona prompt from docs/PERSONA_PROMPT.md."""
-        persona_path = BASE_DIR / "docs" / "PERSONA_PROMPT.md"
-        try:
-            if persona_path.exists():
-                return persona_path.read_text(encoding="utf-8")
-        except Exception as exc:
-            logger.warning(f"Could not read PERSONA_PROMPT.md ({exc}); using built-in persona prompt.")
+        for persona_path in (
+            BASE_DIR / "docs" / "PERSONA_PROMPT.md",
+            BACKEND_DIR / "evaluation_dataset" / "PERSONA_PROMPT.md",
+        ):
+            try:
+                if persona_path.exists():
+                    return persona_path.read_text(encoding="utf-8")
+            except Exception as exc:
+                logger.warning(f"Could not read PERSONA_PROMPT.md ({exc}); using built-in persona prompt.")
         return cls.SYSTEM_PROMPT
 
     def _generate_with_gemini(self, api_key: str, user_prompt: str, system_prompt: Optional[str] = None) -> Tuple[str, int]:
