@@ -639,6 +639,43 @@ def test_evaluation_dataset_contains_20_small_talk_questions():
     assert len(qs) >= 156
 
 
+def test_unified_auth_register_whitespace_and_login_flow():
+    import uuid
+    client = _client()
+    unique_email = f"  shopper_{uuid.uuid4().hex[:8]}@example.com  "
+    # Weak password returns clean 422 validation error
+    weak = client.post(
+        "/api/auth/register",
+        json={"email": unique_email, "full_name": "  Test User  ", "password": "short"},
+    )
+    assert weak.status_code == 422
+
+    # Valid registration with whitespace trimmed works cleanly
+    reg = client.post(
+        "/api/auth/register",
+        json={"email": unique_email, "full_name": "  Priya Nair  ", "password": "StrongPassword@1"},
+    )
+    assert reg.status_code == 201
+    reg_data = reg.json()
+    assert reg_data["user"]["email"] == unique_email.strip().lower()
+    assert reg_data["user"]["full_name"] == "Priya Nair"
+    assert reg_data["user"]["role"] == "user"
+
+    headers = {"Authorization": f"Bearer {reg_data['access_token']}"}
+    me = client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["full_name"] == "Priya Nair"
+
+    # Subsequent sign in with mixed whitespace / casing works
+    login = client.post(
+        "/api/auth/login",
+        json={"email": unique_email.upper(), "password": "StrongPassword@1"},
+    )
+    assert login.status_code == 200
+    assert login.json()["user"]["email"] == unique_email.strip().lower()
+
+
+
 
 
 

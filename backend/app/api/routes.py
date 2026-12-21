@@ -82,7 +82,7 @@ def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
-    token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
+    token = create_access_token({"sub": str(user.id), "email": user.email, "full_name": user.full_name, "role": user.role})
     return AuthTokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
 
@@ -104,7 +104,7 @@ def login_user(payload: UserLoginRequest, request: Request, db: Session = Depend
         )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
 
-    token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
+    token = create_access_token({"sub": str(user.id), "email": user.email, "full_name": user.full_name, "role": user.role})
     return AuthTokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
 

@@ -65,6 +65,23 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    const token = localStorage.getItem('shopmind_token');
+    if (!token) {
+      setUser(null);
+      return;
+    }
+    authService
+      .getMe()
+      .then((me) => setUser(me))
+      .catch((err) => {
+        if (err?.response?.status === 401) {
+          authService.logout();
+          setUser(null);
+        }
+      });
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
     wishlistService
       .list()
@@ -157,7 +174,7 @@ export const App: React.FC = () => {
               <Route path="/evaluation" element={<EvaluationPage />} />
               <Route path="/datascience" element={<DataSciencePage />} />
               <Route path="/security" element={<SecurityPage />} />
-              <Route path="/admin" element={<AdminPage user={user} setUser={setUser} />} />
+              <Route path="/admin" element={<AdminPage user={user} />} />
             </Routes>
           </Suspense>
         </main>

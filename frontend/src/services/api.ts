@@ -24,17 +24,44 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export function formatApiError(err: any, fallback = 'Request failed.'): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map((item: any) => {
+        if (typeof item === 'string') return item;
+        const loc = Array.isArray(item?.loc) ? item.loc[item.loc.length - 1] : '';
+        const msg = item?.msg || 'Invalid input';
+        return loc && loc !== 'body' ? `${String(loc).replace('_', ' ')}: ${msg}` : msg;
+      })
+      .join(' • ');
+  }
+  return err?.response?.data?.message || err?.message || fallback;
+}
+
 export const authService = {
   login: async (email: string, password: string) => {
-    const res = await api.post('/auth/login', { email, password });
+    const res = await api.post('/auth/login', { email: email.trim(), password });
     localStorage.setItem('shopmind_token', res.data.access_token);
     localStorage.setItem('shopmind_user', JSON.stringify(res.data.user));
     return res.data;
   },
   register: async (email: string, full_name: string, password: string) => {
-    const res = await api.post('/auth/register', { email, full_name, password });
+    const res = await api.post('/auth/register', {
+      email: email.trim(),
+      full_name: full_name.trim(),
+      password,
+    });
     localStorage.setItem('shopmind_token', res.data.access_token);
     localStorage.setItem('shopmind_user', JSON.stringify(res.data.user));
+    return res.data;
+  },
+  getMe: async () => {
+    const res = await api.get('/auth/me');
+    localStorage.setItem('shopmind_user', JSON.stringify(res.data));
     return res.data;
   },
   logout: () => {
@@ -42,8 +69,14 @@ export const authService = {
     localStorage.removeItem('shopmind_user');
   },
   getStoredUser: () => {
-    const raw = localStorage.getItem('shopmind_user');
-    return raw ? JSON.parse(raw) : null;
+    try {
+      const raw = localStorage.getItem('shopmind_user');
+      const token = localStorage.getItem('shopmind_token');
+      if (!raw || !token) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
   },
 };
 

@@ -19,8 +19,10 @@ import {
   Search,
   ChevronDown,
   BadgeCheck,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-import { authService, wishlistService } from '../services/api';
+import { authService, formatApiError, wishlistService } from '../services/api';
 import { PriceDropAlertData, User } from '../types';
 
 interface NavbarProps {
@@ -35,9 +37,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
   const navigate = useNavigate();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('admin@shopmind.ai');
-  const [password, setPassword] = useState('Admin@ShopMind2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -78,8 +81,18 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
         setShowStudioMenu(false);
       }
     };
+    const handleOpenAuth = (e: Event) => {
+      const custom = e as CustomEvent<{ mode?: 'login' | 'register' }>;
+      setIsLogin(custom?.detail?.mode !== 'register');
+      setAuthError('');
+      setShowAuthModal(true);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('shopmind-open-auth', handleOpenAuth);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('shopmind-open-auth', handleOpenAuth);
+    };
   }, []);
 
   const primaryShopNav = [
@@ -151,28 +164,35 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    const trimmedEmail = email.trim();
+    const trimmedName = fullName.trim();
+    if (!trimmedEmail) {
+      setAuthError('Please enter your email address.');
+      return;
+    }
+    if (!isLogin) {
+      if (trimmedName.length < 2) {
+        setAuthError('Full name must be at least 2 characters.');
+        return;
+      }
+      if (password.length < 8) {
+        setAuthError('Password must be at least 8 characters long.');
+        return;
+      }
+    }
     setLoading(true);
     try {
       const data = isLogin
-        ? await authService.login(email, password)
-        : await authService.register(email, fullName, password);
+        ? await authService.login(trimmedEmail, password)
+        : await authService.register(trimmedEmail, trimmedName, password);
       setUser(data.user);
+      setPassword('');
+      setAuthError('');
       setShowAuthModal(false);
     } catch (err: any) {
-      setAuthError(err?.response?.data?.detail || 'Authentication failed.');
+      setAuthError(formatApiError(err, 'Authentication failed. Please check your credentials and try again.'));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const quickFillRole = (role: 'admin' | 'shopper') => {
-    setIsLogin(true);
-    if (role === 'admin') {
-      setEmail('admin@shopmind.ai');
-      setPassword('Admin@ShopMind2026!');
-    } else {
-      setEmail('demo@shopmind.ai');
-      setPassword('Shopper@2026!');
     }
   };
 
@@ -385,8 +405,8 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
 
             {user ? (
               <div className="flex items-center gap-2">
-                <div className="hidden 2xl:flex flex-col items-end">
-                  <span className="text-xs font-bold text-white">{user.full_name}</span>
+                <div className="hidden md:flex flex-col items-end max-w-[130px]">
+                  <span className="truncate w-full text-right text-xs font-bold text-white">{user.full_name}</span>
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">
                     {user.role}
                   </span>
@@ -405,7 +425,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
               </div>
             ) : (
               <button
-                onClick={() => setShowAuthModal(true)}
+                onClick={() => {
+                  setAuthError('');
+                  setShowAuthModal(true);
+                }}
                 className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-orange-950/30 transition hover:brightness-110"
               >
                 <LogIn className="h-3.5 w-3.5" />
@@ -498,35 +521,13 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   {isLogin ? 'Sign In to ShopMind AI' : 'Create ShopMind Account'}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Sync wishlist, price alerts & saved comparisons
+                  One account for your wishlist, price alerts & saved comparisons
                 </p>
               </div>
             </div>
 
-            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Quick Demo Accounts
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => quickFillRole('admin')}
-                  className="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100"
-                >
-                  Admin Role
-                </button>
-                <button
-                  type="button"
-                  onClick={() => quickFillRole('shopper')}
-                  className="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-100"
-                >
-                  Shopper Role
-                </button>
-              </div>
-            </div>
-
             {authError && (
-              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
                 {authError}
               </div>
             )}
@@ -538,9 +539,11 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   <input
                     type="text"
                     required
+                    minLength={2}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Aarav Sharma"
+                    placeholder="Enter your full name"
+                    autoComplete="name"
                     className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
                   />
                 </div>
@@ -552,25 +555,45 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={isLogin ? 1 : 8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={isLogin ? 'Enter your password' : 'Minimum 8 characters'}
+                    autoComplete={isLogin ? 'current-password' : 'new-password'}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-orange-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {!isLogin && (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Use at least 8 characters.
+                  </p>
+                )}
               </div>
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 py-2.5 text-sm font-bold text-white shadow-md transition hover:brightness-105 disabled:opacity-50"
               >
-                {loading ? 'Authenticating...' : isLogin ? 'Sign In' : 'Create Account'}
+                {loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Create Account'}
               </button>
             </form>
 
@@ -578,7 +601,10 @@ export const Navbar: React.FC<NavbarProps> = ({ user, setUser, compareList, save
               {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
               <button
                 type="button"
-                onClick={() => setIsLogin(!isLogin)}
+                onClick={() => {
+                  setIsLogin(!isLogin);
+                  setAuthError('');
+                }}
                 className="font-bold text-orange-600 hover:underline"
               >
                 {isLogin ? 'Create one' : 'Sign In'}

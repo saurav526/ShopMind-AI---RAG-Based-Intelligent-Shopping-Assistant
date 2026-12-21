@@ -1,15 +1,48 @@
 """FastAPI authentication, RBAC, and rate limiting dependencies."""
 # This module provides FastAPI dependencies for user authentication, role-based access control (RBAC), and rate limiting. It includes functions to enforce rate limits, retrieve the current user, and check for admin privileges, while logging security events using the AISecurityGuard.
+import uuid
 from typing import Optional
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from app.core.security import decode_access_token, rate_limiter
+from app.core.config import IS_VERCEL, settings
+from app.core.security import decode_access_token, hash_password, rate_limiter
 from app.database.session import get_db
 from app.models.models import User
 from app.security.guardrails import AISecurityGuard
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _resolve_user_from_claims(db: Session, payload: dict) -> Optional[User]:
+    """Resolve active user from JWT claims, re-hydrating non-admin users only on ephemeral serverless SQLite."""
+    user_id = payload.get("sub")
+    user = db.query(User).filter(User.id == int(user_id), User.is_active == True).first() if user_id else None
+    if user:
+        return user
+
+    email = (payload.get("email") or "").strip().lower()
+    if email:
+        user = db.query(User).filter(func.lower(User.email) == email, User.is_active == True).first()
+        if user:
+            return user
+
+    if IS_VERCEL and settings.normalized_database_url.startswith("sqlite") and email:
+        role = payload.get("role") or "user"
+        if role == "user":
+            rehydrated = User(
+                email=email,
+                full_name=(payload.get("full_name") or email.split("@")[0])[:120],
+                hashed_password=hash_password(uuid.uuid4().hex + "A1!"),
+                role="user",
+                is_active=True,
+            )
+            db.add(rehydrated)
+            db.commit()
+            db.refresh(rehydrated)
+            return rehydrated
+    return None
 
 
 def enforce_rate_limit(request: Request, db: Session = Depends(get_db)) -> None:
@@ -41,10 +74,7 @@ def get_optional_user(
         return None
     try:
         payload = decode_access_token(credentials.credentials)
-        user_id = payload.get("sub")
-        if not user_id:
-            return None
-        return db.query(User).filter(User.id == int(user_id), User.is_active == True).first()
+        return _resolve_user_from_claims(db, payload)
     except Exception:
         return None
 
@@ -89,8 +119,7 @@ def get_current_user(
         )
         raise exc
 
-    user_id = payload.get("sub")
-    user = db.query(User).filter(User.id == int(user_id), User.is_active == True).first() if user_id else None
+    user = _resolve_user_from_claims(db, payload)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not found or inactive.")
     return user

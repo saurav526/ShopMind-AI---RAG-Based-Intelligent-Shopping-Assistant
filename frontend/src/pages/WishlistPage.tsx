@@ -163,10 +163,14 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!user && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('shopmind-open-auth'))}
+                className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:border-amber-300 hover:bg-amber-100 transition"
+              >
                 <Lock className="h-4 w-4 text-amber-600" />
                 <span>Sign in to sync wishlist & target alerts across sessions.</span>
-              </div>
+              </button>
             )}
             <button
               type="button"
@@ -347,7 +351,14 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
 
         {!user ? (
           <div className="commerce-panel p-8 text-center text-xs text-slate-500">
-            Sign in with Demo Shopper or Admin to save and revisit comparison snapshots.
+            <p>Sign in to save and revisit comparison snapshots across devices.</p>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('shopmind-open-auth'))}
+              className="mt-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2 text-xs font-bold text-white shadow-sm hover:brightness-105"
+            >
+              Sign In
+            </button>
           </div>
         ) : savedComparisons.length === 0 ? (
           <div className="commerce-panel p-8 text-center text-xs text-slate-500">

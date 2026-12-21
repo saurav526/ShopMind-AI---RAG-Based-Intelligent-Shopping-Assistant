@@ -11,10 +11,20 @@ class UserRegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=120)
     password: str = Field(..., min_length=8, max_length=128)
 
+    @field_validator("email", "full_name", mode="before")
+    @classmethod
+    def _strip_text(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
 
 class UserLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _strip_email(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
 
 
 class UserResponse(BaseModel):

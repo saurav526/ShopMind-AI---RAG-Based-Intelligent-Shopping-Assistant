@@ -11,15 +11,14 @@ import {
   AlertTriangle,
   Lock,
 } from 'lucide-react';
-import { adminService, authService, ragService } from '../services/api';
+import { adminService, formatApiError, ragService } from '../services/api';
 import { User } from '../types';
 
 interface AdminPageProps {
   user: User | null;
-  setUser: (u: User | null) => void;
 }
 
-export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
+export const AdminPage: React.FC<AdminPageProps> = ({ user }) => {
   const [health, setHealth] = useState<any>(null);
   const [metrics, setMetrics] = useState<any>(null);
   const [analytics, setAnalytics] = useState<any>(null);
@@ -57,18 +56,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
     loadAdminData();
   }, [user]);
 
-  const handleQuickAdminLogin = async () => {
-    setLoading(true);
-    setErrorMessage('');
-    try {
-      const res = await authService.login('admin@shopmind.ai', 'Admin@ShopMind2026!');
-      setUser(res.user);
-      setStatusMessage('Authenticated as Administrator (admin@shopmind.ai).');
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || 'Admin login failed.');
-    } finally {
-      setLoading(false);
-    }
+  const handleOpenSignIn = () => {
+    window.dispatchEvent(new Event('shopmind-open-auth'));
   };
 
   const handleReindex = async () => {
@@ -82,7 +71,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       );
       loadAdminData();
     } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || 'Vector re-indexing failed.');
+      setErrorMessage(formatApiError(err, 'Vector re-indexing failed.'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +91,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       );
       loadAdminData();
     } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || 'Dataset upload rejected by security validator.');
+      setErrorMessage(formatApiError(err, 'Dataset upload rejected by security validator.'));
     } finally {
       setLoading(false);
       e.target.value = '';
@@ -138,7 +127,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
       setProdDesc('');
       loadAdminData();
     } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || 'Failed to create product.');
+      setErrorMessage(formatApiError(err, 'Failed to create product.'));
     } finally {
       setLoading(false);
     }
@@ -163,12 +152,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
         <div className="flex items-center gap-3">
           {user?.role !== 'admin' ? (
             <button
-              onClick={handleQuickAdminLogin}
-              disabled={loading}
+              type="button"
+              onClick={handleOpenSignIn}
               className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm"
             >
               <Lock className="h-4 w-4" />
-              Authenticate as Admin Architect
+              {user ? 'Switch to Admin Account' : 'Sign In to Manage'}
             </button>
           ) : (
             <button
@@ -314,14 +303,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ user, setUser }) => {
           </h3>
           <p className="mx-auto mt-1 max-w-md text-xs text-slate-600">
             Administrative endpoints enforce strict JWT Role-Based Access Control.
-            Click below to sign in with the pre-seeded Admin Architect credentials.
+            Sign in with an administrator account to upload datasets, re-index vectors, and view audit logs.
           </p>
-          <button
-            onClick={handleQuickAdminLogin}
-            className="mt-4 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
-          >
-            Sign In as Admin (admin@shopmind.ai)
-          </button>
+          {!user && (
+            <button
+              type="button"
+              onClick={handleOpenSignIn}
+              className="mt-4 rounded-xl bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
+            >
+              Sign In
+            </button>
+          )}
         </div>
       ) : (
         <>

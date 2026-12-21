@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.agents.shopping_agent import shopping_agent
-from app.core.config import BASE_DIR, DATA_DIR, logger, settings
+from app.core.config import BACKEND_DIR, BASE_DIR, DATA_DIR, IS_VERCEL, WRITABLE_DATA_DIR, logger, settings
 from app.models.models import EvaluationResult, EvaluationRun
 
 
@@ -238,18 +238,23 @@ class RAGEvaluator:
     def load_evaluation_dataset() -> Dict[str, Any]:
         candidates = [
             DATA_DIR / "evaluation_questions.json",
+            BACKEND_DIR / "evaluation_dataset" / "evaluation_questions.json",
             BASE_DIR / "backend" / "evaluation_dataset" / "evaluation_questions.json",
+            WRITABLE_DATA_DIR / "evaluation_questions.json",
         ]
         for path in candidates:
             if path.exists():
                 with open(path, mode="r", encoding="utf-8") as f:
                     return json.load(f)
-        # Regenerate if missing
+        # Regenerate into writable storage if missing
         from app.database.seed_generator import generate_datasets
 
         generate_datasets()
-        with open(DATA_DIR / "evaluation_questions.json", mode="r", encoding="utf-8") as f:
-            return json.load(f)
+        for fallback in [WRITABLE_DATA_DIR / "evaluation_questions.json", DATA_DIR / "evaluation_questions.json"]:
+            if fallback.exists():
+                with open(fallback, mode="r", encoding="utf-8") as f:
+                    return json.load(f)
+        raise FileNotFoundError("Evaluation dataset evaluation_questions.json could not be located or generated.")
 
     @classmethod
     def run_evaluation(
@@ -303,13 +308,19 @@ class RAGEvaluator:
             expected_answer = q_item.get("expected_answer", "")
 
             t0 = time.perf_counter()
-            agent_out = shopping_agent.run(
-                db=db,
-                query=query_text,
-                prior_constraints=q_item.get("prior_constraints"),
-                last_recommended_ids=q_item.get("last_recommended_ids"),
-                endpoint="/api/evaluation/run",
-            )
+            prev_key = settings.GEMINI_API_KEY
+            if IS_VERCEL and len(questions) >= 25:
+                settings.GEMINI_API_KEY = ""
+            try:
+                agent_out = shopping_agent.run(
+                    db=db,
+                    query=query_text,
+                    prior_constraints=q_item.get("prior_constraints"),
+                    last_recommended_ids=q_item.get("last_recommended_ids"),
+                    endpoint="/api/evaluation/run",
+                )
+            finally:
+                settings.GEMINI_API_KEY = prev_key
             elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
 
             retrieved_cards = agent_out["recommended_products"]
