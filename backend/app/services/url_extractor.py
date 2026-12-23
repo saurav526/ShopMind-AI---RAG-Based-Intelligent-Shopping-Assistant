@@ -6,7 +6,7 @@ import os
 import re
 import socket
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -20,7 +20,7 @@ except Exception:
 from app.core.config import logger, settings
 from app.security.guardrails import AISecurityGuard
 
-MAX_HTML_BYTES = 2 * 1024 * 1024  # 2 MB cap per fetched webpage
+MAX_HTML_BYTES = 5 * 1024 * 1024  # 5 MB cap per fetched webpage
 REQUEST_TIMEOUT_SEC = 12.0
 
 SPEC_KEY_ALIASES = {
@@ -134,8 +134,76 @@ def validate_external_url(raw_url: str, resolve_dns: bool = True) -> str:
 def _clean_text(value: Any) -> str:
     if value is None:
         return ""
-    text = re.sub(r"\s+", " ", str(value)).strip()
+    # Strip invisible directional marks (\u200e, \u200f) and zero-width chars common in Amazon specs
+    cleaned = re.sub(r"[\u200b-\u200f\ufeff]", "", str(value))
+    text = re.sub(r"\s+", " ", cleaned).strip()
     return text
+
+
+_NOISE_QUERY_PARAMS = {
+    "ref", "ref_", "crid", "dib", "dib_tag", "qid", "sprefix", "sr", "aref", "sp_csd",
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid",
+}
+
+
+def _strip_tracking_params(url: str) -> str:
+    """Removes harmless share/referral tracking params while preserving product identifiers (pid, th, variant)."""
+    parsed = urlparse(url)
+    if not parsed.query:
+        return url
+    qs = parse_qs(parsed.query, keep_blank_values=False)
+    kept = {
+        k: v for k, v in qs.items()
+        if k.lower() not in _NOISE_QUERY_PARAMS and not k.lower().startswith(("pf_rd_", "pd_rd_"))
+    }
+    new_query = urlencode(kept, doseq=True)
+    return urlunparse(parsed._replace(query=new_query))
+
+
+def _extract_fallback_metadata_from_url(url: str) -> Dict[str, Any]:
+    """Extracts clean domain, readable product title slug, and ASIN/PID from a product URL."""
+    parsed = urlparse(url)
+    domain = (parsed.hostname or "external-site").replace("www.", "")
+    qs = parse_qs(parsed.query)
+    specs: Dict[str, str] = {}
+
+    asin_match = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})(?:/|$|\?)", parsed.path, re.I)
+    if asin_match:
+        specs["asin"] = asin_match.group(1).upper()
+    if qs.get("pid"):
+        specs["pid"] = _clean_text(qs["pid"][0])
+
+    # Extract readable title slug from path segments (skip generic tokens like dp, gp, product, s, dl, p, itm...)
+    skip_segs = {"dp", "gp", "product", "products", "p", "s", "dl", "item", "buy", "in", "en"}
+    segments = [seg for seg in parsed.path.split("/") if seg and seg.lower() not in skip_segs]
+    best_slug = ""
+    for seg in segments:
+        if re.fullmatch(r"[A-Z0-9]{8,14}", seg) or re.fullmatch(r"itm[a-z0-9]+", seg, re.I):
+            continue
+        if "-" in seg and len(seg) > len(best_slug):
+            best_slug = seg
+
+    title_from_slug = ""
+    if best_slug:
+        words = [w for w in re.split(r"[-_]+", best_slug) if w]
+        if len(words) >= 2:
+            title_from_slug = " ".join(
+                w.upper() if w.lower() in {"pvc", "usb", "led", "hd", "fhd", "4k", "5g", "ssd", "ram", "gb"} else w.capitalize()
+                for w in words[:16]
+            )
+
+    brand_guess = domain.split(".")[0].capitalize()
+    if title_from_slug:
+        first_word = title_from_slug.split()[0]
+        if len(first_word) >= 2 and first_word.lower() not in {"buy", "online", "best", "new"}:
+            brand_guess = first_word
+
+    return {
+        "domain": domain,
+        "title": title_from_slug,
+        "brand": brand_guess,
+        "specs": specs,
+    }
 
 
 def _canonical_spec_key(raw_key: str) -> str:
@@ -318,28 +386,101 @@ def _extract_html_specs(soup: BeautifulSoup) -> Dict[str, str]:
     return specs
 
 
+_SNIPPET_NOISE_LINES = {
+    "add to cart", "buy now", "wishlist", "add to wishlist", "share", "highlights",
+    "specifications", "important information", "product details", "technical details",
+    "about this item", "see more product details", "ratings & reviews", "delivered",
+    "free delivery", "secure transaction", "returns policy", "cash on delivery",
+    "in stock", "out of stock", "quantity", "qty", "color", "colour", "size",
+}
+
+_KNOWN_TABULAR_KEYS = {
+    "brand", "manufacturer", "material", "weight", "item weight", "dimensions",
+    "item dimensions lxwxh", "color", "colour", "size", "sport type", "ideal for",
+    "age range", "model name", "model number", "item model number", "country of origin",
+    "net quantity", "asin", "processor", "ram", "storage", "display", "battery",
+    "camera", "gpu", "os", "warranty", "connectivity", "type", "grip", "blade",
+}
+
+
 def parse_manual_snippet(snippet: str) -> Dict[str, Any]:
-    """Parses optional user-pasted product specs/description text when a third-party site blocks automated fetching."""
+    """Parses optional user-pasted product specs/description text (including Amazon/Flipkart copy-paste)."""
     specs: Dict[str, str] = {}
     features: List[str] = []
     price = None
     currency = "INR"
     rating = None
+    review_count = 0
     name = ""
+    brand = ""
 
-    lines = [line.strip() for line in (snippet or "").splitlines() if line.strip()]
-    for idx, line in enumerate(lines):
-        if idx == 0 and ":" not in line and len(line) <= 140:
+    raw_lines = [_clean_text(line) for line in (snippet or "").splitlines() if _clean_text(line)]
+    lines = [
+        l for l in raw_lines
+        if l.lower().rstrip(":") not in _SNIPPET_NOISE_LINES and not re.fullmatch(r"[-+]?\d+%\s*(?:off)?", l, re.I)
+    ]
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        lower_l = line.lower()
+
+        # Tab-separated Key\tValue (from browser table selection)
+        if "\t" in line:
+            parts = [p.strip() for p in re.split(r"\t+", line) if p.strip()]
+            if len(parts) == 2 and 2 <= len(parts[0]) <= 40:
+                ck = _canonical_spec_key(parts[0])
+                if ck == "brand" and not brand:
+                    brand = parts[1]
+                elif ck:
+                    specs[ck] = parts[1]
+                i += 1
+                continue
+
+        # Prefer first non-metadata, non-price line as product title
+        if (
+            not name
+            and ":" not in line
+            and not re.match(r"^(?:₹|rs\.?|inr|\$|€|£|m\.?r\.?p\.?)", lower_l)
+            and not re.fullmatch(r"[\d.,]+\s*(?:★|\*|out of 5|ratings?|reviews?).*", lower_l)
+            and len(line) <= 180
+        ):
             name = line
-        if price is None and re.search(r"(?:₹|rs\.?|\$|€|£|price)", line, re.I):
-            p_val, cur = _parse_price_and_currency(line)
-            if p_val:
-                price = p_val
-                currency = cur
+            i += 1
+            continue
+
+        # Review / Rating counts
+        rev_m = re.search(r"([\d,]+)\s*(?:customer\s*)?(?:ratings?|reviews?)", line, re.I)
+        if rev_m and review_count == 0:
+            try:
+                review_count = int(rev_m.group(1).replace(",", ""))
+            except ValueError:
+                pass
+
+        # Ratings (4.2 out of 5 / 4.2★ / 4.2 / 5)
         if rating is None:
             rm = re.search(r"(\d\.\d)\s*(?:/\s*5|out of 5|stars?|★)", line, re.I)
+            if not rm and re.fullmatch(r"[0-4]\.\d|5\.0", line):
+                rm = re.match(r"(\d\.\d)", line)
             if rm:
-                rating = min(5.0, float(rm.group(1)))
+                val = float(rm.group(1))
+                if 0 <= val <= 5.0:
+                    rating = val
+                    i += 1
+                    continue
+
+        # Prices (skip pure M.R.P. line if selling price also appears)
+        if price is None and re.search(r"(?:₹|rs\.?|inr|\$|€|£|price)", line, re.I):
+            if not (lower_l.startswith(("m.r.p", "mrp")) and "₹" not in line[5:]):
+                p_val, cur = _parse_price_and_currency(line)
+                if p_val:
+                    price = p_val
+                    currency = cur
+                    if ":" not in line:
+                        i += 1
+                        continue
+
+        # Key: Value specs
         if ":" in line:
             k, v = line.split(":", 1)
             ck = _canonical_spec_key(k)
@@ -349,20 +490,105 @@ def parse_manual_snippet(snippet: str) -> Dict[str, Any]:
                 if p_val:
                     price = p_val
                     currency = cur
-            elif ck and cv and len(ck) <= 40:
+            elif ck in ("brand", "manufacturer") and cv and not brand:
+                brand = cv
                 specs[ck] = cv
-        elif len(line) <= 100 and line != name:
+            elif ck and cv and 2 <= len(ck) <= 40 and len(cv) <= 180:
+                specs[ck] = cv
+            i += 1
+            continue
+
+        # Alternating Key \n Value spec lines (typical Flipkart/Amazon spec table copy-paste)
+        if (
+            i + 1 < len(lines)
+            and (lower_l in _KNOWN_TABULAR_KEYS or (2 <= len(line.split()) <= 3 and len(line) <= 28))
+            and ":" not in lines[i + 1]
+            and len(lines[i + 1]) <= 100
+            and not re.match(r"^[₹$€£]", lines[i + 1])
+            and lines[i + 1].lower() not in _KNOWN_TABULAR_KEYS
+        ):
+            ck = _canonical_spec_key(line)
+            cv = lines[i + 1]
+            if ck == "brand" and not brand:
+                brand = cv
+            if ck and cv:
+                specs[ck] = cv
+                i += 2
+                continue
+
+        if 8 <= len(line) <= 160 and line != name:
             features.append(line.lstrip("•-* "))
+        i += 1
+
+    if not brand and specs.get("brand"):
+        brand = specs["brand"]
+    elif not brand and name:
+        first_w = name.split()[0]
+        if len(first_w) >= 2 and first_w.lower() not in {"buy", "new", "combo"}:
+            brand = first_w
 
     return {
         "name": name,
+        "brand": brand,
         "price": price,
         "currency": currency,
         "rating": rating,
+        "review_count": review_count,
         "specifications": specs,
         "features": features[:8],
         "description": _clean_text(" ".join(lines[:4])),
     }
+
+
+def _extract_flipkart_state_specs(html: str) -> Tuple[Dict[str, str], List[str]]:
+    """Extracts structured specification pairs from Flipkart SSR window.__INITIAL_STATE__ JSON."""
+    specs: Dict[str, str] = {}
+    features: List[str] = []
+    m = re.search(r"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});?\s*</script>", html, re.S)
+    if not m:
+        return specs, features
+    state_txt = m.group(1)
+    # Match label_1 then label_0 OR label_0 then label_1 pairs used in Flipkart spec rows
+    pattern_a = re.finditer(
+        r'"label_1"\s*:\s*\{\s*"value"\s*:\s*\{\s*"text"\s*:\s*\[\s*"([^"]{1,140})"\s*\]\s*\}\s*\}\s*,\s*"label_0"\s*:\s*\{\s*"value"\s*:\s*\{\s*"text"\s*:\s*"([^"]{2,45})"',
+        state_txt,
+    )
+    pattern_b = re.finditer(
+        r'"label_0"\s*:\s*\{\s*"value"\s*:\s*\{\s*"text"\s*:\s*"([^"]{2,45})"\s*\}\s*\}\s*,\s*"label_1"\s*:\s*\{\s*"value"\s*:\s*\{\s*"text"\s*:\s*\[\s*"([^"]{1,140})"\s*\]',
+        state_txt,
+    )
+    def _decode_json_str(raw_s: str) -> str:
+        try:
+            return _clean_text(json.loads(f'"{raw_s}"'))
+        except Exception:
+            return _clean_text(raw_s)
+
+    for match in pattern_a:
+        val, key = match.group(1), match.group(2)
+        ck = _canonical_spec_key(_decode_json_str(key))
+        cv = _decode_json_str(val)
+        if ck and cv and ck not in specs and len(specs) < 20:
+            specs[ck] = cv
+    for match in pattern_b:
+        key, val = match.group(1), match.group(2)
+        ck = _canonical_spec_key(_decode_json_str(key))
+        cv = _decode_json_str(val)
+        if ck and cv and ck not in specs and len(specs) < 20:
+            specs[ck] = cv
+
+    # Also extract Flipkart attribute ratings (e.g., {"parameter":"Material","rating":"4.3"})
+    for pm in re.finditer(r'"parameter"\s*:\s*"([^"]{2,30})"\s*,\s*"rating"\s*:\s*"(\d\.\d)"', state_txt):
+        features.append(f"{pm.group(1)} rated {pm.group(2)}/5 by buyers")
+    return specs, features[:6]
+
+
+def _clean_product_title(raw_title: str) -> str:
+    title = _clean_text(raw_title)
+    if not title:
+        return ""
+    title = re.sub(r"^Buy\s+", "", title, flags=re.I)
+    title = re.sub(r"\s*[:|\-–]\s*(?:Amazon\.in|Amazon\.com|Flipkart\.com|Online at Low Prices.*|Buy .* Online at Best Prices.*)$", "", title, flags=re.I)
+    return _clean_text(title)
 
 
 def extract_product_from_html(
@@ -371,28 +597,21 @@ def extract_product_from_html(
     db: Optional[Session] = None,
     manual_snippet: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Parses HTML using JSON-LD, OpenGraph, microdata, and spec tables, and sanitizes against indirect injection."""
+    """Parses HTML using JSON-LD, OpenGraph, retailer selectors (Amazon/Flipkart), and spec tables, and sanitizes against indirect injection."""
     parsed_url = urlparse(url)
     domain = (parsed_url.hostname or "external-site").replace("www.", "")
+    url_meta = _extract_fallback_metadata_from_url(url)
     soup = BeautifulSoup(html, "lxml")
 
-    # Remove script/style noise before reading visible tags (preserve application/ld+json first)
+    # Extract JSON-LD & Flipkart initial state before removing <script> tags
     json_ld = _extract_json_ld_products(soup)
+    fk_specs, fk_features = _extract_flipkart_state_specs(html) if "flipkart" in domain else ({}, [])
 
     og_title = ""
     og_desc = ""
     og_image = ""
     site_brand = ""
 
-    meta_map = {
-        "og:title": "og_title",
-        "twitter:title": "og_title",
-        "og:description": "og_desc",
-        "description": "og_desc",
-        "og:image": "og_image",
-        "product:brand": "site_brand",
-        "og:site_name": "site_brand",
-    }
     for tag in soup.find_all("meta"):
         key = (tag.get("property") or tag.get("name") or "").lower().strip()
         content = _clean_text(tag.get("content"))
@@ -413,25 +632,61 @@ def extract_product_from_html(
         elif key == "product:price:currency" and "currency" not in json_ld:
             json_ld["currency"] = content.upper()
 
+    amz_title_el = soup.select_one("#productTitle, #title span, span.VU-ZEz, span.B_NuCI")
+    amz_title = _clean_text(amz_title_el.get_text(" ", strip=True)) if amz_title_el else ""
     h1 = soup.find("h1")
     h1_text = _clean_text(h1.get_text(" ", strip=True)) if h1 else ""
     title_text = _clean_text(soup.title.string) if soup.title and soup.title.string else ""
 
-    name = json_ld.get("name") or h1_text or og_title or title_text or f"Product from {domain}"
+    raw_name = json_ld.get("name") or amz_title or h1_text or og_title or title_text or url_meta.get("title") or f"Product from {domain}"
+    name = _clean_product_title(raw_name) or raw_name
     description = json_ld.get("description") or og_desc or ""
-    brand = json_ld.get("brand") or site_brand or domain.split(".")[0].capitalize()
+    brand = json_ld.get("brand") or site_brand or url_meta.get("brand") or domain.split(".")[0].capitalize()
+    brand = re.sub(r"^(?:Visit the\s+|Brand:\s*)", "", brand, flags=re.I)
+    brand = re.sub(r"\s+Store$", "", brand, flags=re.I)
+
     image_url = json_ld.get("image_url") or og_image or ""
+    if not image_url:
+        img_selectors = [
+            "#landingImage",
+            "#imgTagWrapperId img",
+            "img[data-old-hires]",
+            "img._396cs4",
+            "img.DByuf4",
+            "img[src*='flixcart.com/image']",
+            "img[itemprop='image']",
+        ]
+        for sel in img_selectors:
+            img_el = soup.select_one(sel)
+            if img_el:
+                candidate = img_el.get("data-old-hires") or img_el.get("src") or ""
+                if not candidate and img_el.get("data-a-dynamic-image"):
+                    try:
+                        dyn = json.loads(img_el["data-a-dynamic-image"])
+                        if isinstance(dyn, dict) and dyn:
+                            candidate = next(iter(dyn.keys()))
+                    except Exception:
+                        pass
+                if candidate and not candidate.startswith("data:"):
+                    image_url = _clean_text(candidate)
+                    break
     if image_url and not image_url.startswith("http"):
         image_url = urljoin(url, image_url)
 
     price = json_ld.get("price")
     currency = json_ld.get("currency", "INR")
     if price is None:
-        # Microdata & common price selectors
         price_selectors = [
             "[itemprop='price']",
+            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+            "#corePrice_feature_div .a-price .a-offscreen",
+            ".apexPriceToPay .a-offscreen",
+            "#priceblock_ourprice",
+            "#priceblock_dealprice",
             ".a-price .a-offscreen",
-            ".Nx9bqj",
+            "div.Nx9bqj.CxhGGd",
+            "div.Nx9bqj",
+            "div._30jeq3",
             ".price",
             "[data-price]",
             "[class*='product-price']",
@@ -450,31 +705,64 @@ def extract_product_from_html(
     rating = json_ld.get("rating")
     review_count = json_ld.get("review_count", 0)
     if rating is None:
-        r_el = soup.select_one("[itemprop='ratingValue'], [class*='rating']")
+        r_el = soup.select_one("#acrPopover, [data-hook='rating-out-of-text'], div.XQDdHH, [itemprop='ratingValue'], [class*='rating']")
         if r_el:
-            rm = re.search(r"(\d\.\d)", r_el.get("content") or r_el.get_text(" ", strip=True))
+            rat_raw = r_el.get("title") or r_el.get("content") or r_el.get_text(" ", strip=True)
+            rm = re.search(r"(\d\.\d)", rat_raw)
             if rm:
                 val = float(rm.group(1))
                 if 0 <= val <= 5.0:
                     rating = val
+    if not review_count:
+        rev_el = soup.select_one("#acrCustomerReviewText, span._2_R_DZ, span.Wphh3N, [data-hook='total-review-count']")
+        if rev_el:
+            rev_m = re.search(r"([\d,]+)", rev_el.get_text(" ", strip=True))
+            if rev_m:
+                try:
+                    review_count = int(rev_m.group(1).replace(",", ""))
+                except ValueError:
+                    pass
 
-    # Extract specifications from HTML tables/lists
-    for tag in soup(["script", "style", "noscript", "svg"]):
+    # Extract Amazon feature bullets and specs before removing <script>
+    amz_bullets = [
+        _clean_text(li.get_text(" ", strip=True))
+        for li in soup.select("#feature-bullets ul li span.a-list-item, div.xFVion ul li, li._7eSDEz")
+        if 12 <= len(_clean_text(li.get_text(" ", strip=True))) <= 220
+    ][:6]
+
+    for tag in soup(["script", "style", "noscript", "svg", "header", "nav", "footer"]):
         tag.decompose()
     html_specs = _extract_html_specs(soup)
-    specs: Dict[str, str] = {**html_specs, **(json_ld.get("specs") or {})}
+
+    # Also check Amazon detailBullets list rows
+    for li in soup.select("#detailBullets_feature_div li"):
+        txt = _clean_text(li.get_text(" ", strip=True))
+        if ":" in txt and len(txt) < 180:
+            kp, vp = txt.split(":", 1)
+            ck = _canonical_spec_key(kp)
+            cv = _clean_text(vp)
+            if ck and cv and ck not in html_specs:
+                html_specs[ck] = cv
+
+    specs: Dict[str, str] = {**(url_meta.get("specs") or {}), **fk_specs, **html_specs, **(json_ld.get("specs") or {})}
+    if specs.get("manufacturer") and brand.lower() in domain.lower():
+        brand = specs["manufacturer"].split(",")[0].strip()[:60]
 
     # Merge optional user manual snippet
-    features: List[str] = list(json_ld.get("features") or [])
+    features: List[str] = list(json_ld.get("features") or []) or amz_bullets or fk_features
     if manual_snippet:
         parsed_manual = parse_manual_snippet(manual_snippet)
         if parsed_manual.get("name") and (not name or name.startswith("Product from")):
             name = parsed_manual["name"]
+        if parsed_manual.get("brand") and brand.lower() in domain.lower():
+            brand = parsed_manual["brand"]
         if parsed_manual.get("price") and price is None:
             price = parsed_manual["price"]
             currency = parsed_manual["currency"]
         if parsed_manual.get("rating") and rating is None:
             rating = parsed_manual["rating"]
+        if parsed_manual.get("review_count") and not review_count:
+            review_count = parsed_manual["review_count"]
         if parsed_manual.get("description") and not description:
             description = parsed_manual["description"]
         specs.update(parsed_manual.get("specifications") or {})
@@ -486,7 +774,9 @@ def extract_product_from_html(
     if not features:
         for li in soup.select("ul li"):
             txt = _clean_text(li.get_text(" ", strip=True))
-            if 15 <= len(txt) <= 130 and not any(x in txt.lower() for x in ["privacy", "cookie", "terms", "sign in", "cart"]):
+            if 15 <= len(txt) <= 130 and not any(
+                x in txt.lower() for x in ["privacy", "cookie", "terms", "sign in", "cart", "my profile", "wishlist", "orders"]
+            ):
                 features.append(txt)
             if len(features) >= 6:
                 break
@@ -525,6 +815,69 @@ def extract_product_from_html(
     }
 
 
+def _build_fallback_product_record(
+    url: str,
+    manual_snippet: Optional[str],
+    warning_msg: str,
+    blocked: bool = True,
+) -> Dict[str, Any]:
+    """Builds a grounded fallback record from URL slug metadata and optional user-supplied text."""
+    url_meta = _extract_fallback_metadata_from_url(url)
+    domain = url_meta["domain"]
+
+    if manual_snippet and manual_snippet.strip():
+        parsed_manual = parse_manual_snippet(manual_snippet)
+        merged_specs = {**(url_meta.get("specs") or {}), **(parsed_manual.get("specifications") or {})}
+        name = parsed_manual.get("name") or url_meta.get("title") or f"Product from {domain}"
+        brand = parsed_manual.get("brand") or url_meta.get("brand") or domain.split(".")[0].capitalize()
+        currency = parsed_manual.get("currency", "INR")
+        return {
+            "name": name,
+            "brand": brand,
+            "category": "External Product (User Snippet)",
+            "description": parsed_manual.get("description") or "Parsed from user-supplied product details.",
+            "price": parsed_manual.get("price"),
+            "currency": currency,
+            "currency_symbol": CURRENCY_SYMBOLS.get(currency, "₹"),
+            "rating": parsed_manual.get("rating"),
+            "review_count": parsed_manual.get("review_count", 0),
+            "availability": "Check Website",
+            "image_url": "",
+            "source_url": url,
+            "source_domain": domain,
+            "specifications": merged_specs,
+            "features": parsed_manual.get("features") or [],
+            "extraction_method": "User-Supplied Snippet Fallback + URL Metadata",
+            "fetch_status": "SNIPPET_FALLBACK",
+            "warning": warning_msg,
+        }
+
+    slug_title = url_meta.get("title")
+    status_label = "BLOCKED_BY_SITE" if blocked else "UNREACHABLE"
+    return {
+        "name": slug_title or (f"Unfetched Product ({domain})" if blocked else f"Unreachable Product ({domain})"),
+        "brand": url_meta.get("brand") or domain.split(".")[0].capitalize(),
+        "category": "External Product",
+        "description": (
+            f"{warning_msg} Paste the product title, price, rating, or specifications copied from your open browser tab below to include full comparison metrics."
+        ),
+        "price": None,
+        "currency": "INR",
+        "currency_symbol": "₹",
+        "rating": None,
+        "review_count": 0,
+        "availability": "Unknown (Blocked)" if blocked else "Unreachable",
+        "image_url": "",
+        "source_url": url,
+        "source_domain": domain,
+        "specifications": url_meta.get("specs") or {},
+        "features": [],
+        "extraction_method": "Resolved URL Metadata (Target Blocked Server Fetch)" if blocked else "Fetch Failed",
+        "fetch_status": status_label,
+        "warning": warning_msg,
+    }
+
+
 def fetch_and_extract_product(
     url: str,
     db: Optional[Session] = None,
@@ -534,15 +887,16 @@ def fetch_and_extract_product(
 ) -> Dict[str, Any]:
     """Safely validates URL against SSRF, fetches webpage HTML, and extracts structured product specifications."""
     validated_url = validate_external_url(url, resolve_dns=resolve_dns)
-    domain = (urlparse(validated_url).hostname or "external-site").replace("www.", "")
+    fetch_url = _strip_tracking_params(validated_url)
 
     headers = {
         "User-Agent": (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
         ),
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
+        "Upgrade-Insecure-Requests": "1",
     }
 
     own_client = http_client is None
@@ -554,67 +908,30 @@ def fetch_and_extract_product(
     )
 
     try:
-        resp = client.get(validated_url)
+        resp = client.get(fetch_url)
         final_url = str(resp.url)
-        # Re-check final redirect target against SSRF
-        if final_url != validated_url:
+        if final_url != fetch_url:
             validate_external_url(final_url, resolve_dns=resolve_dns)
 
         html_text = resp.text[:MAX_HTML_BYTES]
         lower_html = html_text.lower()
-
         is_bot_blocked = resp.status_code in (403, 429, 503) or any(
             marker in lower_html for marker in CAPTCHA_OR_BOT_MARKERS
         )
 
         if resp.status_code >= 400 or is_bot_blocked:
-            # If user provided manual snippet fallback, parse that transparently instead of failing completely
-            if manual_snippet and manual_snippet.strip():
-                parsed_manual = parse_manual_snippet(manual_snippet)
-                return {
-                    "name": parsed_manual.get("name") or f"Product from {domain}",
-                    "brand": domain.split(".")[0].capitalize(),
-                    "category": "External Product (User Snippet)",
-                    "description": parsed_manual.get("description") or "Parsed from user-supplied product snippet.",
-                    "price": parsed_manual.get("price"),
-                    "currency": parsed_manual.get("currency", "INR"),
-                    "currency_symbol": CURRENCY_SYMBOLS.get(parsed_manual.get("currency", "INR"), "₹"),
-                    "rating": parsed_manual.get("rating"),
-                    "review_count": 0,
-                    "availability": "Check Website",
-                    "image_url": "",
-                    "source_url": validated_url,
-                    "source_domain": domain,
-                    "specifications": parsed_manual.get("specifications") or {},
-                    "features": parsed_manual.get("features") or [],
-                    "extraction_method": "User-Supplied Snippet Fallback (Website Blocked Automated Fetch)",
-                    "fetch_status": "SNIPPET_FALLBACK",
-                    "warning": f"{domain} returned HTTP {resp.status_code} / anti-bot gate; parsed user-supplied details.",
-                }
-
-            return {
-                "name": f"Unfetched Product ({domain})",
-                "brand": domain.split(".")[0].capitalize(),
-                "category": "External Product",
-                "description": (
-                    f"Direct automated fetch from {domain} was blocked (HTTP {resp.status_code} / anti-bot or CAPTCHA protection). "
-                    "Paste the product specifications or description in the fallback box to compare every attribute."
-                ),
-                "price": None,
-                "currency": "INR",
-                "currency_symbol": "₹",
-                "rating": None,
-                "review_count": 0,
-                "availability": "Unknown (Blocked)",
-                "image_url": "",
-                "source_url": validated_url,
-                "source_domain": domain,
-                "specifications": {},
-                "features": [],
-                "extraction_method": "Blocked by Target Site Bot Protection",
-                "fetch_status": "BLOCKED_BY_SITE",
-                "warning": f"{domain} blocked automated access (HTTP {resp.status_code} or anti-bot gate). Never bypassed.",
-            }
+            final_domain = (urlparse(final_url).hostname or "external-site").replace("www.", "")
+            reason = (
+                f"{final_domain} returned HTTP {resp.status_code} (rate-limit / automated access gate)"
+                if resp.status_code >= 400
+                else f"{final_domain} presented a CAPTCHA / anti-bot gate (never bypassed)"
+            )
+            return _build_fallback_product_record(
+                url=final_url,
+                manual_snippet=manual_snippet,
+                warning_msg=reason,
+                blocked=True,
+            )
 
         return extract_product_from_html(
             url=final_url,
@@ -626,50 +943,14 @@ def fetch_and_extract_product(
     except ValueError:
         raise
     except Exception as exc:
-        logger.warning(f"External product URL fetch failed for {validated_url}: {exc}")
-        if manual_snippet and manual_snippet.strip():
-            parsed_manual = parse_manual_snippet(manual_snippet)
-            return {
-                "name": parsed_manual.get("name") or f"Product from {domain}",
-                "brand": domain.split(".")[0].capitalize(),
-                "category": "External Product (User Snippet)",
-                "description": parsed_manual.get("description") or "Parsed from user-supplied product snippet.",
-                "price": parsed_manual.get("price"),
-                "currency": parsed_manual.get("currency", "INR"),
-                "currency_symbol": CURRENCY_SYMBOLS.get(parsed_manual.get("currency", "INR"), "₹"),
-                "rating": parsed_manual.get("rating"),
-                "review_count": 0,
-                "availability": "Check Website",
-                "image_url": "",
-                "source_url": validated_url,
-                "source_domain": domain,
-                "specifications": parsed_manual.get("specifications") or {},
-                "features": parsed_manual.get("features") or [],
-                "extraction_method": "User-Supplied Snippet Fallback (Network Unreachable)",
-                "fetch_status": "SNIPPET_FALLBACK",
-                "warning": f"Could not connect to {domain} ({exc}); parsed user-supplied details.",
-            }
-
-        return {
-            "name": f"Unreachable Product ({domain})",
-            "brand": domain.split(".")[0].capitalize(),
-            "category": "External Product",
-            "description": f"Could not fetch webpage from {domain}: {exc}",
-            "price": None,
-            "currency": "INR",
-            "currency_symbol": "₹",
-            "rating": None,
-            "review_count": 0,
-            "availability": "Unreachable",
-            "image_url": "",
-            "source_url": validated_url,
-            "source_domain": domain,
-            "specifications": {},
-            "features": [],
-            "extraction_method": "Fetch Failed",
-            "fetch_status": "UNREACHABLE",
-            "warning": f"Unable to reach {domain}: {exc}",
-        }
+        logger.warning(f"External product URL fetch failed for {fetch_url}: {exc}")
+        domain = (urlparse(fetch_url).hostname or "external-site").replace("www.", "")
+        return _build_fallback_product_record(
+            url=fetch_url,
+            manual_snippet=manual_snippet,
+            warning_msg=f"Could not connect to {domain} ({exc})",
+            blocked=False,
+        )
     finally:
         if own_client:
             client.close()
@@ -681,19 +962,59 @@ def _build_external_comparison_conclusion(
     focus_criteria: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Generates a comprehensive grounded conclusion and winner breakdown across extracted external products."""
-    fetched_rows = [r for r in rows if r["fetch_status"] != "BLOCKED_BY_SITE" and r["fetch_status"] != "UNREACHABLE"]
+    fetched_rows = [r for r in rows if r["fetch_status"] not in ("BLOCKED_BY_SITE", "UNREACHABLE")]
     if len(fetched_rows) < 2:
-        blocked_domains = [r["source_domain"] for r in rows if r["fetch_status"] in ("BLOCKED_BY_SITE", "UNREACHABLE")]
+        blocked_rows = [r for r in rows if r["fetch_status"] in ("BLOCKED_BY_SITE", "UNREACHABLE")]
+        blocked_domains = list(dict.fromkeys(r["source_domain"] for r in blocked_rows))
+
+        summary_lines = [
+            f"### Extraction Breakdown ({len(fetched_rows)}/{len(rows)} Sources Loaded Full Details)\n"
+        ]
+        for r in fetched_rows:
+            price_str = f"{r['currency_symbol']}{r['price']:,.2f}" if r["price"] is not None else "Price unavailable"
+            rating_str = f"{r['rating']}/5 ({r['review_count']:,} reviews)" if r["rating"] is not None else "Rating unavailable"
+            spec_preview = " | ".join(f"**{k.title()}**: {v}" for k, v in list(r["specifications"].items())[:6]) or "No spec table exposed"
+            summary_lines.append(
+                f"- **{r['name']}** (`{r['source_domain']}`) — **Fetched** · {price_str} · {rating_str}\n"
+                f"  - *Extracted Specs*: {spec_preview}"
+            )
+        for r in blocked_rows:
+            spec_preview = " | ".join(f"**{k.upper()}**: {v}" for k, v in list(r["specifications"].items())[:4])
+            summary_lines.append(
+                f"- **{r['name']}** (`{r['source_domain']}`) — **Blocked by Storefront Rate-Limit**\n"
+                f"  - *Reason*: {r.get('warning') or 'Automated server fetch blocked'}"
+                + (f"\n  - *Resolved URL Identifiers*: {spec_preview}" if spec_preview else "")
+            )
+        summary_lines.append(
+            "\n**Quick Fix (5 Seconds — No Scraping Workaround Needed):**\n"
+            "1. Open the blocked product tab in your browser, highlight & copy the product **title, price, rating, and highlights/specs**.\n"
+            "2. Paste them directly into the amber fallback box under the blocked URL above (plain copy-paste works—no special formatting required) and click **Fetch & Compare Products**."
+        )
+
+        headline = (
+            f"Partial Extraction: {len(fetched_rows)} of {len(rows)} Links Loaded — Paste Blocked Store Details to Finish"
+            if fetched_rows
+            else "Automated Fetch Rate-Limited by Storefront — Quick Paste Required"
+        )
+        conclusion_text = (
+            f"Direct cloud-server HTML fetching was rejected by **{', '.join(blocked_domains)}** "
+            "(many marketplaces rate-limit cloud datacenter IPs). "
+            + (
+                f"**{fetched_rows[0]['name']}** loaded successfully and is shown below; "
+                if len(fetched_rows) == 1
+                else ""
+            )
+            + "paste the title, price, and specs copied from your browser tab into the highlighted box above to unlock the full side-by-side comparison and winner verdict."
+        )
         return {
             "best_overall": None,
             "best_value": None,
-            "verdict_headline": "Partial Comparison — External Website Blocked Automated Fetching",
-            "conclusion_text": (
-                f"ShopMind AI could not fetch live HTML from: {', '.join(blocked_domains)} due to anti-bot protection or network restrictions. "
-                "We never fabricate specifications. Paste the product specs in the optional fallback box below each URL (or use directly accessible brand/store URLs) to generate a complete side-by-side conclusion."
-            ),
+            "verdict_headline": headline,
+            "conclusion_text": conclusion_text,
+            "ai_summary": "\n".join(summary_lines),
+            "llm_provider": "ShopMind Grounded Web Extraction Diagnostics",
             "key_differences": [],
-            "caveats": [f"Blocked/unreachable host: {d}" for d in blocked_domains],
+            "caveats": [r.get("warning") or f"Blocked/unreachable host: {r['source_domain']}" for r in blocked_rows],
         }
 
     # Determine winners cleanly from verified extracted metrics
@@ -908,22 +1229,30 @@ def compare_external_products(
             elif p["rating"] < highest_rating:
                 cons.append(f"Slightly lower rating ({p['rating']}/5 vs {highest_rating}/5)")
 
+        is_unfetched = p["fetch_status"] in ("BLOCKED_BY_SITE", "UNREACHABLE")
         if p.get("warning"):
             cons.append(p["warning"])
         if not pros:
-            pros.append(f"Extracted from {p['source_domain']} ({len(p['specifications'])} specs)")
+            pros.append(
+                f"Resolved domain ({p['source_domain']}) — waiting for product details"
+                if is_unfetched
+                else f"Extracted from {p['source_domain']} ({len(p['specifications'])} specs)"
+            )
         if not cons:
             cons.append("Verify shipping & warranty terms directly on seller site")
 
         # Value score (0-100) based on rating, price competitiveness (when comparable), and spec completeness
-        rating_pts = ((p["rating"] or 4.0) / 5.0) * 50.0
-        price_pts = (
-            ((lowest_price / max(1.0, p["price"])) * 30.0)
-            if (p["price"] and lowest_price and same_currency)
-            else 20.0
-        )
-        spec_pts = min(20.0, len(p["specifications"]) * 2.5)
-        value_score = round(rating_pts + price_pts + spec_pts, 1)
+        if is_unfetched:
+            value_score = 0.0
+        else:
+            rating_pts = ((p["rating"] or 4.0) / 5.0) * 50.0
+            price_pts = (
+                ((lowest_price / max(1.0, p["price"])) * 30.0)
+                if (p["price"] and lowest_price and same_currency)
+                else 20.0
+            )
+            spec_pts = min(20.0, len(p["specifications"]) * 2.5)
+            value_score = round(rating_pts + price_pts + spec_pts, 1)
 
         comparison_rows.append(
             {
