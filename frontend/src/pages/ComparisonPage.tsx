@@ -17,7 +17,7 @@ import {
   ChevronUp,
   Bookmark,
 } from 'lucide-react';
-import { authService, productService, wishlistService } from '../services/api';
+import { authService, formatApiError, productService, wishlistService } from '../services/api';
 import { ComparisonRow, ExternalCompareResponse, Product } from '../types';
 import { FormattedMarkdown } from '../components/FormattedMarkdown';
 import { getCategoryTheme } from '../utils/commerceTheme';
@@ -156,10 +156,19 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
         criteriaList.length > 0 ? criteriaList : undefined
       );
       setExtResult(res);
+      if (
+        res.comparison_table?.some(
+          (row) => row.fetch_status === 'BLOCKED_BY_SITE' || row.fetch_status === 'UNREACHABLE'
+        )
+      ) {
+        setShowSnippets(true);
+      }
     } catch (err: any) {
       setExtError(
-        err?.response?.data?.detail ||
+        formatApiError(
+          err,
           'Could not extract or compare the pasted URLs. Check the links and try again.'
+        )
       );
     } finally {
       setExtLoading(false);
@@ -229,49 +238,71 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {urlInputs.map((urlVal, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-orange-700">
-                      Product Link #{idx + 1}
-                    </label>
-                    {urlInputs.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveUrlSlot(idx)}
-                        className="text-slate-400 hover:text-rose-600"
-                        title="Remove link"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+              {urlInputs.map((urlVal, idx) => {
+                const matchedRow = extResult?.comparison_table?.[idx];
+                const isBlockedSlot =
+                  matchedRow &&
+                  (matchedRow.fetch_status === 'BLOCKED_BY_SITE' ||
+                    matchedRow.fetch_status === 'UNREACHABLE');
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-xl border p-3 space-y-2 transition ${
+                      isBlockedSlot
+                        ? 'border-amber-300 bg-amber-50/70'
+                        : 'border-slate-200 bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-orange-700">
+                        Product Link #{idx + 1}
+                      </label>
+                      {isBlockedSlot && (
+                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          Paste details from {matchedRow.source_domain} below
+                        </span>
+                      )}
+                      {urlInputs.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveUrlSlot(idx)}
+                          className="text-slate-400 hover:text-rose-600"
+                          title="Remove link"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 focus-within:border-orange-500">
+                      <Link2 className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <input
+                        type="url"
+                        required={idx < 2}
+                        value={urlVal}
+                        onChange={(e) => handleUrlChange(idx, e.target.value)}
+                        placeholder={`https://example.com/product-${idx + 1}...`}
+                        className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+                      />
+                    </div>
+
+                    {(showSnippets || isBlockedSlot) && (
+                      <textarea
+                        rows={3}
+                        value={snippets[idx] || ''}
+                        onChange={(e) => handleSnippetChange(idx, e.target.value)}
+                        placeholder={
+                          isBlockedSlot
+                            ? `${matchedRow.source_domain} blocked server fetch. Copy & paste title, ₹price, rating, and specs from your browser tab here, then click Fetch & Compare.`
+                            : 'Optional fallback: paste copied product title, ₹price, rating, or specs from any tab...'
+                        }
+                        className={`w-full rounded-lg border bg-white p-2 text-[11px] text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:outline-none ${
+                          isBlockedSlot ? 'border-amber-300' : 'border-slate-300'
+                        }`}
+                      />
                     )}
                   </div>
-                  <div className="flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 focus-within:border-orange-500">
-                    <Link2 className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <input
-                      type="url"
-                      required={idx < 2}
-                      value={urlVal}
-                      onChange={(e) => handleUrlChange(idx, e.target.value)}
-                      placeholder={`https://example.com/product-${idx + 1}...`}
-                      className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
-                    />
-                  </div>
-
-                  {showSnippets && (
-                    <textarea
-                      rows={3}
-                      value={snippets[idx] || ''}
-                      onChange={(e) => handleSnippetChange(idx, e.target.value)}
-                      placeholder="Optional fallback if site blocks bots (403/CAPTCHA): paste product title, price, and key: value specs..."
-                      className="w-full rounded-lg border border-slate-300 bg-white p-2 text-[11px] text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:outline-none"
-                    />
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -461,15 +492,31 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
           ) : (
             <div className="space-y-6">
               {/* Final Verdict & Conclusion Banner */}
-              <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 shadow-sm">
+              <div
+                className={`rounded-2xl border p-6 shadow-sm ${
+                  extResult.conclusion.best_overall
+                    ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white'
+                    : 'border-amber-200 bg-gradient-to-br from-amber-50 to-white'
+                }`}
+              >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-emerald-600" />
+                    {extResult.conclusion.best_overall ? (
+                      <Trophy className="h-5 w-5 text-emerald-600" />
+                    ) : (
+                      <AlertCircle className="h-5 w-5 text-amber-600" />
+                    )}
                     <h2 className="font-display text-lg font-extrabold text-slate-900">
                       {extResult.conclusion.verdict_headline}
                     </h2>
                   </div>
-                  <span className="rounded-full border border-emerald-200 bg-white px-3 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <span
+                    className={`rounded-full border bg-white px-3 py-0.5 text-[11px] font-semibold ${
+                      extResult.conclusion.best_overall
+                        ? 'border-emerald-200 text-emerald-700'
+                        : 'border-amber-200 text-amber-800'
+                    }`}
+                  >
                     Grounded Web Comparison • {extResult.llm_provider}
                   </span>
                 </div>
@@ -504,16 +551,19 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                 )}
               </div>
 
-              {/* AI Grounded Narrative Summary */}
-              <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/70 to-white p-6 shadow-sm">
-                <div className="mb-3 flex items-center gap-2">
-                  <Bot className="h-5 w-5 text-orange-600" />
-                  <h2 className="font-display text-base font-bold text-slate-900">
-                    Detailed Comparison Analysis
-                  </h2>
-                </div>
-                <FormattedMarkdown content={extResult.ai_summary} />
-              </div>
+              {/* AI Grounded Narrative Summary (skip duplicate if identical to verdict) */}
+              {extResult.ai_summary &&
+                extResult.ai_summary.trim() !== extResult.conclusion.conclusion_text.trim() && (
+                  <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50/70 to-white p-6 shadow-sm">
+                    <div className="mb-3 flex items-center gap-2">
+                      <Bot className="h-5 w-5 text-orange-600" />
+                      <h2 className="font-display text-base font-bold text-slate-900">
+                        Detailed Comparison Analysis
+                      </h2>
+                    </div>
+                    <FormattedMarkdown content={extResult.ai_summary} />
+                  </div>
+                )}
 
               {/* External Products Side-by-Side Matrix */}
               <div className="commerce-panel overflow-x-auto">
@@ -597,12 +647,16 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       <td className="p-4 font-bold text-slate-700">Value Score</td>
                       {extResult.comparison_table.map((row) => (
                         <td key={row.product_id} className="p-4">
-                          <div className="flex items-center gap-2">
-                            <Award className="h-4 w-4 text-teal-600" />
-                            <span className="price-tabular text-sm font-extrabold text-teal-700">
-                              {row.value_for_money_score} / 100
-                            </span>
-                          </div>
+                          {row.fetch_status === 'BLOCKED_BY_SITE' || row.fetch_status === 'UNREACHABLE' ? (
+                            <span className="text-xs font-medium text-amber-700">Pending details</span>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <Award className="h-4 w-4 text-teal-600" />
+                              <span className="price-tabular text-sm font-extrabold text-teal-700">
+                                {row.value_for_money_score} / 100
+                              </span>
+                            </div>
+                          )}
                         </td>
                       ))}
                     </tr>
