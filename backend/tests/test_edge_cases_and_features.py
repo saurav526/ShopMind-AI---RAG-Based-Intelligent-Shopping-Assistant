@@ -675,6 +675,80 @@ def test_unified_auth_register_whitespace_and_login_flow():
     assert login.json()["user"]["email"] == unique_email.strip().lower()
 
 
+def test_external_url_amazon_flipkart_parsers_and_blocked_slug_fallback():
+    import httpx
+    from app.services.url_extractor import compare_external_products, parse_manual_snippet
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        u = str(request.url)
+        if "amazon.in/dp/B0999TEST1" in u:
+            assert "ref_" not in u
+            html = """
+            <html><head><title>Sample Bat : Amazon.in</title></head><body>
+              <span id="productTitle">Jaspo Cric Addict Plastic Bat Combo</span>
+              <div id="corePriceDisplay_desktop_feature_div"><span class="a-price"><span class="a-offscreen">₹849</span></span></div>
+              <img id="landingImage" data-old-hires="https://cdn.example.com/amz-bat.jpg" />
+              <span id="acrPopover" title="4.2 out of 5 stars">4.2 out of 5 stars</span>
+              <span id="acrCustomerReviewText">1,364 ratings</span>
+              <div id="feature-bullets"><ul><li><span class="a-list-item">Durable 30-inch Size 5 plastic cricket bat with anti-skid grip</span></li></ul></div>
+              <table id="productDetails_techSpec_section_1">
+                <tr><th>Manufacturer</th><td>\u200eJaspo</td></tr>
+                <tr><th>Item Weight</th><td>1 kg 500 g</td></tr>
+              </table>
+            </body></html>
+            """
+            return httpx.Response(200, text=html)
+        if "dl.flipkart.com/s/TEST" in u:
+            return httpx.Response(
+                301,
+                headers={
+                    "Location": "https://www.flipkart.com/mayor-blaster-cricket-bat-pvc-plastic/p/itm12345?pid=BAT123"
+                },
+            )
+        if "flipkart.com/mayor-blaster-cricket-bat-pvc-plastic" in u:
+            return httpx.Response(429, text="Too Many Requests")
+        return httpx.Response(404, text="Not found")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    res = compare_external_products(
+        urls=[
+            "https://www.amazon.in/dp/B0999TEST1?ref_=cm_sw_r_share",
+            "https://dl.flipkart.com/s/TEST",
+        ],
+        http_client=client,
+        resolve_dns=False,
+    )
+    client.close()
+
+    amz_row, fk_row = res["comparison_table"]
+    assert amz_row["fetch_status"] == "FETCHED_LIVE"
+    assert amz_row["price"] == 849.0
+    assert amz_row["rating"] == 4.2
+    assert amz_row["review_count"] == 1364
+    assert amz_row["image_url"] == "https://cdn.example.com/amz-bat.jpg"
+    assert amz_row["specifications"]["brand"] == "Jaspo"
+
+    # Blocked Flipkart link must retain resolved redirect domain, readable slug title, PID, and distinct summary
+    assert fk_row["fetch_status"] == "BLOCKED_BY_SITE"
+    assert fk_row["source_domain"] == "flipkart.com"
+    assert "Mayor Blaster Cricket Bat" in fk_row["name"]
+    assert fk_row["specifications"]["pid"] == "BAT123"
+    assert fk_row["value_for_money_score"] == 0.0
+    assert res["ai_summary"].strip() != res["conclusion"]["conclusion_text"].strip()
+
+    # Copy-pasted snippet fallback handles messy Amazon/Flipkart product text cleanly
+    parsed = parse_manual_snippet(
+        "MAYOR Blaster Cricket Bat\n₹274\n4.1★\n26 reviews\nSport Type\nCricket\nMaterial: Hard PVC"
+    )
+    assert parsed["name"] == "MAYOR Blaster Cricket Bat"
+    assert parsed["price"] == 274.0
+    assert parsed["rating"] == 4.1
+    assert parsed["review_count"] == 26
+    assert parsed["specifications"]["sport type"] == "Cricket"
+    assert parsed["specifications"]["material"] == "Hard PVC"
+
+
+
 
 
 
