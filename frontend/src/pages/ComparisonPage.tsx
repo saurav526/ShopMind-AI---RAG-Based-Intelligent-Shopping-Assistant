@@ -286,19 +286,42 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                     </div>
 
                     {(showSnippets || isBlockedSlot) && (
-                      <textarea
-                        rows={3}
-                        value={snippets[idx] || ''}
-                        onChange={(e) => handleSnippetChange(idx, e.target.value)}
-                        placeholder={
-                          isBlockedSlot
-                            ? `${matchedRow.source_domain} blocked server fetch. Copy & paste title, ₹price, rating, and specs from your browser tab here, then click Fetch & Compare.`
-                            : 'Optional fallback: paste copied product title, ₹price, rating, or specs from any tab...'
-                        }
-                        className={`w-full rounded-lg border bg-white p-2 text-[11px] text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:outline-none ${
-                          isBlockedSlot ? 'border-amber-300' : 'border-slate-300'
-                        }`}
-                      />
+                      <div className="space-y-1.5">
+                        {isBlockedSlot && (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-medium text-amber-800">
+                              Copy title, price &amp; specs from your browser tab, then click:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const txt = await navigator.clipboard.readText();
+                                  if (txt) handleSnippetChange(idx, txt);
+                                } catch {
+                                  setExtError('Browser clipboard access was denied—press Ctrl+V inside the box instead.');
+                                }
+                              }}
+                              className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-100"
+                            >
+                              Paste from Clipboard
+                            </button>
+                          </div>
+                        )}
+                        <textarea
+                          rows={3}
+                          value={snippets[idx] || ''}
+                          onChange={(e) => handleSnippetChange(idx, e.target.value)}
+                          placeholder={
+                            isBlockedSlot
+                              ? `${matchedRow.source_domain} blocked server fetch. Copy & paste title, ₹price, rating, and specs from your browser tab here, then click Fetch & Compare.`
+                              : 'Optional fallback: paste copied product title, ₹price, rating, or specs from any tab...'
+                          }
+                          className={`w-full rounded-lg border bg-white p-2 text-[11px] text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:outline-none ${
+                            isBlockedSlot ? 'border-amber-300' : 'border-slate-300'
+                          }`}
+                        />
+                      </div>
                     )}
                   </div>
                 );
@@ -539,7 +562,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   </div>
                 )}
 
-                {extResult.conclusion.caveats.length > 0 && (
+                {extResult.conclusion.best_overall && extResult.conclusion.caveats.length > 0 && (
                   <div className="mt-4 space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                     {extResult.conclusion.caveats.map((cav, i) => (
                       <div key={i} className="flex items-center gap-1.5">
