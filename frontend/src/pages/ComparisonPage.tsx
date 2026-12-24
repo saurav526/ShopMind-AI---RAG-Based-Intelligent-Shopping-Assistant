@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
   Bookmark,
+  X,
+  RotateCcw,
 } from 'lucide-react';
 import { authService, formatApiError, productService, wishlistService } from '../services/api';
 import { ComparisonRow, ExternalCompareResponse, Product } from '../types';
@@ -120,6 +122,21 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
     setSnippets((prev) => prev.map((s, i) => (i === idx ? val : s)));
   };
 
+  const handleClearSlot = (idx: number) => {
+    setUrlInputs((prev) => prev.map((u, i) => (i === idx ? '' : u)));
+    setSnippets((prev) => prev.map((s, i) => (i === idx ? '' : s)));
+    setExtError('');
+  };
+
+  const handleClearAllLinks = () => {
+    setUrlInputs(['', '']);
+    setSnippets(['', '']);
+    setFocusCriteria('');
+    setExtResult(null);
+    setExtError('');
+    setShowSnippets(false);
+  };
+
   const handleAddUrlSlot = () => {
     if (urlInputs.length >= 4) return;
     setUrlInputs((prev) => [...prev, '']);
@@ -132,24 +149,29 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
     setSnippets((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleCompareUrls = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanedUrls = urlInputs.map((u) => u.trim()).filter(Boolean);
-    if (cleanedUrls.length < 2) {
-      setExtError('Please paste at least 2 valid product website links to compare.');
+  const executeCompareExternal = async (
+    nextUrls: string[] = urlInputs,
+    nextSnippets: string[] = snippets
+  ) => {
+    const activeIndices = nextUrls
+      .map((_, i) => i)
+      .filter((i) => Boolean(nextUrls[i]?.trim() || nextSnippets[i]?.trim()));
+
+    if (activeIndices.length < 2) {
+      setExtError('Please enter at least 2 products (a website link and/or pasted product details) to compare.');
       return;
     }
+
+    const cleanedUrls = activeIndices.map((i) => (nextUrls[i] || '').trim());
+    const cleanedSnippets = activeIndices.map((i) => (nextSnippets[i] || '').trim() || null);
+    const criteriaList = focusCriteria
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+
     setExtError('');
     setExtLoading(true);
     try {
-      const cleanedSnippets = urlInputs
-        .map((u, i) => (u.trim() ? snippets[i]?.trim() || null : null))
-        .filter((_, i) => Boolean(urlInputs[i]?.trim()));
-      const criteriaList = focusCriteria
-        .split(',')
-        .map((c) => c.trim())
-        .filter(Boolean);
-
       const res: ExternalCompareResponse = await productService.compareExternalUrls(
         cleanedUrls,
         cleanedSnippets.some(Boolean) ? cleanedSnippets : undefined,
@@ -173,6 +195,11 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
     } finally {
       setExtLoading(false);
     }
+  };
+
+  const handleCompareUrls = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeCompareExternal();
   };
 
   return (
@@ -255,34 +282,56 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   >
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-[11px] font-bold uppercase tracking-wider text-orange-700">
-                        Product Link #{idx + 1}
+                        Product #{idx + 1} (Link or Details)
                       </label>
-                      {isBlockedSlot && (
-                        <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                          Paste details from {matchedRow.source_domain} below
-                        </span>
-                      )}
-                      {urlInputs.length > 2 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveUrlSlot(idx)}
-                          className="text-slate-400 hover:text-rose-600"
-                          title="Remove link"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {isBlockedSlot && (
+                          <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            Paste details from {matchedRow.source_domain} below
+                          </span>
+                        )}
+                        {(urlVal || snippets[idx]) && (
+                          <button
+                            type="button"
+                            onClick={() => handleClearSlot(idx)}
+                            title={`Clear Product #${idx + 1}`}
+                            className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:border-rose-300 hover:text-rose-600"
+                          >
+                            <X className="h-3 w-3" />
+                            Clear
+                          </button>
+                        )}
+                        {urlInputs.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveUrlSlot(idx)}
+                            className="text-slate-400 hover:text-rose-600"
+                            title="Remove product slot"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 focus-within:border-orange-500">
                       <Link2 className="mr-2 h-3.5 w-3.5 shrink-0 text-slate-400" />
                       <input
                         type="url"
-                        required={idx < 2}
                         value={urlVal}
                         onChange={(e) => handleUrlChange(idx, e.target.value)}
-                        placeholder={`https://example.com/product-${idx + 1}...`}
+                        placeholder={`Paste product URL #${idx + 1} (or toggle Paste Details below)...`}
                         className="w-full bg-transparent text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
                       />
+                      {urlVal && (
+                        <button
+                          type="button"
+                          onClick={() => handleUrlChange(idx, '')}
+                          aria-label={`Clear URL #${idx + 1}`}
+                          className="ml-1.5 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
 
                     {(showSnippets || isBlockedSlot) && (
@@ -347,8 +396,22 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                   className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900"
                 >
                   {showSnippets ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  {showSnippets ? 'Hide Bot-Block Fallback Notes' : 'Optional: Paste Specs if Site Blocks Bots'}
+                  {showSnippets ? 'Hide Product Details Boxes' : 'Paste Product Details (Direct / Fallback)'}
                 </button>
+
+                {(urlInputs.some((u) => u.trim()) ||
+                  snippets.some((s) => s.trim()) ||
+                  focusCriteria.trim() ||
+                  extResult) && (
+                  <button
+                    type="button"
+                    onClick={handleClearAllLinks}
+                    className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Clear All
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -596,7 +659,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                       <th className="w-44 p-4 font-bold uppercase tracking-wider text-slate-500">
                         Dimension
                       </th>
-                      {extResult.comparison_table.map((row) => (
+                      {extResult.comparison_table.map((row, colIdx) => (
                         <th key={row.product_id} className="p-4 align-top">
                           <div className="mb-2 flex h-32 w-full items-center justify-center overflow-hidden rounded-xl bg-white border border-slate-200">
                             {row.image_url ? (
@@ -613,17 +676,45 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({ compareList, set
                             <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-700">
                               {row.source_domain}
                             </span>
-                            <a
-                              href={row.source_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] text-orange-600 hover:underline"
-                            >
-                              Open Link <ExternalLink className="h-3 w-3" />
-                            </a>
+                            {row.source_url && (
+                              <a
+                                href={row.source_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] text-orange-600 hover:underline"
+                              >
+                                Open Link <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
                           </div>
                           <div className="font-display mt-1 text-sm font-extrabold text-slate-900">{row.name}</div>
                           <div className="text-[11px] font-semibold text-teal-700">{row.brand}</div>
+                          {(row.fetch_status === 'BLOCKED_BY_SITE' || row.fetch_status === 'UNREACHABLE') && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const txt = await navigator.clipboard.readText();
+                                    if (!txt || !txt.trim()) {
+                                      setExtError('Clipboard is empty — copy product title, price & specs from your browser tab first.');
+                                      return;
+                                    }
+                                    const updatedSnippets = snippets.map((s, i) => (i === colIdx ? txt : s));
+                                    setSnippets(updatedSnippets);
+                                    setShowSnippets(true);
+                                    await executeCompareExternal(urlInputs, updatedSnippets);
+                                  } catch {
+                                    setShowSnippets(true);
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                  }
+                                }}
+                                className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-100"
+                              >
+                                Paste from Clipboard &amp; Compare
+                              </button>
+                            </div>
+                          )}
                         </th>
                       ))}
                     </tr>

@@ -1192,6 +1192,52 @@ def _build_external_comparison_conclusion(
     }
 
 
+def _build_snippet_only_product_record(
+    manual_snippet: str,
+    idx: int,
+    db: Optional[Session] = None,
+) -> Dict[str, Any]:
+    """Builds a sanitized, grounded product record directly from user-pasted product details (no URL needed)."""
+    parsed = parse_manual_snippet(manual_snippet)
+    domain = "pasted-details"
+    raw_name = parsed.get("name") or f"Pasted Product #{idx + 1}"
+    raw_desc = parsed.get("description") or raw_name
+    clean_name, inj1 = AISecurityGuard.sanitize_untrusted_document(raw_name, source_id=domain, db=db)
+    clean_desc, inj2 = AISecurityGuard.sanitize_untrusted_document(raw_desc, source_id=domain, db=db)
+    clean_specs: Dict[str, str] = {}
+    inj_s = False
+    for k, v in (parsed.get("specifications") or {}).items():
+        ck, _ = AISecurityGuard.sanitize_untrusted_document(k, source_id=domain, db=db)
+        cv, iv = AISecurityGuard.sanitize_untrusted_document(v, source_id=domain, db=db)
+        if iv:
+            inj_s = True
+        clean_specs[ck] = cv
+    currency = parsed.get("currency", "INR")
+    return {
+        "name": clean_name[:200],
+        "brand": (parsed.get("brand") or "Custom")[:80],
+        "category": "Pasted Product Details",
+        "description": clean_desc[:800],
+        "price": parsed.get("price"),
+        "currency": currency,
+        "currency_symbol": CURRENCY_SYMBOLS.get(currency, "₹"),
+        "rating": round(float(parsed["rating"]), 2) if parsed.get("rating") is not None else None,
+        "review_count": int(parsed.get("review_count") or 0),
+        "availability": "User-Provided Details",
+        "image_url": "",
+        "source_url": "",
+        "source_domain": domain,
+        "specifications": clean_specs,
+        "features": [
+            AISecurityGuard.sanitize_untrusted_document(f, source_id=domain)[0]
+            for f in (parsed.get("features") or [])[:8]
+        ],
+        "extraction_method": "Direct Product Details Parser",
+        "fetch_status": "SNIPPET_FALLBACK",
+        "sanitized_indirect_injection": bool(inj1 or inj2 or inj_s),
+    }
+
+
 def compare_external_products(
     urls: List[str],
     db: Optional[Session] = None,
@@ -1200,17 +1246,21 @@ def compare_external_products(
     http_client: Optional[httpx.Client] = None,
     resolve_dns: bool = True,
 ) -> Dict[str, Any]:
-    """Fetches, sanitizes, aligns specifications, and builds a full comparison & conclusion across 2-4 external product URLs."""
+    """Fetches, sanitizes, aligns specifications, and builds a full comparison & conclusion across 2-4 external product URLs or pasted details."""
     extracted_products: List[Dict[str, Any]] = []
     for idx, url in enumerate(urls[:4]):
         snippet = manual_snippets[idx] if manual_snippets and idx < len(manual_snippets) else None
-        item = fetch_and_extract_product(
-            url=url,
-            db=db,
-            manual_snippet=snippet,
-            http_client=http_client,
-            resolve_dns=resolve_dns,
-        )
+        cleaned_url = (url or "").strip()
+        if not cleaned_url and snippet and snippet.strip():
+            item = _build_snippet_only_product_record(manual_snippet=snippet, idx=idx, db=db)
+        else:
+            item = fetch_and_extract_product(
+                url=url,
+                db=db,
+                manual_snippet=snippet,
+                http_client=http_client,
+                resolve_dns=resolve_dns,
+            )
         extracted_products.append(item)
 
     # Collect ordered union of all specification keys across extracted products

@@ -754,6 +754,19 @@ def test_external_url_amazon_flipkart_parsers_and_blocked_slug_fallback():
     )
     assert cleaned_fk == "https://www.flipkart.com/bat/p/itm1?pid=BAT123"
 
+    # Direct pasted product details (with blank URL) compares cleanly without requiring a URL
+    direct_res = compare_external_products(
+        urls=["", ""],
+        manual_snippets=[
+            "MAYOR Blaster Cricket Bat\n₹274\n4.1★\nMaterial: PVC",
+            "Jaspo Cric Addict Bat Set\n₹849\n4.2★\nMaterial: Plastic",
+        ],
+        resolve_dns=False,
+    )
+    assert direct_res["conclusion"]["best_overall"] == "MAYOR Blaster Cricket Bat"
+    assert direct_res["comparison_table"][0]["price"] == 274.0
+    assert direct_res["comparison_table"][1]["price"] == 849.0
+
 
 
 
