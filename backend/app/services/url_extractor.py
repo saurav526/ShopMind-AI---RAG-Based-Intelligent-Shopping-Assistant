@@ -143,6 +143,8 @@ def _clean_text(value: Any) -> str:
 _NOISE_QUERY_PARAMS = {
     "ref", "ref_", "crid", "dib", "dib_tag", "qid", "sprefix", "sr", "aref", "sp_csd",
     "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid",
+    "lid", "marketplace", "q", "store", "srno", "otracker", "otracker1", "fm", "iid",
+    "ppt", "ppn", "ssid", "qh", "ov_redirect", "_refid", "_appid", "cmpid", "affid",
 }
 
 
@@ -853,9 +855,15 @@ def _build_fallback_product_record(
         }
 
     slug_title = url_meta.get("title")
+    specs = url_meta.get("specs") or {}
+    fallback_name = slug_title
+    if not fallback_name and specs.get("asin"):
+        fallback_name = f"Amazon Product (ASIN: {specs['asin']})"
+    elif not fallback_name and specs.get("pid"):
+        fallback_name = f"Flipkart Product (PID: {specs['pid']})"
     status_label = "BLOCKED_BY_SITE" if blocked else "UNREACHABLE"
     return {
-        "name": slug_title or (f"Unfetched Product ({domain})" if blocked else f"Unreachable Product ({domain})"),
+        "name": fallback_name or (f"Unfetched Product ({domain})" if blocked else f"Unreachable Product ({domain})"),
         "brand": url_meta.get("brand") or domain.split(".")[0].capitalize(),
         "category": "External Product",
         "description": (
@@ -870,7 +878,7 @@ def _build_fallback_product_record(
         "image_url": "",
         "source_url": url,
         "source_domain": domain,
-        "specifications": url_meta.get("specs") or {},
+        "specifications": specs,
         "features": [],
         "extraction_method": "Resolved URL Metadata (Target Blocked Server Fetch)" if blocked else "Fetch Failed",
         "fetch_status": status_label,
@@ -908,11 +916,19 @@ def fetch_and_extract_product(
     )
 
     try:
-        resp = client.get(fetch_url)
-        final_url = str(resp.url)
-        if final_url != fetch_url:
-            validate_external_url(final_url, resolve_dns=resolve_dns)
+        cur_url = fetch_url
+        resp: Optional[httpx.Response] = None
+        for _ in range(6):
+            resp = client.get(cur_url, follow_redirects=False)
+            if resp.is_redirect and resp.headers.get("location"):
+                raw_next = urljoin(cur_url, resp.headers["location"])
+                validated_next = validate_external_url(raw_next, resolve_dns=resolve_dns)
+                cur_url = _strip_tracking_params(validated_next)
+                continue
+            break
 
+        assert resp is not None
+        final_url = cur_url
         html_text = resp.text[:MAX_HTML_BYTES]
         lower_html = html_text.lower()
         is_bot_blocked = resp.status_code in (403, 429, 503) or any(
