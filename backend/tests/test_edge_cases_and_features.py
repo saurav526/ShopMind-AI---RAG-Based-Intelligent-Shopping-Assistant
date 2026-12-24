@@ -747,6 +747,14 @@ def test_external_url_amazon_flipkart_parsers_and_blocked_slug_fallback():
     assert parsed["specifications"]["sport type"] == "Cricket"
     assert parsed["specifications"]["material"] == "Hard PVC"
 
+    # Tracking query stripping removes Flipkart/Amazon app-redirect noise across hops while keeping PID
+    from app.services.url_extractor import _strip_tracking_params
+    cleaned_fk = _strip_tracking_params(
+        "https://www.flipkart.com/bat/p/itm1?pid=BAT123&lid=LST123&ov_redirect=true&_appId=CL&iid=en_abc"
+    )
+    assert cleaned_fk == "https://www.flipkart.com/bat/p/itm1?pid=BAT123"
+
+
 
 
 
